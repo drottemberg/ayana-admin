@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
+import Image from '@tiptap/extension-image'
 import { Markdown } from '@tiptap/markdown'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,10 +15,14 @@ type Props = {
 export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
   const [linkEditorOpen, setLinkEditorOpen] = useState(false)
   const [linkUrl, setLinkUrl] = useState('')
+  const [imageEditorOpen, setImageEditorOpen] = useState(false)
+  const [imageUrl, setImageUrl] = useState('')
+  const [imageError, setImageError] = useState('')
   const lastEditorMarkdown = useRef(value)
   const savedSelection = useRef<{ from: number; to: number } | null>(null)
+  const imageSelection = useRef<{ from: number; to: number } | null>(null)
   const editor = useEditor({
-    extensions: [StarterKit, Markdown],
+    extensions: [StarterKit, Image.configure({ HTMLAttributes: { class: 'max-h-72 max-w-full object-contain' } }), Markdown],
     content: value,
     contentType: 'markdown',
     immediatelyRender: false,
@@ -71,6 +76,12 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
       setLinkUrl(String(editor.getAttributes('link').href ?? ''))
       setLinkEditorOpen((open) => !open)
     }, active: selectionState?.link ?? false },
+    { label: 'Image', run: () => {
+      const { from, to } = editor.state.selection
+      imageSelection.current = { from, to }
+      setImageError('')
+      setImageEditorOpen((open) => !open)
+    }, active: false },
     { label: 'Bulleted list', run: () => editor.chain().focus().toggleBulletList().run(), active: selectionState?.bulletList ?? false },
     { label: 'Numbered list', run: () => editor.chain().focus().toggleOrderedList().run(), active: selectionState?.orderedList ?? false },
   ]
@@ -99,6 +110,22 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
     savedSelection.current = null
     setLinkUrl(href)
     setLinkEditorOpen(false)
+  }
+
+  const applyImage = () => {
+    const src = imageUrl.trim()
+    try {
+      const parsed = new URL(src)
+      if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) throw new Error('Enter a public HTTPS image or GIF URL.')
+      setImageError('')
+      const selection = imageSelection.current ?? editor.state.selection
+      editor.chain().focus().setTextSelection(selection).setImage({ src, alt: 'Image' }).run()
+      imageSelection.current = null
+      setImageUrl('')
+      setImageEditorOpen(false)
+    } catch (error) {
+      setImageError(error instanceof Error ? error.message : 'Could not add this image.')
+    }
   }
 
   return (
@@ -148,6 +175,15 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
               setLinkEditorOpen(false)
             }}>Remove link</Button>
           ) : null}
+        </div>
+      ) : null}
+      {imageEditorOpen ? (
+        <div className="grid gap-2 border-x border-input bg-background p-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Input type="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="https://example.com/image.gif" aria-label="Image or GIF URL" className="min-w-48 flex-1" onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); applyImage() } }} />
+            <Button type="button" size="sm" disabled={!imageUrl.trim()} onMouseDown={(event) => event.preventDefault()} onClick={applyImage}>Insert image</Button>
+          </div>
+          {imageError ? <p className="text-xs text-destructive">{imageError}</p> : null}
         </div>
       ) : null}
       <div className="max-h-80 overflow-y-auto rounded-b-md border border-input bg-background">
