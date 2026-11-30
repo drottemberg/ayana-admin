@@ -62,6 +62,10 @@ export async function getAccessScansRequest(state: DataTableState<AccessScan>, f
   return toDataTableResult(result)
 }
 
+export function getAccessScanCodeRequest(id: string) {
+  return apiClient.get<{ code: string }>(`/access/scans/${id}/code`)
+}
+
 export async function getAccessTokensRequest(state: DataTableState<AccessToken>, filters?: Record<string, unknown>) {
   const result = await apiClient.post<ApiListResult<AccessToken>>('/access/tokens/list', toApiListDto(state, filters))
   return toDataTableResult(result)

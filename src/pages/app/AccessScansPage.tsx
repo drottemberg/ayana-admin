@@ -1,10 +1,12 @@
 import type { ColumnDef } from '@tanstack/react-table'
+import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 
 import { DataTableAsync } from '@/components/data-table'
 import { Badge } from '@/components/ui/badge'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { PageHeader } from '@/components/ui/page-header'
-import { getAccessScansRequest, type AccessScan } from '@/features/devices/access-api'
+import { getAccessScanCodeRequest, getAccessScansRequest, type AccessScan } from '@/features/devices/access-api'
 import { getLocationFilterOptionsRequest } from '@/features/locations/api'
 import { getUserFilterOptionsRequest } from '@/features/users/api'
 import { getCustomersListRequest } from '@/features/customers/api'
@@ -24,8 +26,27 @@ const columns: ColumnDef<AccessScan>[] = [
 
 export default function AccessScansPage() {
   const [params] = useSearchParams()
+  const [selectedScan, setSelectedScan] = useState<AccessScan | null>(null)
+  const [code, setCode] = useState<string | null>(null)
+  const [codeError, setCodeError] = useState(false)
   const filteredUserId = params.get('f.userId') || ''
   const isAdmin = getAppMode() === 'admin'
+
+  useEffect(() => {
+    if (!selectedScan) return
+    let cancelled = false
+    getAccessScanCodeRequest(selectedScan.id).then(
+      (result) => { if (!cancelled) setCode(result.code) },
+      () => { if (!cancelled) setCodeError(true) },
+    )
+    return () => { cancelled = true }
+  }, [selectedScan])
+
+  const viewCode = (scan: AccessScan) => {
+    setCode(null)
+    setCodeError(false)
+    setSelectedScan(scan)
+  }
 
   return <>
     <PageHeader title="Access scan logs" />
@@ -36,6 +57,7 @@ export default function AccessScansPage() {
         loadData={(state) => getAccessScansRequest(state)}
         tableKey="access.scans"
         columns={columns}
+        getRowCommands={(scan) => [{ label: 'View code', onClick: () => viewCode(scan) }]}
         searchPlaceholder="Search by device or reason"
         searchColumns={['deviceId', 'reason']}
         filters={[
@@ -54,5 +76,17 @@ export default function AccessScansPage() {
         errorMessage="Could not load scan logs."
       />
     </section>
+    <Dialog open={Boolean(selectedScan)} onOpenChange={(open) => { if (!open) setSelectedScan(null) }}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader showCloseButton>
+          <DialogTitle>Scanned code</DialogTitle>
+          <DialogDescription>Code received by the device for this scan.</DialogDescription>
+        </DialogHeader>
+        {codeError ? <p className="text-sm text-destructive">Could not load the scanned code.</p>
+          : code === null ? <p className="text-sm text-muted-foreground">Loading code…</p>
+            : code === '[dynamic]' ? <p className="text-sm text-muted-foreground">Dynamic QR code. The rotating code is not stored in the scan log.</p>
+              : <code className="block break-all rounded-md border bg-muted p-3 text-sm select-all">{code}</code>}
+      </DialogContent>
+    </Dialog>
   </>
 }
