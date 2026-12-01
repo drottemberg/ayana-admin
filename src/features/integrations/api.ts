@@ -132,6 +132,7 @@ export type PartnerSettlementRow = {
   externalReference: string | null
   note: string | null
   allocatedAmount: number
+  allocations: Array<{ partnerRevenueId: string; amount: number }>
 }
 export function getPartnerRevenuesRequest(customerId: string, integrationId: string) {
   return apiClient.get<PartnerRevenueRow[]>(route(customerId, integrationId, '/partner-revenues'))
@@ -144,6 +145,12 @@ export function getPartnerSettlementsRequest(customerId: string, integrationId: 
 }
 export function createPartnerSettlementRequest(customerId: string, integrationId: string, input: { receivedAt: string; amount: number; currency: string; externalReference?: string; note?: string }) {
   return apiClient.post<PartnerSettlementRow>(route(customerId, integrationId, '/partner-settlements'), input)
+}
+export function updatePartnerSettlementRequest(customerId: string, integrationId: string, settlementId: string, input: { receivedAt: string; amount: number; currency: string; externalReference?: string; note?: string }) {
+  return apiClient.patch<PartnerSettlementRow>(route(customerId, integrationId, `/partner-settlements/${encodeURIComponent(settlementId)}`), input)
+}
+export function deletePartnerSettlementRequest(customerId: string, integrationId: string, settlementId: string) {
+  return apiClient.delete<PartnerSettlementRow[]>(route(customerId, integrationId, `/partner-settlements/${encodeURIComponent(settlementId)}`))
 }
 export function allocatePartnerSettlementRequest(customerId: string, integrationId: string, settlementId: string, allocations: Array<{ partnerRevenueId: string; amount: number }>) {
   return apiClient.post<PartnerSettlementRow[]>(route(customerId, integrationId, `/partner-settlements/${encodeURIComponent(settlementId)}/allocations`), { allocations })
