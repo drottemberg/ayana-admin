@@ -189,7 +189,7 @@ export function PartnerSettlementManager({ customerId, integrationId, integratio
         {settlements.map((item) => <option key={item.id} value={item.id}>{new Date(item.receivedAt).toLocaleDateString('fr-FR')} · {money(item.allocatedAmount, item.currency)} / {money(item.amount, item.currency)}{item.externalReference ? ` · ${item.externalReference}` : ''}</option>)}
       </select></label>
       {currentSettlement ? <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="mr-auto text-muted-foreground">Saved balance: {money(currentSettlement.amount - currentSettlement.allocatedAmount, currentSettlement.currency)}</span>
+        <span className="mr-auto text-muted-foreground">Select revenues below to allocate this transfer.</span>
         <Button type="button" size="sm" variant="outline" disabled={loading} onClick={beginEdit}>Edit transfer</Button>
         <Button type="button" size="sm" variant="outline" disabled={loading} onClick={() => void deleteTransfer()}>Delete transfer</Button>
       </div> : null}
@@ -204,6 +204,13 @@ export function PartnerSettlementManager({ customerId, integrationId, integratio
     </div> : null}
     {loading ? <p className="text-xs text-muted-foreground">Loading partner revenue…</p> : null}
     {currentSettlement ? <>
+      <div role="status" aria-live="polite" className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border px-3 py-2 text-sm ${remainingCents < 0 ? 'border-destructive text-destructive' : 'bg-muted/40'}`}>
+        <span>Transfer: <strong>{money(currentSettlement.amount, currentSettlement.currency)}</strong></span>
+        <span aria-hidden="true">−</span>
+        <span>Selected allocations: <strong>{money(selectedTotal, currentSettlement.currency)}</strong></span>
+        <span aria-hidden="true">=</span>
+        <span className="font-semibold">Remaining to allocate: {money(remainingCents / 100, currentSettlement.currency)}</span>
+      </div>
       <div className="max-h-64 overflow-auto rounded-md border">
         <div className="grid grid-cols-[32px_1fr_110px_110px_140px] gap-2 border-b bg-muted/40 px-3 py-2 text-xs font-semibold"><span></span><span>Session</span><span>Status</span><span>Outstanding</span><span>Allocate</span></div>
         {allocatable.map((item) => {
@@ -232,7 +239,7 @@ export function PartnerSettlementManager({ customerId, integrationId, integratio
         })}
         {!allocatable.length ? <p className="p-3 text-xs text-muted-foreground">No unpaid partner revenue in {currentSettlement.currency}.</p> : null}
       </div>
-      <div className="flex items-center justify-between gap-3"><span className={remainingCents < 0 || invalidAmounts ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>Allocated: {money(selectedTotal, currentSettlement.currency)} · Remaining: {money(remainingCents / 100, currentSettlement.currency)}</span><Button type="button" size="sm" disabled={loading || !selectionChanged || remainingCents < 0 || invalidAmounts} onClick={() => void allocate()}>Save allocations</Button></div>
+      <div className="flex items-center justify-between gap-3"><span className={invalidAmounts ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>{invalidAmounts ? 'Enter a valid amount within the outstanding balance.' : selectionChanged ? 'Unsaved allocations' : 'Allocations saved'}</span><Button type="button" size="sm" disabled={loading || !selectionChanged || remainingCents < 0 || invalidAmounts} onClick={() => void allocate()}>Save allocations</Button></div>
     </> : null}
     {!loading && !revenues.length ? <p className="text-xs text-muted-foreground">No partner revenue has been generated for completed sessions yet.</p> : null}
   </section>
