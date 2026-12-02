@@ -145,6 +145,7 @@
 .booking-terminal-payment-card h2,.booking-terminal-payment-card p { margin: 0; }
 .booking-terminal-payment-card p { color: var(--booking-muted); font-size: 13px; line-height: 1.5; }
 .booking-terminal-payment-spinner { width: 42px; height: 42px; border: 4px solid var(--booking-line); border-top-color: var(--booking-clay); border-radius: 50%; animation: booking-spin .8s linear infinite; }
+.booking-terminal-payment-success { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--booking-clay); color: white; font-size: 28px; }
 .booking-terminal-payment-code { border-radius: 10px; padding: 9px 13px; background: #f3e9dc; }
 .booking-terminal-payment-card > button { min-height: 46px; margin-top: 5px; border: 1px solid var(--booking-line); border-radius: 10px; padding: 0 18px; background: transparent; color: var(--booking-espresso); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .booking-terminal-payment-card > button:disabled { opacity: .6; cursor: wait; }

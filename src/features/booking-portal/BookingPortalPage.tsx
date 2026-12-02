@@ -281,6 +281,7 @@ function BookingPortalRoute() {
   const [forcedOfferFlow, setForcedOfferFlow] = useState(false)
   const [purchasingOfferId, setPurchasingOfferId] = useState('')
   const [terminalOfferOrder, setTerminalOfferOrder] = useState<TerminalOfferOrder | null>(null)
+  const [terminalOfferPaid, setTerminalOfferPaid] = useState(false)
   const [cancellingTerminalOffer, setCancellingTerminalOffer] = useState(false)
   const offerPurchaseInFlight = useRef(false)
   const [bookingUpsell, setBookingUpsell] = useState<{ className: string; products: ClassProductOffer[] } | null>(null)
@@ -935,6 +936,7 @@ function BookingPortalRoute() {
       if (!response.ok) throw new Error(responseMessage(payload, t("Could not prepare checkout.")))
       if (payload.awaitingPayment) {
         if (!payload.orderId || !payload.cancellationToken) throw new Error(responseMessage(payload, t("Could not prepare checkout.")))
+        setTerminalOfferPaid(false)
         setTerminalOfferOrder({ orderId: payload.orderId, cancellationToken: payload.cancellationToken, shortCode: payload.shortCode })
         setOfferToPurchase(null)
         return
@@ -964,6 +966,46 @@ function BookingPortalRoute() {
     }
   }
 
+  useEffect(() => {
+    if (!terminalOfferOrder || !member?.token || terminalOfferPaid) return
+    let active = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const checkPayment = async () => {
+      try {
+        const url = `${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/offers/${encodeURIComponent(terminalOfferOrder.orderId)}/purchase-status`
+        const response = await fetch(url, { headers: { authorization: `Bearer ${member.token}` }, cache: 'no-store' })
+        if (!response.ok) throw new Error('Could not check payment status.')
+        const result = await response.json() as { paymentStatus?: string }
+        if (!active) return
+        if (result.paymentStatus === 'PAID') {
+          setTerminalOfferPaid(true)
+          setOfferCheckoutError('')
+          setOffersReloadKey((value) => value + 1)
+          const memberResponse = await fetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/me`, {
+            method: 'POST', headers: { authorization: `Bearer ${member.token}` }, cache: 'no-store',
+          })
+          const updated = await memberResponse.json().catch(() => ({})) as Partial<MemberState>
+          if (active && memberResponse.ok && typeof updated.creditBalance === 'number') {
+            const next = { ...member, ...updated, token: member.token } as MemberState
+            setMember(next)
+            localStorage.setItem(sessionKey(customerSlug, locationSlug), JSON.stringify(next))
+          }
+          return
+        }
+        if (result.paymentStatus === 'CANCELLED') {
+          setTerminalOfferOrder(null)
+          setNotice(t("Payment cancelled. You can continue whenever you’re ready."))
+          return
+        }
+      } catch {
+        // Keep checking while the payment screen is open.
+      }
+      if (active) timer = setTimeout(() => void checkPayment(), 2_000)
+    }
+    void checkPayment()
+    return () => { active = false; if (timer) clearTimeout(timer) }
+  }, [customerSlug, locationSlug, member?.token, terminalOfferOrder?.orderId, terminalOfferPaid])
+
   const cancelTerminalOffer = async () => {
     if (!terminalOfferOrder || cancellingTerminalOffer) return
     setCancellingTerminalOffer(true)
@@ -977,6 +1019,7 @@ function BookingPortalRoute() {
       const payload = await response.json().catch(() => ({})) as { message?: string | string[] }
       if (!response.ok) throw new Error(responseMessage(payload, t("Could not cancel this purchase.")))
       setTerminalOfferOrder(null)
+      setTerminalOfferPaid(false)
       setOfferCheckoutError('')
     } catch (reason) {
       setOfferCheckoutError(reason instanceof Error ? reason.message : t("Could not cancel this purchase."))
@@ -1441,14 +1484,16 @@ function BookingPortalRoute() {
 
     {terminalOfferOrder && <div className="booking-terminal-payment-overlay" role="dialog" aria-modal="true" aria-labelledby="booking-terminal-payment-title">
       <section className="booking-terminal-payment-card">
-        <span className="booking-terminal-payment-spinner" aria-hidden="true" />
-        <h2 id="booking-terminal-payment-title">{t("Pay at the studio terminal")}</h2>
-        <p>{t("Go to the front desk and pay for this plan by card on the payment terminal. Keep this screen open until payment.")}</p>
+        {terminalOfferPaid ? <span className="booking-terminal-payment-success" aria-hidden="true">✓</span> : <span className="booking-terminal-payment-spinner" aria-hidden="true" />}
+        <h2 id="booking-terminal-payment-title">{terminalOfferPaid ? t("Payment confirmed") : t("Pay at the studio terminal")}</h2>
+        <p>{terminalOfferPaid ? t("Thank you! Your plan is ready.") : t("Go to the front desk and pay for this plan by card on the payment terminal. Keep this screen open until payment.")}</p>
         {terminalOfferOrder.shortCode && <strong className="booking-terminal-payment-code">{t("Order code: {{value0}}", { value0: terminalOfferOrder.shortCode })}</strong>}
         {offerCheckoutError && <div className="booking-error" role="alert">{offerCheckoutError}</div>}
-        <button type="button" disabled={cancellingTerminalOffer} onClick={() => void cancelTerminalOffer()}>
-          {cancellingTerminalOffer ? t("Cancelling purchase…") : t("Cancel this purchase")}
-        </button>
+        {terminalOfferPaid
+          ? <button type="button" onClick={() => { setTerminalOfferOrder(null); setTerminalOfferPaid(false) }}>{t("Continue")}</button>
+          : <button type="button" disabled={cancellingTerminalOffer} onClick={() => void cancelTerminalOffer()}>
+              {cancellingTerminalOffer ? t("Cancelling purchase…") : t("Cancel this purchase")}
+            </button>}
       </section>
     </div>}
 
