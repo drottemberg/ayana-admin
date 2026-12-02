@@ -52,6 +52,7 @@ export type KitchenOrder = {
   paymentMethod?: string | null
   userId?: string | null
   lastReminderAt?: string | null
+  lastVoiceReminderAt?: string | null
   issues?: Array<{ id: string; category: string; status: string; description: string; resolution?: string | null; resolutionNote?: string | null }>
   items: Array<{
     id: string
@@ -204,6 +205,10 @@ export function getKitchenOrderDetailsRequest(orderId: string, locationId: strin
 
 export function sendKitchenPickupReminderRequest(orderId: string, locationId: string) {
   return apiClient.post<{ success: boolean; shortCode: string; sentAt: string }>(`/orders/kitchen/${orderId}/reminder`, { locationId })
+}
+
+export function sendKitchenVoiceReminderRequest(orderId: string, locationId: string) {
+  return apiClient.post<{ success: boolean; shortCode: string; requestedAt: string }>(`/orders/kitchen/${orderId}/voice-reminder`, { locationId })
 }
 
 export function reportKitchenOrderIssueRequest(orderId: string, locationId: string, input: { category: KitchenIssueCategory; itemId?: string; description: string }) {

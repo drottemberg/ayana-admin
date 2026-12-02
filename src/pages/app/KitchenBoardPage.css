@@ -532,6 +532,22 @@
   cursor: pointer;
 }
 
+.kitchen-card-reminders {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.kitchen-card-reminders .kitchen-card-reminder:not(.kitchen-card-voice-reminder) {
+  flex: 1;
+}
+
+.kitchen-card-voice-reminder {
+  width: 42px;
+  min-width: 42px;
+  font-size: 19px;
+}
+
 .kitchen-card-reminder:hover:not(:disabled) {
   background: rgba(84, 127, 79, 0.28);
 }

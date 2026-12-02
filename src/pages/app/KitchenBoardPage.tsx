@@ -7,7 +7,7 @@ import { io, type Socket } from 'socket.io-client'
 import { toast } from 'sonner'
 import { getCustomerRequest, getCustomersListRequest } from '@/features/customers/api'
 import { customersQueryKeys } from '@/features/customers/query-keys'
-import { getKitchenLocationsRequest, getKitchenOrdersRequest, getKitchenOrderDetailsRequest, reportKitchenOrderIssueRequest, resolveKitchenOrderIssueRequest, sendKitchenPickupReminderRequest, setKitchenOrderStatusRequest, startTerminalPaymentRequest, cancelKitchenTerminalPaymentRequest, cancelAwaitingKitchenOrderRequest, setKitchenProductOrderAvailabilityRequest, refreshKitchenLightsRequest, type KitchenIssueCategory, type KitchenIssueResolution, type KitchenOrder } from '@/features/orders/api'
+import { getKitchenLocationsRequest, getKitchenOrdersRequest, getKitchenOrderDetailsRequest, reportKitchenOrderIssueRequest, resolveKitchenOrderIssueRequest, sendKitchenPickupReminderRequest, sendKitchenVoiceReminderRequest, setKitchenOrderStatusRequest, startTerminalPaymentRequest, cancelKitchenTerminalPaymentRequest, cancelAwaitingKitchenOrderRequest, setKitchenProductOrderAvailabilityRequest, refreshKitchenLightsRequest, type KitchenIssueCategory, type KitchenIssueResolution, type KitchenOrder } from '@/features/orders/api'
 import { ordersQueryKeys } from '@/features/orders/query-keys'
 import type { OrderStatus } from '@/types/order'
 import type { Customer } from '@/types/customer'
@@ -127,6 +127,7 @@ function KitchenCard({
   isUpdating,
   isAwaitingPayment,
   isSendingReminder,
+  isSendingVoiceReminder,
   onAdvance,
   onStartTerminalPayment,
   onCancelTerminalPayment,
@@ -135,12 +136,14 @@ function KitchenCard({
   onOpen,
   onEdit,
   onSendReminder,
+  onSendVoiceReminder,
 }: {
   order: KitchenOrder
   language: 'fr' | 'en'
   isUpdating: boolean
   isAwaitingPayment: boolean
   isSendingReminder: boolean
+  isSendingVoiceReminder: boolean
   onAdvance: () => void
   onStartTerminalPayment: () => void
   onCancelTerminalPayment: () => void
@@ -149,6 +152,7 @@ function KitchenCard({
   onOpen: () => void
   onEdit: () => void
   onSendReminder: () => void
+  onSendVoiceReminder: () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: order.id,
@@ -221,22 +225,32 @@ function KitchenCard({
         </div>
       )}
 
-      {order.status === 'READY' && order.deliveryType !== 'DELIVERY' && order.canSendPickupReminder && (() => {
+      {order.status === 'READY' && order.deliveryType !== 'DELIVERY' && order.paymentStatus === 'PAID' && (() => {
         const reminderSentAt = order.lastReminderAt ? new Date(order.lastReminderAt) : null
         const cooldownActive = Boolean(reminderSentAt && Date.now() - reminderSentAt.getTime() < 15 * 60_000)
+        const voiceRequestedAt = order.lastVoiceReminderAt ? new Date(order.lastVoiceReminderAt) : null
+        const voiceCooldownActive = Boolean(voiceRequestedAt && Date.now() - voiceRequestedAt.getTime() < 2 * 60_000)
         return (
-          <button
-            type="button"
-            className="kitchen-card-reminder"
-            disabled={isSendingReminder || cooldownActive}
-            onClick={(event) => { event.stopPropagation(); onSendReminder() }}
-          >
-            {isSendingReminder
-              ? (language === 'fr' ? 'Envoi du rappel…' : 'Sending reminder…')
-              : cooldownActive && reminderSentAt
-                ? `${language === 'fr' ? 'Rappel envoyé à' : 'Reminder sent at'} ${formatTime(reminderSentAt.toISOString(), language === 'fr' ? 'fr-FR' : 'en-GB')}`
-                : (language === 'fr' ? 'Envoyer un rappel de retrait' : 'Send pickup reminder')}
-          </button>
+          <div className="kitchen-card-reminders">
+            {order.canSendPickupReminder && <button
+              type="button"
+              className="kitchen-card-reminder"
+              disabled={isSendingReminder || cooldownActive}
+              onClick={(event) => { event.stopPropagation(); onSendReminder() }}
+            >
+              {isSendingReminder
+                ? (language === 'fr' ? 'Envoi du rappel…' : 'Sending reminder…')
+                : cooldownActive && reminderSentAt
+                  ? `${language === 'fr' ? 'Rappel envoyé à' : 'Reminder sent at'} ${formatTime(reminderSentAt.toISOString(), language === 'fr' ? 'fr-FR' : 'en-GB')}`
+                  : (language === 'fr' ? 'Rappel e-mail' : 'Email reminder')}
+            </button>}
+            <button type="button" className="kitchen-card-reminder kitchen-card-voice-reminder"
+              aria-label={language === 'fr' ? `Faire rappeler ${orderLabel(order)} par Luna` : `Ask Luna to call ${orderLabel(order)}`}
+              title={voiceCooldownActive && voiceRequestedAt ? `${language === 'fr' ? 'Rappel vocal demandé à' : 'Voice reminder requested at'} ${formatTime(voiceRequestedAt.toISOString(), language === 'fr' ? 'fr-FR' : 'en-GB')}` : (language === 'fr' ? 'Rappel vocal par Luna' : 'Voice reminder by Luna')}
+              disabled={isSendingVoiceReminder || voiceCooldownActive}
+              onClick={(event) => { event.stopPropagation(); onSendVoiceReminder() }}
+            >🔔</button>
+          </div>
         )
       })()}
 
@@ -300,11 +314,13 @@ function KitchenLane({
   language,
   updatingId,
   reminderSendingId,
+  voiceReminderSendingId,
   onAdvance,
   onRollback,
   onOpen,
   onEdit,
   onSendReminder,
+  onSendVoiceReminder,
   onStartTerminalPayment,
   onCancelTerminalPayment,
   onCancelOrder,
@@ -315,11 +331,13 @@ function KitchenLane({
   language: 'fr' | 'en'
   updatingId: string | null
   reminderSendingId: string | null
+  voiceReminderSendingId: string | null
   onAdvance: (order: KitchenOrder) => void
   onRollback: (order: KitchenOrder) => void
   onOpen: (order: KitchenOrder) => void
   onEdit: (order: KitchenOrder) => void
   onSendReminder: (order: KitchenOrder) => void
+  onSendVoiceReminder: (order: KitchenOrder) => void
   onStartTerminalPayment: (order: KitchenOrder) => void
   onCancelTerminalPayment: (order: KitchenOrder) => void
   onCancelOrder: (order: KitchenOrder) => void
@@ -339,6 +357,7 @@ function KitchenLane({
             isUpdating={updatingId === order.id}
             isAwaitingPayment={status === 'AWAITING_PAYMENT'}
             isSendingReminder={reminderSendingId === order.id}
+            isSendingVoiceReminder={voiceReminderSendingId === order.id}
             onAdvance={() => onAdvance(order)}
             onStartTerminalPayment={() => onStartTerminalPayment(order)}
             onCancelTerminalPayment={() => onCancelTerminalPayment(order)}
@@ -347,6 +366,7 @@ function KitchenLane({
             onOpen={() => onOpen(order)}
             onEdit={() => onEdit(order)}
             onSendReminder={() => onSendReminder(order)}
+            onSendVoiceReminder={() => onSendVoiceReminder(order)}
           />
         )) : (
           <div className="kitchen-lane-empty">
@@ -654,6 +674,14 @@ export default function KitchenBoardPage() {
       void queryClient.invalidateQueries({ queryKey: ['orders', 'kitchen-detail', selectedOrderId, locationId] })
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : tr('Impossible d’envoyer le rappel.', 'Could not send the reminder.')),
+  })
+  const voiceReminderMutation = useMutation({
+    mutationFn: (orderId: string) => sendKitchenVoiceReminderRequest(orderId, locationId),
+    onSuccess: () => {
+      toast.success(tr('Rappel vocal demandé à Luna.', 'Voice reminder requested from Luna.'))
+      void queryClient.invalidateQueries({ queryKey: ordersQueryKeys.kitchen(locationId) })
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : tr('Impossible de demander le rappel vocal.', 'Could not request the voice reminder.')),
   })
   const reportIssueMutation = useMutation({
     mutationFn: () => reportKitchenOrderIssueRequest(selectedOrderId!, locationId, {
@@ -985,11 +1013,13 @@ export default function KitchenBoardPage() {
                               ? cancelAwaitingOrderMutation.variables ?? null
                               : statusMutation.isPending ? statusMutation.variables?.orderId ?? null : null}
                         reminderSendingId={reminderMutation.isPending ? reminderMutation.variables ?? null : null}
+                        voiceReminderSendingId={voiceReminderMutation.isPending ? voiceReminderMutation.variables ?? null : null}
                         onAdvance={advance}
                         onRollback={(order) => requestRollback(order.id, order.status)}
                         onOpen={(order) => { setSelectedOrderId(order.id); setReportFormOpen(false) }}
                         onEdit={(order) => { setSelectedOrderId(order.id); setEditingOrderId(order.id); setReportFormOpen(false) }}
                         onSendReminder={(order) => reminderMutation.mutate(order.id)}
+                        onSendVoiceReminder={(order) => voiceReminderMutation.mutate(order.id)}
                         onStartTerminalPayment={(order) => terminalPaymentMutation.mutate(order.id)}
                         onCancelTerminalPayment={stopTerminalPayment}
                         onCancelOrder={cancelAwaitingOrder}
@@ -1113,6 +1143,12 @@ export default function KitchenBoardPage() {
                       : reminderCooldownActive && lastReminderAt
                         ? `${tr('Rappel envoyé à', 'Reminder sent at')} ${formatTime(lastReminderAt.toISOString(), language === 'fr' ? 'fr-FR' : 'en-GB')}`
                         : tr('Envoyer un rappel de retrait', 'Send pickup reminder')}
+                  </button>
+                )}
+
+                {orderDetails.order.status === 'READY' && orderDetails.order.paymentStatus === 'PAID' && orderDetails.order.deliveryType !== 'DELIVERY' && (
+                  <button type="button" className="kitchen-reminder-button" disabled={voiceReminderMutation.isPending || Boolean(selectedKitchenOrder?.lastVoiceReminderAt && Date.now() - new Date(selectedKitchenOrder.lastVoiceReminderAt).getTime() < 2 * 60_000)} onClick={() => voiceReminderMutation.mutate(orderDetails.order.id)}>
+                    🔔 {tr('Faire rappeler par Luna', 'Ask Luna for a voice reminder')}
                   </button>
                 )}
 
