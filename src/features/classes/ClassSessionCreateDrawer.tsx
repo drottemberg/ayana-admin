@@ -28,20 +28,25 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return <label className="grid gap-1.5 text-sm font-medium"><span>{label}</span>{children}</label>
 }
 
-function defaultStartTime(timeZone: string) {
+function defaultStartTime(timeZone: string, initialDate?: string) {
   const start = new Date(Date.now() + 30 * 60 * 1000)
   start.setMinutes(Math.ceil(start.getMinutes() / 15) * 15, 0, 0)
-  return toClassSessionLocalInput(start.toISOString(), timeZone)
+  const localStart = toClassSessionLocalInput(start.toISOString(), timeZone)
+  return initialDate && /^\d{4}-\d{2}-\d{2}$/.test(initialDate)
+    ? `${initialDate}${localStart.slice(10)}`
+    : localStart
 }
 
 export function ClassSessionCreateDrawer({
   open,
   onOpenChange,
   fixedClassType,
+  initialDate,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   fixedClassType?: ClassType | null
+  initialDate?: string
 }) {
   const queryClient = useQueryClient()
   const { session } = useConnect()
@@ -116,8 +121,8 @@ export function ClassSessionCreateDrawer({
   useEffect(() => {
     if (!open || !fixedClassType || !fixedLocation) return
     setLocation(fixedLocation)
-    setSessionStart(defaultStartTime(fixedLocation.timezone || 'Europe/Paris'), fixedClassType, fixedLocation)
-  }, [open, fixedClassType, fixedLocation])
+    setSessionStart(defaultStartTime(fixedLocation.timezone || 'Europe/Paris', initialDate), fixedClassType, fixedLocation)
+  }, [open, fixedClassType, fixedLocation, initialDate])
 
   function setSessionStart(value: string, selectedClass = classType, selectedLocation = location) {
     setStartTime(value)
@@ -144,7 +149,7 @@ export function ClassSessionCreateDrawer({
       setEndTime('')
       return
     }
-    setSessionStart(defaultStartTime(value.timezone || 'Europe/Paris'), undefined, value)
+    setSessionStart(defaultStartTime(value.timezone || 'Europe/Paris', initialDate), undefined, value)
   }
 
   function selectClassType(value?: ClassType) {

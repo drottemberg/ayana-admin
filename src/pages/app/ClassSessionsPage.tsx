@@ -468,7 +468,7 @@ export default function ClassSessionsPage() {
         open
         onOpenChange={(open) => { if (!open) setEditingSession(null) }}
       /> : null}
-      {canCreateSessions ? <ClassSessionCreateDrawer open={isCreateDrawerOpen} onOpenChange={setIsCreateDrawerOpen} /> : null}
+      {canCreateSessions ? <ClassSessionCreateDrawer open={isCreateDrawerOpen} onOpenChange={setIsCreateDrawerOpen} initialDate={datePickerValue?.from} /> : null}
     </>
   )
 }
