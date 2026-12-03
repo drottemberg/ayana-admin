@@ -20,6 +20,11 @@ import { SendOrderInvoiceDialog } from '@/features/orders/components/SendOrderIn
 
 const formatDateTime = (value?: string | null) => value ? new Date(value).toLocaleString() : NO_VALUE_STR
 
+const formatGiftTime = (value: string, timezone?: string | null) => new Intl.DateTimeFormat(undefined, {
+  year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
+  timeZone: timezone || 'Europe/Paris', timeZoneName: 'short',
+}).format(new Date(value))
+
 function formatMoney(value: number, currency: string) {
   return new Intl.NumberFormat(undefined, { style: 'currency', currency: currency || 'EUR' }).format(value)
 }
@@ -90,7 +95,7 @@ export default function OrderPage() {
     </>
   }
 
-  const { order, items, modifiers, history, transactions } = data
+  const { order, gift, items, modifiers, history, transactions } = data
   const currency = order.currency || 'EUR'
   const canCancel = Boolean(
     session?.permissions.orders?.delete &&
@@ -149,9 +154,21 @@ export default function OrderPage() {
   return <>
     <DetailPageLayout
     header={header}
-    modules={[{ key: 'items', label: 'Items', count: items.length }, { key: 'history', label: 'History', count: history.length }, { key: 'financial-history', label: 'Financial history', count: transactions.length }]}
+    modules={[...(gift ? [{ key: 'gift', label: 'Gift' }] : []), { key: 'items', label: 'Items', count: items.length }, { key: 'history', label: 'History', count: history.length }, { key: 'financial-history', label: 'Financial history', count: transactions.length }]}
     aside={<DetailSidePanel sections={getSections(data)} />}
   >
+    {gift ? <Card id="module-gift" className="border border-border p-0 ring-0">
+      <CardHeader className="border-b p-5"><CardTitle>Gift</CardTitle></CardHeader>
+      <CardContent className="grid gap-3 p-5 text-sm sm:grid-cols-2">
+        <div><span className="text-muted-foreground">Type</span><p className="font-medium">{gift.kind === 'PURCHASE' ? 'Purchased gift' : 'Credit transfer'}</p></div>
+        <div><span className="text-muted-foreground">Status</span><p><Badge variant="outline">{gift.status}</Badge></p></div>
+        <div><span className="text-muted-foreground">Recipient</span><p className="font-medium">{gift.recipientName}</p></div>
+        <div><span className="text-muted-foreground">Recipient email</span><p className="font-medium">{gift.recipientEmail}</p></div>
+        {gift.scheduledAt ? <div><span className="text-muted-foreground">Delivery scheduled for</span><p className="font-medium">{formatGiftTime(gift.scheduledAt, order.location?.timezone)}</p></div> : null}
+        {gift.deliveredAt ? <div><span className="text-muted-foreground">Delivered</span><p className="font-medium">{formatGiftTime(gift.deliveredAt, order.location?.timezone)}</p></div> : null}
+        {gift.message ? <div className="sm:col-span-2"><span className="text-muted-foreground">Message</span><p className="whitespace-pre-wrap font-medium">{gift.message}</p></div> : null}
+      </CardContent>
+    </Card> : null}
     <Card id="module-items" className="border border-border p-0 ring-0">
       <CardHeader className="border-b p-5"><CardTitle>Items</CardTitle></CardHeader>
       <CardContent className="p-0">

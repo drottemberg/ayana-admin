@@ -25,7 +25,7 @@ export type Order = {
   createdAt: string
   updatedAt: string
   customer: { id: string; name: string }
-  location: { id: string; name: string }
+  location: { id: string; name: string; timezone?: string | null }
   user: { id: string; firstName?: string | null; lastName?: string | null; email?: string | null } | null
   partnershipDiscountSources?: string | null
   partnershipDiscountAmount?: number | null
@@ -76,6 +76,15 @@ export type FinancialTransaction = {
 
 export type OrderManagementDetails = {
   order: Order
+  gift?: {
+    kind: 'PURCHASE' | 'TRANSFER'
+    status: string
+    recipientName: string
+    recipientEmail: string
+    message?: string | null
+    scheduledAt?: string | null
+    deliveredAt?: string | null
+  } | null
   items: OrderItem[]
   modifiers: Record<string, OrderItemModifier[]>
   history: OrderStatusHistoryEntry[]

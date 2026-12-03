@@ -32,7 +32,9 @@ export function getCreditMovementColumns(options: { showUser?: boolean; showCust
       enableSorting: false,
       cell: ({ row }) => <div className="flex flex-wrap items-center gap-2">
         <span>{activityLabels[row.original.type] ?? row.original.type}</span>
-        {row.original.gift ? <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-800">Gift from {row.original.gift.senderName}</Badge> : null}
+        {row.original.type === 'MANUAL_DEDUCTION' && row.original.gift?.kind === 'TRANSFER'
+          ? <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-800">Transfer to {row.original.gift.recipientName || row.original.gift.recipientEmail}</Badge>
+          : row.original.gift ? <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-800">Gift from {row.original.gift.senderName}</Badge> : null}
       </div>,
     },
     ...(options.showUser === false ? [] : [{

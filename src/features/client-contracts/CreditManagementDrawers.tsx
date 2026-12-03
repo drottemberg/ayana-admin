@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppDrawer } from '@/components/app/AppDrawer'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Input } from '@/components/ui/input'
 import { MultiselectInput, MultiselectInputAsync, SelectInput, SelectInputAsync } from '@/components/ui/select-input'
@@ -424,7 +425,12 @@ export function CreditHistoryDrawer({
                   return (
                     <TableRow key={movement.id}>
                       <TableCell className="whitespace-nowrap">{DateUtils.formatDateTime(movement.createdAt)}</TableCell>
-                      <TableCell>{movementLabels[movement.type] ?? movement.type}</TableCell>
+                      <TableCell><div className="flex flex-wrap items-center gap-2">
+                        <span>{movementLabels[movement.type] ?? movement.type}</span>
+                        {movement.type === 'MANUAL_DEDUCTION' && movement.gift?.kind === 'TRANSFER'
+                          ? <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-800">Transfer to {movement.gift.recipientName || movement.gift.recipientEmail}</Badge>
+                          : movement.gift ? <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-800">Gift from {movement.gift.senderName}</Badge> : null}
+                      </div></TableCell>
                       <TableCell className="whitespace-nowrap">{movement.expiresAt ? DateUtils.formatDateTime(movement.expiresAt) : 'Never'}</TableCell>
                       <TableCell className="min-w-40 text-muted-foreground">
                         {movement.bookingInfo?.className ?? movement.reason ?? (movement.bookingId ? `Booking ${movement.bookingId}` : '—')}
