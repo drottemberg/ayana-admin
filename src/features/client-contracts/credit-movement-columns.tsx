@@ -4,6 +4,7 @@ import { NO_VALUE_STR } from '@/constants'
 import { Link } from 'react-router-dom'
 import type { ClientContractCreditMovement } from '@/types/client-contract'
 import { DateUtils } from '@/utils'
+import { Badge } from '@/components/ui/badge'
 
 const activityLabels: Record<ClientContractCreditMovement['type'], string> = {
   OPENING_BALANCE: 'Opening balance',
@@ -29,7 +30,10 @@ export function getCreditMovementColumns(options: { showUser?: boolean; showCust
       accessorKey: 'type',
       header: 'Activity',
       enableSorting: false,
-      cell: ({ row }) => activityLabels[row.original.type] ?? row.original.type,
+      cell: ({ row }) => <div className="flex flex-wrap items-center gap-2">
+        <span>{activityLabels[row.original.type] ?? row.original.type}</span>
+        {row.original.gift ? <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-800">Gift from {row.original.gift.senderName}</Badge> : null}
+      </div>,
     },
     ...(options.showUser === false ? [] : [{
       id: 'user',

@@ -1,5 +1,11 @@
 export type ClientContractStatus = 'PENDING' | 'ACTIVE' | 'PAUSED' | 'EXPIRED' | 'CANCELLED'
 
+export type ReceivedGift = {
+  kind: 'PURCHASE' | 'TRANSFER'
+  senderName: string
+  deliveredAt: string | null
+}
+
 export type ClientContract = {
   id: string
   organizationId: string
@@ -14,6 +20,7 @@ export type ClientContract = {
   freezeUntil?: string | null
   createdAt: string
   updatedAt: string
+  gift?: ReceivedGift | null
   customer: { id: string; name: string }
   location: { id: string; name: string }
   user: { id: string; firstName?: string | null; lastName?: string | null; email?: string | null } | null
@@ -30,6 +37,7 @@ export type ClientContract = {
 }
 
 export type ClientContractCreditMovement = {
+  gift?: ReceivedGift | null
   transferable?: boolean
   id: string
   clientContractId: string | null

@@ -29,7 +29,10 @@ export function getClientContractColumns(options: { showCustomer?: boolean; show
     {
       id: 'pricingOptionName',
       header: 'Pricing option',
-      cell: ({ row }) => <span className="font-medium">{row.original.pricingOption?.name ?? 'Complimentary credits'}</span>,
+      cell: ({ row }) => <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium">{row.original.pricingOption?.name ?? 'Complimentary credits'}</span>
+        {row.original.gift ? <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-800">Gift from {row.original.gift.senderName}</Badge> : null}
+      </div>,
     },
     ...(options.showUser === false ? [] : [{
       id: 'userName',
