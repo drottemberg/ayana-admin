@@ -10,6 +10,7 @@ export type UserDto = {
   lastName?: string | null
   name?: string | null
   email?: string | null
+  language?: string | null
   phone?: string | null
   customerId?: string | null
   role?: UserRoleType | null
@@ -33,6 +34,7 @@ export class UserEntity {
   readonly lastName: string
   readonly name: string
   readonly email: string
+  readonly language?: string
   readonly phone?: string
   readonly customerId?: string
   readonly role: UserRoleType
@@ -55,6 +57,7 @@ export class UserEntity {
     this.lastName = dto.lastName ?? ''
     this.name = dto.name ?? [this.firstName, this.lastName].filter(Boolean).join(' ')
     this.email = dto.email ?? ''
+    this.language = dto.language ?? undefined
     this.phone = dto.phone ?? undefined
     this.customerId = dto.customerId ?? undefined
     this.role = dto.role ?? UserRole.MEMBER
@@ -84,6 +87,7 @@ export class UserEntity {
       firstName: this.firstName,
       lastName: this.lastName,
       email: this.email,
+      language: this.language,
       phone: this.phone,
       customerId: this.customerId,
       role: this.role,

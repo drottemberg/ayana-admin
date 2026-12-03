@@ -67,6 +67,8 @@ export type PricingOption = {
   creditsPerPeriod?: number | string | null
   creditsRefreshInterval?: CreditRefreshInterval
   creditsRollover?: boolean
+  creditsTransferable?: boolean
+  isGiftable?: boolean
   validityDays?: number | null
   billingInterval: BillingInterval
   minimumCommitmentMonths?: number | null
@@ -109,6 +111,8 @@ export type CreatePricingOptionPayload = {
   creditsPerPeriod?: number | null
   creditsRefreshInterval?: CreditRefreshInterval
   creditsRollover?: boolean
+  creditsTransferable?: boolean
+  isGiftable?: boolean
   validityDays?: number | null
   minimumCommitmentMonths?: number | null
   applicableTo?: ApplicableTo

@@ -1,3 +1,4 @@
+import { apiFetch } from '../../lib/api-fetch'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import ayanaLogo from '@/assets/logo.png'
@@ -207,7 +208,7 @@ function StorefrontRoute() {
     setEmailAccessLoading(true)
     setAccessError('')
     try {
-      const response = await fetch(`${API_URL}/public-access/email/request`, {
+      const response = await apiFetch(`${API_URL}/public-access/email/request`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -234,7 +235,7 @@ function StorefrontRoute() {
     setEmailAccessLoading(true)
     setAccessError('')
     try {
-      const response = await fetch(`${API_URL}/public-access/email/verify`, {
+      const response = await apiFetch(`${API_URL}/public-access/email/verify`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ verificationId: accessModal.verificationId, code: accessCode.trim() }),
@@ -310,7 +311,7 @@ function StorefrontRoute() {
   useEffect(() => {
     if (!location.pathname.endsWith('/success') || !successOrderId || !successSessionId) return
     let active = true
-    fetch(`${API_URL}/storefront/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/success-details?${new URLSearchParams({ orderId: successOrderId, sessionId: successSessionId })}`)
+    apiFetch(`${API_URL}/storefront/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/success-details?${new URLSearchParams({ orderId: successOrderId, sessionId: successSessionId })}`)
       .then(async (response) => {
         const payload = await response.json().catch(() => ({})) as { firstName?: string; email?: string; phone?: string; accountExists?: boolean; message?: string | string[] }
         if (!response.ok) throw new Error(Array.isArray(payload.message) ? payload.message.join(' ') : payload.message || tr('Impossible de charger tes coordonnées.', 'Could not load your contact details.'))
@@ -340,7 +341,7 @@ function StorefrontRoute() {
     setLoading(true)
     const token = readIdentity(customerSlug, locationSlug).token
     const query = token ? `?token=${encodeURIComponent(token)}` : ''
-    fetch(`${API_URL}/storefront/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}${query}`)
+    apiFetch(`${API_URL}/storefront/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}${query}`)
       .then(async (response) => {
         if (!response.ok) throw new Error(response.status === 404 ? tr('Cette boutique est introuvable.', 'This shop could not be found.') : tr('Impossible de charger la boutique.', 'Could not load the shop.'))
         return await response.json() as Catalog
@@ -410,7 +411,7 @@ function StorefrontRoute() {
     url.searchParams.delete('token')
     url.hash = ''
     window.history.replaceState({}, '', `${url.pathname}${url.search}`)
-    fetch(`${API_URL}/storefront/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/session`, {
+    apiFetch(`${API_URL}/storefront/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/session`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }),
     }).then(async (response) => {
       if (!response.ok) throw new Error(tr('Le lien personnalisé a expiré. Tu peux poursuivre ta commande en invité.', 'Your personal link has expired. You can continue as a guest.'))
@@ -725,7 +726,7 @@ function StorefrontRoute() {
     }
     setSubmitting(true)
     try {
-      const response = await fetch(`${API_URL}/storefront/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/checkout`, {
+      const response = await apiFetch(`${API_URL}/storefront/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/checkout`, {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           ...(identity.token
@@ -788,7 +789,7 @@ function StorefrontRoute() {
     setSuccessContactSaved(false)
     setSuccessContactLoading(true)
     try {
-      const response = await fetch(`${API_URL}/storefront/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/success-contact`, {
+      const response = await apiFetch(`${API_URL}/storefront/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/success-contact`, {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           orderId: successOrderId,

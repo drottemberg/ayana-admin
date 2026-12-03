@@ -30,6 +30,7 @@ export type ClientContract = {
 }
 
 export type ClientContractCreditMovement = {
+  transferable?: boolean
   id: string
   clientContractId: string | null
   walletId?: string | null

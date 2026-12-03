@@ -1,3 +1,4 @@
+import { apiFetch } from '../lib/api-fetch'
 import { useEffect, useState } from 'react'
 
 type UnsubscribePageData = {
@@ -21,7 +22,7 @@ export default function UnsubscribePage() {
       setError('invalid')
       return
     }
-    void fetch(`${API_URL}/messaging/broadcast/unsubscribe/preview?token=${encodeURIComponent(token)}`, {
+    void apiFetch(`${API_URL}/messaging/broadcast/unsubscribe/preview?token=${encodeURIComponent(token)}`, {
       headers: { Accept: 'application/json' },
     }).then(async (response) => {
       if (!response.ok) {
@@ -36,7 +37,7 @@ export default function UnsubscribePage() {
   const confirm = async () => {
     setSaving(true)
     try {
-      const response = await fetch(`${API_URL}/messaging/broadcast/unsubscribe/confirm`, {
+      const response = await apiFetch(`${API_URL}/messaging/broadcast/unsubscribe/confirm`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ token }),

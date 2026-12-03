@@ -1,3 +1,4 @@
+import { apiFetch } from './api-fetch'
 export type PublicAccessChannel = 'WHATSAPP' | 'TELEGRAM'
 export type PublicAccessDestination = 'BOOKING' | 'STORE'
 
@@ -11,7 +12,7 @@ export async function createPublicAccessLink(input: {
   state: Record<string, unknown>
 }): Promise<string> {
   const { apiUrl, ...body } = input
-  const response = await fetch(`${apiUrl}/public-access/request`, {
+  const response = await apiFetch(`${apiUrl}/public-access/request`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),

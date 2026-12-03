@@ -44,12 +44,14 @@ export function GrantCreditsDrawer({
   const [amount, setAmount] = useState('1')
   const [reason, setReason] = useState('')
   const [expirationDate, setExpirationDate] = useState('')
+  const [transferable, setTransferable] = useState(true)
 
   useEffect(() => {
     if (open) {
       setAmount('1')
       setReason('')
       setExpirationDate('')
+      setTransferable(true)
     }
   }, [open, contracts.map((contract) => contract.id).join(',')])
 
@@ -59,6 +61,7 @@ export function GrantCreditsDrawer({
       amount: Number(amount),
       reason: reason.trim(),
       expiresAt: toExpirationIso(expirationDate),
+      transferable,
     }),
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: clientContractsQueryKeys.all })
@@ -118,6 +121,7 @@ export function GrantCreditsDrawer({
             onValueChange={setExpirationDate}
             container={containerRef}
           />
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={transferable} onChange={(event) => setTransferable(event.target.checked)} />Credits can be transferred to another person</label>
           <label className="grid gap-1.5 text-sm font-medium">
             <span>Reason</span>
             <Textarea required minLength={3} maxLength={500} rows={3} value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Goodwill gesture, service recovery…" />
@@ -161,6 +165,7 @@ export function GiftCreditsDrawer({
   const [amount, setAmount] = useState('1')
   const [reason, setReason] = useState('')
   const [expirationDate, setExpirationDate] = useState('')
+  const [transferable, setTransferable] = useState(true)
   const locations = useQuery({
     // Share the customer-scoped locations query used by the org switcher so the
     // drawer uses the same authorized location set already loaded for this customer.
@@ -183,6 +188,7 @@ export function GiftCreditsDrawer({
     setAmount('1')
     setReason('')
     setExpirationDate('')
+    setTransferable(true)
   }, [open, fixedUser?.id, customerId, isAdminContext])
 
   const userQuery = async (search: string) => {
@@ -203,6 +209,7 @@ export function GiftCreditsDrawer({
       operation,
       amount: Number(amount),
       reason: reason.trim(),
+      ...(operation === 'ADD' ? { transferable } : {}),
       ...(operation === 'ADD' ? { expiresAt: toExpirationIso(expirationDate) } : {}),
     }),
     onSuccess: async (result) => {
@@ -332,14 +339,14 @@ export function GiftCreditsDrawer({
               <Input required type="number" min="0.01" max="1000" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} />
             </label>
             {operation === 'ADD' ? (
-              <DatePicker
+              <><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={transferable} onChange={(event) => setTransferable(event.target.checked)} />Credits can be transferred to another person</label><DatePicker
                 clearable
                 label="Expiration date (optional)"
                 hint="Leave empty if these credits should never expire."
                 value={expirationDate}
                 onValueChange={setExpirationDate}
                 container={containerRef}
-              />
+              /></>
             ) : null}
             <label className="grid gap-1.5 text-sm font-medium">
               <span>Reason</span>

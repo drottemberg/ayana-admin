@@ -132,6 +132,8 @@ export function CreatePricingOptionDialog({
   const [creditsPerPeriod, setCreditsPerPeriod] = useState('')
   const [creditsRefreshInterval, setCreditsRefreshInterval] = useState<CreditRefreshInterval>(CreditRefreshInterval.MONTHLY)
   const [creditsRollover, setCreditsRollover] = useState(false)
+  const [creditsTransferable, setCreditsTransferable] = useState(true)
+  const [isGiftable, setIsGiftable] = useState(true)
   const [validityDays, setValidityDays] = useState('')
   const [minimumCommitmentMonths, setMinimumCommitmentMonths] = useState('')
   const [classAccessScope, setClassAccessScope] = useState<ClassAccessScope>('ALL')
@@ -197,6 +199,8 @@ export function CreatePricingOptionDialog({
     setCreditsPerPeriod(source?.creditsPerPeriod == null ? '' : String(source.creditsPerPeriod))
     setCreditsRefreshInterval(source?.creditsRefreshInterval ?? CreditRefreshInterval.MONTHLY)
     setCreditsRollover(source?.creditsRollover ?? false)
+    setCreditsTransferable(source?.creditsTransferable ?? true)
+    setIsGiftable(source?.isGiftable ?? true)
     setValidityDays(source?.validityDays == null ? '' : String(source.validityDays))
     setMinimumCommitmentMonths(source?.minimumCommitmentMonths == null ? '' : String(source.minimumCommitmentMonths))
     setClassAccessScope(source?.classAccessScope ?? 'ALL')
@@ -341,6 +345,8 @@ export function CreatePricingOptionDialog({
         : null,
       creditsRefreshInterval,
       creditsRollover: type === PricingOptionType.CAPPED_MEMBERSHIP ? creditsRollover : false,
+      creditsTransferable,
+      isGiftable,
       validityDays: validityDays ? Number(validityDays) : null,
       minimumCommitmentMonths: minimumCommitmentMonths ? Number(minimumCommitmentMonths) : null,
       classAccessScope,
@@ -446,6 +452,14 @@ export function CreatePricingOptionDialog({
               </label>
             </div>
           ) : null}
+          <label className="flex items-center gap-2 text-sm font-normal">
+            <input type="checkbox" checked={creditsTransferable} onChange={(event) => setCreditsTransferable(event.target.checked)} />
+            Credits from this plan can be transferred to another person
+          </label>
+          <label className="flex items-center gap-2 text-sm font-normal">
+            <input type="checkbox" checked={isGiftable} onChange={(event) => setIsGiftable(event.target.checked)} />
+            This plan can be purchased as a gift
+          </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Validity (days)">

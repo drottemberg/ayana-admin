@@ -1,3 +1,4 @@
+import { apiFetch } from '../../lib/api-fetch'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
@@ -326,7 +327,7 @@ function BookingPortalRoute() {
     setEmailVerificationLoading(true)
     setEmailVerificationError('')
     try {
-      const response = await fetch(`${API_URL}/auth/me/email-verification`, {
+      const response = await apiFetch(`${API_URL}/auth/me/email-verification`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${member.token}` },
         body: JSON.stringify({ email: emailVerificationEmail.trim(), language }),
@@ -349,7 +350,7 @@ function BookingPortalRoute() {
     setEmailVerificationLoading(true)
     setEmailVerificationError('')
     try {
-      const response = await fetch(`${API_URL}/auth/me/verify-email`, {
+      const response = await apiFetch(`${API_URL}/auth/me/verify-email`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${member.token}` },
         body: JSON.stringify({ verificationId: emailVerificationId, code: emailVerificationCode.trim() }),
@@ -447,7 +448,7 @@ function BookingPortalRoute() {
       setLoading(true)
       setError('')
       try {
-        const scheduleResponse = await fetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}`, { cache: 'no-store' })
+        const scheduleResponse = await apiFetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}`, { cache: 'no-store' })
         const schedulePayload = await scheduleResponse.json().catch(() => ({})) as Schedule & { message?: string | string[] }
         if (!scheduleResponse.ok) throw new Error(responseMessage(schedulePayload, t("This schedule could not be found.")))
         if (!active) return
@@ -461,7 +462,7 @@ function BookingPortalRoute() {
             if (active) setNotice(t("This sign-in link is incomplete. Request a new one."))
             return
           }
-          const accessResponse = await fetch(`${API_URL}/public-access/email/verify`, {
+          const accessResponse = await apiFetch(`${API_URL}/public-access/email/verify`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ verificationId: emailAccessId, code: emailAccessCode }),
@@ -483,7 +484,7 @@ function BookingPortalRoute() {
           return
         }
         const endpoint = `${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/${handoffToken ? 'session' : 'me'}`
-        const response = await fetch(endpoint, {
+        const response = await apiFetch(endpoint, {
           method: 'POST',
           headers: { 'content-type': 'application/json', ...(sessionToken ? { authorization: `Bearer ${sessionToken}` } : {}) },
           body: JSON.stringify(handoffToken ? { token: handoffToken } : {}),
@@ -552,7 +553,7 @@ function BookingPortalRoute() {
     setLoading(true)
     setError('')
     try {
-      const response = await fetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}`, { cache: 'no-store' })
+      const response = await apiFetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}`, { cache: 'no-store' })
       const payload = await response.json().catch(() => ({})) as Schedule & { message?: string | string[] }
       if (!response.ok) throw new Error(responseMessage(payload, t("This schedule could not be found.")))
       setSchedule(payload)
@@ -629,7 +630,7 @@ function BookingPortalRoute() {
     setEmailAccessLoading(true)
     setAccessError('')
     try {
-      const response = await fetch(`${API_URL}/public-access/email/request`, {
+      const response = await apiFetch(`${API_URL}/public-access/email/request`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
@@ -670,7 +671,7 @@ function BookingPortalRoute() {
     setEmailAccessLoading(true)
     setAccessError('')
     try {
-      const response = await fetch(`${API_URL}/public-access/email/verify`, {
+      const response = await apiFetch(`${API_URL}/public-access/email/verify`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ verificationId: accessModal.verificationId, code: accessCode.trim() }),
@@ -740,7 +741,7 @@ function BookingPortalRoute() {
     setOffersError('')
     const url = `${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/offers`
     setOffers([])
-    void fetch(url, { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', ...(member?.token ? { authorization: `Bearer ${member.token}` } : {}) }, body: JSON.stringify(activeSection === 'offers' ? {} : selected ? { sessionId: selected.id } : {}) })
+    void apiFetch(url, { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json', ...(member?.token ? { authorization: `Bearer ${member.token}` } : {}) }, body: JSON.stringify(activeSection === 'offers' ? {} : selected ? { sessionId: selected.id } : {}) })
       .then(async (response) => {
         const payload = await response.json().catch(() => []) as PricingOffer[] & { message?: string | string[] }
         if (!response.ok) throw new Error(responseMessage(payload, t("Could not load available plans.")))
@@ -756,7 +757,7 @@ function BookingPortalRoute() {
     const refreshOnReturn = async () => {
       const url = `${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/me`
       try {
-        const response = await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${member.token}` } })
+        const response = await apiFetch(url, { method: 'POST', headers: { authorization: `Bearer ${member.token}` } })
         const payload = await response.json().catch(() => ({})) as Partial<MemberState>
         if (!response.ok || typeof payload.creditBalance !== 'number') return
         const updated = { ...member, ...payload, token: member.token } as MemberState
@@ -810,7 +811,7 @@ function BookingPortalRoute() {
       const url = `${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/me`
       for (let attempt = 0; attempt < 8 && active; attempt += 1) {
         try {
-          const response = await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${member.token}` } })
+          const response = await apiFetch(url, { method: 'POST', headers: { authorization: `Bearer ${member.token}` } })
           const payload = await response.json().catch(() => ({})) as Partial<MemberState>
           if (response.ok && typeof payload.creditBalance === 'number') {
             const updated = { ...member, ...payload, token: member.token } as MemberState
@@ -864,7 +865,7 @@ function BookingPortalRoute() {
     setQuoteLoading(true)
     const url = `${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/bookings/${encodeURIComponent(bookingId)}/cancellation-quote`
     try {
-      const response = await fetch(url, { method: 'POST', headers: { authorization: `Bearer ${member.token}` } })
+      const response = await apiFetch(url, { method: 'POST', headers: { authorization: `Bearer ${member.token}` } })
       const payload = await response.json().catch(() => ({})) as CancellationQuote & { message?: string | string[] }
       if (!response.ok) throw new Error(responseMessage(payload, t("Cancellation policy could not be loaded.")))
       setCancellationQuote(payload)
@@ -918,7 +919,7 @@ function BookingPortalRoute() {
     setOfferEmailBelongsToAnotherAccount(false)
     try {
       const url = `${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/offers/checkout`
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...(member?.token ? { authorization: `Bearer ${member.token}` } : {}) },
         body: JSON.stringify({
@@ -973,7 +974,7 @@ function BookingPortalRoute() {
     const checkPayment = async () => {
       try {
         const url = `${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/offers/${encodeURIComponent(terminalOfferOrder.orderId)}/purchase-status`
-        const response = await fetch(url, { headers: { authorization: `Bearer ${member.token}` }, cache: 'no-store' })
+        const response = await apiFetch(url, { headers: { authorization: `Bearer ${member.token}` }, cache: 'no-store' })
         if (!response.ok) throw new Error('Could not check payment status.')
         const result = await response.json() as { paymentStatus?: string }
         if (!active) return
@@ -981,7 +982,7 @@ function BookingPortalRoute() {
           setTerminalOfferPaid(true)
           setOfferCheckoutError('')
           setOffersReloadKey((value) => value + 1)
-          const memberResponse = await fetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/me`, {
+          const memberResponse = await apiFetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/me`, {
             method: 'POST', headers: { authorization: `Bearer ${member.token}` }, cache: 'no-store',
           })
           const updated = await memberResponse.json().catch(() => ({})) as Partial<MemberState>
@@ -1012,7 +1013,7 @@ function BookingPortalRoute() {
     setOfferCheckoutError('')
     try {
       const url = `${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/offers/${encodeURIComponent(terminalOfferOrder.orderId)}/cancel-terminal`
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ cancellationToken: terminalOfferOrder.cancellationToken }),
       })
@@ -1039,7 +1040,7 @@ function BookingPortalRoute() {
     setSubmitting(true)
     setBookingError('')
     try {
-      const response = await fetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/bookings`, {
+      const response = await apiFetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/bookings`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${member.token}` },
         body: JSON.stringify({ sessionId: selected.id, ...(!member.identity.firstName?.trim() ? { firstName: firstNameDraft.trim() } : {}) }),
@@ -1061,7 +1062,7 @@ function BookingPortalRoute() {
       }
       localStorage.setItem(sessionKey(customerSlug, locationSlug), JSON.stringify(nextMember))
       setMember(nextMember)
-      void fetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/me`, {
+      void apiFetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/me`, {
         method: 'POST', headers: { authorization: `Bearer ${member.token}` },
       }).then(async (response) => response.ok ? response.json() : null).then((latest: Partial<MemberState> | null) => {
         if (!latest?.identity) return
@@ -1136,7 +1137,7 @@ function BookingPortalRoute() {
       let authorizationToken = member?.token
       let authenticatedByValidation = false
       const headers = () => ({ 'content-type': 'application/json', ...(authorizationToken ? { authorization: `Bearer ${authorizationToken}` } : {}) })
-      const validateResponse = await fetch(`${endpoint}/validate`, { method: 'POST', headers: headers(), body: JSON.stringify(payload) })
+      const validateResponse = await apiFetch(`${endpoint}/validate`, { method: 'POST', headers: headers(), body: JSON.stringify(payload) })
       const validatePayload = await validateResponse.json().catch(() => ({})) as EgymValidationResult
       if (!validateResponse.ok) {
         if (member && (validatePayload.code === 'EMAIL_REQUIRED' || validatePayload.code === 'EMAIL_VERIFICATION_REQUIRED')) {
@@ -1163,7 +1164,7 @@ function BookingPortalRoute() {
         localStorage.setItem(sessionKey(customerSlug, locationSlug), JSON.stringify(nextMember))
       }
 
-      const response = await fetch(`${endpoint}/confirm`, { method: 'POST', headers: headers(), body: JSON.stringify(payload) })
+      const response = await apiFetch(`${endpoint}/confirm`, { method: 'POST', headers: headers(), body: JSON.stringify(payload) })
       const result = await response.json().catch(() => ({})) as EgymBookingResult & { message?: string | string[] }
       if (!response.ok) {
         if (member && (result.code === 'EMAIL_REQUIRED' || result.code === 'EMAIL_VERIFICATION_REQUIRED')) {
@@ -1175,7 +1176,7 @@ function BookingPortalRoute() {
 
       const sessionToken = result.sessionToken || authorizationToken || member?.token
       if (sessionToken) {
-        const memberResponse = await fetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/me`, {
+        const memberResponse = await apiFetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/me`, {
           method: 'POST',
           headers: { authorization: `Bearer ${sessionToken}` },
         })
@@ -1227,7 +1228,7 @@ function BookingPortalRoute() {
     setBookingError('')
     try {
       const url = `${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}/bookings/${encodeURIComponent(booking.bookingId)}/cancel`
-      const response = await fetch(url, {
+      const response = await apiFetch(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${member.token}` },
         body: JSON.stringify({ confirmCancellation: true, confirmLateCancellation: true }),
@@ -1310,7 +1311,7 @@ function BookingPortalRoute() {
     setLoading(true)
     setError('')
     try {
-      const response = await fetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}`, { cache: 'no-store' })
+      const response = await apiFetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}`, { cache: 'no-store' })
       const payload = await response.json().catch(() => ({})) as Schedule & { message?: string | string[] }
       if (!response.ok) throw new Error(responseMessage(payload, t("Could not load the schedule.")))
       setSchedule(payload)

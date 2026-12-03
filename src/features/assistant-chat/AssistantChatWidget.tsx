@@ -1,3 +1,4 @@
+import { apiFetch } from '../../lib/api-fetch'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent, PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -161,7 +162,7 @@ export function AssistantChatWidget({ organizationId, locationId }: { organizati
 
     const socket = io(`${socketUrl()}/messaging`, {
       path: '/api/socket.io',
-      auth: { token, organizationId: selectedOrganizationId, locationId, languageCode: navigator.language },
+      auth: { token, organizationId: selectedOrganizationId, locationId, languageCode: apiClient.getCulture() },
       reconnection: true,
       transports: ['websocket', 'polling'],
     })
@@ -274,7 +275,7 @@ export function AssistantChatWidget({ organizationId, locationId }: { organizati
     const form = new FormData()
     const extension = blob.type.includes('mp4') ? 'mp4' : blob.type.includes('ogg') ? 'ogg' : 'webm'
     form.append('audio', blob, `recording.${extension}`)
-    const upload = (authToken: string) => fetch(`${API_URL}/messaging/web-chat/staff-transcribe`, {
+    const upload = (authToken: string) => apiFetch(`${API_URL}/messaging/web-chat/staff-transcribe`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${authToken}`, 'x-app-context': appContext },
       body: form,
@@ -352,7 +353,7 @@ export function AssistantChatWidget({ organizationId, locationId }: { organizati
     try {
       const form = new FormData()
       selected.forEach((file) => form.append('files', file))
-      const response = await fetch(`${API_URL}/messaging/web-chat/attachments`, {
+      const response = await apiFetch(`${API_URL}/messaging/web-chat/attachments`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, 'x-app-context': 'ADMIN' },
         body: form,
@@ -606,7 +607,7 @@ export function AssistantChatWidget({ organizationId, locationId }: { organizati
                       className="text-muted-foreground hover:text-foreground"
                       onClick={async () => {
                         try {
-                          const response = await fetch(
+                          const response = await apiFetch(
                             `${API_URL}/messaging/web-chat/attachments/${encodeURIComponent(attachment.id)}`,
                             {
                               method: 'DELETE',
@@ -781,7 +782,7 @@ function ChatAttachmentPreview({
   useEffect(() => {
     let objectUrl = ''
     let cancelled = false
-    fetch(`${API_URL}/messaging/web-chat/attachments/${encodeURIComponent(attachment.id)}/content`, {
+    apiFetch(`${API_URL}/messaging/web-chat/attachments/${encodeURIComponent(attachment.id)}/content`, {
       headers: { Authorization: `Bearer ${token}`, 'x-app-context': 'ADMIN' },
     })
       .then(async (response) => {

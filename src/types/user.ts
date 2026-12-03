@@ -40,6 +40,7 @@ export type User = {
   firstName: string
   lastName: string
   email: string
+  language?: string
   emailVerifiedAt?: string | null
   invalidEmail?: boolean
   invalidAt?: string | null

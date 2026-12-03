@@ -104,6 +104,7 @@ export async function updateCreditMovementRequest(id: string, payload: { amount:
 }
 
 export async function grantClientContractCreditsRequest(payload: {
+  transferable?: boolean
   clientContractIds: string[]
   amount: number
   reason: string
@@ -113,6 +114,7 @@ export async function grantClientContractCreditsRequest(payload: {
 }
 
 export async function adjustClientContractCreditsRequest(payload: {
+  transferable?: boolean
   clientContractId: string
   operation: 'ADD' | 'REMOVE'
   amount: number
@@ -130,6 +132,7 @@ export async function getClientContractCreditMovementsRequest(id: string) {
 }
 
 export async function giftClientCreditsRequest(payload: {
+  transferable?: boolean
   locationId: string
   userIds: string[]
   amount: number
@@ -140,6 +143,7 @@ export async function giftClientCreditsRequest(payload: {
 }
 
 export async function adjustClientWalletCreditsRequest(payload: {
+  transferable?: boolean
   customerId?: string
   scope: 'ALL' | 'SPECIFIC'
   locationIds: string[]

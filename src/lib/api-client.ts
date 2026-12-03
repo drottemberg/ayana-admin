@@ -247,6 +247,7 @@ export class ApiClient {
         config.headers.set('Content-Type', 'application/json')
       }
       config.headers.set('x-culture', this.getCulture())
+      config.headers.set('Accept-Language', this.getCulture())
       config.headers.set('x-app-context', getAppMode() === 'admin' ? 'ADMIN' : 'CUSTOMER')
 
       const timezoneHeaders = getTimezoneHeaders()
