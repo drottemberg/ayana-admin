@@ -28,6 +28,11 @@ export function KitchenCartEditor({ details, locationId, language, onClose, onSa
     notes: item.notes ?? '',
   })))
   const [addProductId, setAddProductId] = useState('')
+  const [discountInput, setDiscountInput] = useState(details.order.manualDiscountPercent == null ? '' : String(details.order.manualDiscountPercent))
+  const [customDiscount, setCustomDiscount] = useState(() => {
+    const saved = Number(details.order.manualDiscountPercent ?? 0)
+    return saved > 0 && ![5, 10, 15, 20].includes(saved)
+  })
   const [revision, setRevision] = useState(details.order.updatedAt)
   const orderChanged = details.order.updatedAt !== revision
   const catalog = useQuery({
@@ -61,20 +66,30 @@ export function KitchenCartEditor({ details, locationId, language, onClose, onSa
     return ''
   }, [firstName, lines, products, language])
 
-  const total = lines.reduce((sum, line) => {
+  const grossCents = lines.reduce((sum, line) => {
     const product = productFor(line)
     const variant = product?.variants.find((item) => item.id === line.variantId)
     const options = product?.modifierGroups.flatMap((group) => group.options) ?? []
     const optionTotal = options.filter((option) => line.modifierIds.includes(option.id)).reduce((amount, option) => amount + option.price, 0)
-    return sum + (Number(variant?.originalPrice ?? variant?.price ?? 0) + optionTotal) * line.quantity
+    const source = details.items.find((item) => item.id === line.key && item.variantId === line.variantId)
+    return sum + Math.round((Number(source?.unitPrice ?? variant?.originalPrice ?? variant?.price ?? 0) + optionTotal) * line.quantity * 100)
   }, 0)
+  const discountPercent = discountInput.trim() === '' ? 0 : Number(discountInput.replace(',', '.'))
+  const discountValid = (!customDiscount || discountInput.trim() !== '')
+    && Number.isFinite(discountPercent) && discountPercent >= 0 && discountPercent <= 99
+    && Math.abs(discountPercent * 100 - Math.round(discountPercent * 100)) <= 1e-8
+  const discountCents = discountValid ? Math.round(grossCents * discountPercent / 100) : 0
 
   const save = useMutation({
     mutationFn: () => replaceKitchenCartRequest(details.order.id, {
       locationId,
       expectedUpdatedAt: revision,
       guestName: firstName.trim(),
-      items: lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity, modifierIds: line.modifierIds, notes: line.notes.trim() || undefined })),
+      manualDiscountPercent: discountPercent || null,
+      items: lines.map((line) => ({
+        sourceItemId: details.items.some((item) => item.id === line.key) ? line.key : undefined,
+        variantId: line.variantId, quantity: line.quantity, modifierIds: line.modifierIds, notes: line.notes.trim() || undefined,
+      })),
     }),
     onSuccess: (updated) => {
       setRevision(updated.order.updatedAt)
@@ -157,12 +172,27 @@ export function KitchenCartEditor({ details, locationId, language, onClose, onSa
         </select>
         <button type="button" disabled={!addProductId} onClick={addProduct}>+ {tr('Ajouter', 'Add')}</button>
       </div>}
-      <div className="kitchen-cart-editor-total"><span>{tr('Nouveau total estimé', 'Estimated new total')}</span><strong>{money(total, details.order.currency, language)}</strong></div>
+      <fieldset className="kitchen-cart-editor-discount">
+        <legend>{tr('Remise sur la commande', 'Order discount')}</legend>
+        <div className="kitchen-cart-editor-discount-options">
+          {[0, 5, 10, 15, 20].map((percent) => <button key={percent} type="button" className={!customDiscount && discountPercent === percent ? 'is-selected' : ''} onClick={() => { setCustomDiscount(false); setDiscountInput(percent ? String(percent) : '') }}>{percent === 0 ? tr('Aucune', 'None') : `${percent} %`}</button>)}
+          <button type="button" className={customDiscount ? 'is-selected' : ''} onClick={() => setCustomDiscount(true)}>{tr('Manuelle', 'Custom')}</button>
+        </div>
+        {customDiscount && <label>{tr('Pourcentage de remise', 'Discount percentage')}
+          <input type="number" min="0" max="99" step="0.01" inputMode="decimal" value={discountInput} onChange={(event) => setDiscountInput(event.target.value)} aria-invalid={!discountValid} />
+        </label>}
+      </fieldset>
+      {!discountValid && <p className="kitchen-cart-editor-error" role="alert">{tr('Saisissez une remise de 0 à 99 %, avec deux décimales au maximum.', 'Enter a discount from 0 to 99%, with at most two decimal places.')}</p>}
+      <div className="kitchen-cart-editor-totals">
+        <div><span>{tr('Sous-total', 'Subtotal')}</span><span>{money(grossCents / 100, details.order.currency, language)}</span></div>
+        {discountCents > 0 && <div><span>{tr('Remise', 'Discount')} ({discountPercent} %)</span><span>−{money(discountCents / 100, details.order.currency, language)}</span></div>}
+        <div className="kitchen-cart-editor-total"><span>{tr('Nouveau total estimé', 'Estimated new total')}</span><strong>{money((grossCents - discountCents) / 100, details.order.currency, language)}</strong></div>
+      </div>
       {orderChanged && <p className="kitchen-cart-editor-error" role="alert">{tr('La commande a changé. Revenez au détail puis rouvrez le panier.', 'The order changed. Return to the details and reopen the cart.')}</p>}
       {catalog.data && validation && <p className="kitchen-cart-editor-error" role="alert">{validation}</p>}
       <div className="kitchen-cart-editor-actions">
         <button type="button" onClick={onClose}>{tr('Retour', 'Back')}</button>
-        <button type="button" className="is-primary" disabled={!catalog.data || Boolean(validation) || orderChanged || save.isPending} onClick={() => save.mutate()}>{save.isPending ? tr('Enregistrement…', 'Saving…') : tr('Enregistrer le panier', 'Save cart')}</button>
+        <button type="button" className="is-primary" disabled={!catalog.data || Boolean(validation) || !discountValid || grossCents - discountCents <= 0 || orderChanged || save.isPending} onClick={() => save.mutate()}>{save.isPending ? tr('Enregistrement…', 'Saving…') : tr('Enregistrer le panier', 'Save cart')}</button>
       </div>
     </div>
   )

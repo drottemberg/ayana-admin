@@ -21,6 +21,11 @@
 .kitchen-cart-editor-options input { accent-color: #ae3b1d; }
 .kitchen-cart-editor-add select { flex: 1; min-width: 0; }
 .kitchen-cart-editor-total { justify-content: space-between; border-top: 1px solid #e8d8c7; padding-top: 16px; font-weight: 700; }
+.kitchen-cart-editor-totals { display: grid; gap: 8px; }
+.kitchen-cart-editor-totals > div:not(.kitchen-cart-editor-total) { display: flex; justify-content: space-between; color: #6c5d50; }
+.kitchen-cart-editor-discount { display: grid; gap: 12px; border-top: 1px solid #e8d8c7 !important; padding-top: 16px !important; }
+.kitchen-cart-editor-discount-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.kitchen-cart-editor-discount-options button.is-selected { border-color: #a93a19; color: #fff; background: #a93a19; }
 .kitchen-cart-editor-total strong { font-size: 22px; color: #84320e; }
 .kitchen-cart-editor-error { margin: 0; color: #a33b1f; font-size: 14px; }
 .kitchen-cart-editor-actions { justify-content: flex-end; }

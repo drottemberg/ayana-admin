@@ -77,6 +77,7 @@ export type KitchenOrderDetail = {
     total: number
     totalExclVat: number
     totalVat: number
+    manualDiscountPercent?: number | null
     shortCode?: string | null
     pickupNumber?: number | null
     createdAt: string
@@ -99,6 +100,7 @@ export type KitchenOrderDetail = {
     vatRate: number
     subtotal: number
     vatAmount: number
+    manualDiscountAmount?: number
     notes?: string | null
     modifiers: Array<{ id: string; modifierId: string; name: string; price: number; quantity: number }>
   }>
@@ -136,7 +138,8 @@ export type KitchenCartInput = {
   locationId: string
   expectedUpdatedAt: string
   guestName: string
-  items: Array<{ variantId: string; quantity: number; modifierIds: string[]; notes?: string }>
+  manualDiscountPercent: number | null
+  items: Array<{ sourceItemId?: string; variantId: string; quantity: number; modifierIds: string[]; notes?: string }>
 }
 
 export function getKitchenCatalogRequest(locationId: string) {

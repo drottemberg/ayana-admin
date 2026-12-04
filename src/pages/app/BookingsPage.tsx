@@ -18,6 +18,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { getCoachFilterOptionsRequest } from '@/features/coaches/api'
 import { getUserFilterOptionsRequest } from '@/features/users/api'
 import { canViewBookingContractDetails } from '@/features/bookings/booking-display-permissions'
+import { getClassFilterOptionsRequest } from '@/features/classes/api'
 
 const statuses = ['CONFIRMED', 'PENDING_APPROVAL', 'WAITLISTED', 'ATTENDED', 'NO_SHOW', 'CANCELLED', 'LATE_CANCELLED']
 
@@ -40,6 +41,7 @@ export default function BookingsPage() {
     ...(isAdminContext && searchParams.get('filterCustomerId') ? { customerId: [searchParams.get('filterCustomerId')!] } : {}),
     ...(searchParams.get('filterLocationId') ? { locationId: [searchParams.get('filterLocationId')!] } : {}),
     ...(searchParams.get('filterCoachId') ? { coachId: [searchParams.get('filterCoachId')!] } : {}),
+    ...(searchParams.get('filterClassTypeId') ? { classTypeId: [searchParams.get('filterClassTypeId')!] } : {}),
     ...(searchParams.get('userId') ? { userId: [searchParams.get('userId')!] } : {}),
   }
 
@@ -117,6 +119,11 @@ export default function BookingsPage() {
             id: 'locationId', label: 'Location', column: 'location' as const, selectionMode: 'single' as const,
             queryFn: getOrderLocationOptions,
             getValue: (booking: Booking) => booking.location.id,
+          },
+          {
+            id: 'classTypeId', label: 'Class', column: 'classTypeId' as const, selectionMode: 'multiple' as const,
+            queryFn: (search: string, page: number) => getClassFilterOptionsRequest(search, page, true),
+            getValue: (booking: Booking) => booking.classTypeId,
           },
           ...(session?.user.customerMemberships.find((membership) => membership.customerId === currentCustomerId)?.role === 'INSTRUCTOR'
             ? []

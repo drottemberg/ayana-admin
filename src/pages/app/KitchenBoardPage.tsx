@@ -1091,7 +1091,7 @@ export default function KitchenBoardPage() {
                     {orderDetails.order.customer?.phone && <small>{tr('Téléphone', 'Phone')}: {orderDetails.order.customer.phone}</small>}
                   </div>
                   <div><span>{tr('Statut', 'Status')}</span><strong>{orderDetails.order.status}</strong><small>{orderDetails.order.location.name}</small></div>
-                  <div><span>{tr('Paiement', 'Payment')}</span><strong>{orderDetails.order.paymentStatus}</strong><small>{formatMoney(orderDetails.order.total, orderDetails.order.currency, language === 'fr' ? 'fr-FR' : 'en-GB')}</small></div>
+                  <div><span>{tr('Paiement', 'Payment')}</span><strong>{orderDetails.order.paymentStatus}</strong><small>{formatMoney(orderDetails.order.total, orderDetails.order.currency, language === 'fr' ? 'fr-FR' : 'en-GB')}</small>{orderDetails.order.manualDiscountPercent ? <small>{tr('Remise manuelle', 'Manual discount')} · {orderDetails.order.manualDiscountPercent} %</small> : null}</div>
                   <div><span>{tr('Reçue à', 'Received at')}</span><strong>{formatTime(orderDetails.order.createdAt, language === 'fr' ? 'fr-FR' : 'en-GB')}</strong><small>{orderDetails.order.deliveryType}</small></div>
                 </section>
 

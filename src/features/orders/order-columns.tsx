@@ -18,16 +18,18 @@ export function getOrderColumns(options: { showCustomer?: boolean; showLocation?
     { accessorKey: 'paymentStatus', header: 'Payment', cell: ({ row }) => <Badge variant="outline">{row.original.paymentStatus}</Badge> },
     {
       id: 'discount', header: 'Discount',
-      cell: ({ row }) => row.original.partnershipDiscountSources
-        ? <span className="inline-flex min-w-max flex-col items-start gap-0.5">
-            <Badge variant="outline" className="border-green-200 text-green-800">
-              {row.original.partnershipDiscountAmount != null
-                ? `Discount −${new Intl.NumberFormat(undefined, { style: 'currency', currency: row.original.currency || 'EUR' }).format(row.original.partnershipDiscountAmount)}`
-                : 'Discount'}
-            </Badge>
-            <span className="max-w-48 truncate text-xs text-muted-foreground" title={row.original.partnershipDiscountSources}>{row.original.partnershipDiscountSources}</span>
-          </span>
-        : NO_VALUE_STR,
+      cell: ({ row }) => {
+        const order = row.original
+        if (!order.partnershipDiscountSources && !Number(order.manualDiscountAmount)) return NO_VALUE_STR
+        const money = (amount: number) => new Intl.NumberFormat(undefined, { style: 'currency', currency: order.currency || 'EUR' }).format(amount)
+        return <span className="inline-flex min-w-max flex-col items-start gap-1">
+          {order.partnershipDiscountSources ? <>
+            <Badge variant="outline" className="border-green-200 text-green-800">{order.partnershipDiscountAmount != null ? `Discount −${money(order.partnershipDiscountAmount)}` : 'Discount'}</Badge>
+            <span className="max-w-48 truncate text-xs text-muted-foreground" title={order.partnershipDiscountSources}>{order.partnershipDiscountSources}</span>
+          </> : null}
+          {Number(order.manualDiscountAmount) > 0 ? <Badge variant="outline" className="border-green-200 text-green-800">Manual {order.manualDiscountPercent}% · −{money(Number(order.manualDiscountAmount))}</Badge> : null}
+        </span>
+      },
     },
     {
       accessorKey: 'shortCode',

@@ -97,6 +97,7 @@ export default function OrderPage() {
 
   const { order, gift, items, modifiers, history, transactions } = data
   const currency = order.currency || 'EUR'
+  const manualDiscountAmount = items.reduce((total, item) => total + Number(item.manualDiscountAmount ?? 0), 0)
   const canCancel = Boolean(
     session?.permissions.orders?.delete &&
     order.type === 'PRODUCT' &&
@@ -178,6 +179,7 @@ export default function OrderPage() {
               <p className="font-medium">{item.variantName || [item.productName, item.variantLabel].filter(Boolean).join(' ')}</p>
               <p className="text-sm text-muted-foreground">{item.quantity} × {item.originalUnitPrice != null ? <><s>{formatMoney(item.originalUnitPrice, currency)}</s> <span className="font-medium text-foreground">{formatMoney(item.unitPrice, currency)}</span></> : formatMoney(item.unitPrice, currency)} · VAT {(Number(item.vatRate) * 100).toLocaleString()}%</p>
               {item.discountPercent != null ? <p className="mt-1 text-sm text-green-800">Discount {item.discountPercent}% · {item.partnershipName ? `Partnership: ${item.partnershipName}` : 'Partnership'}</p> : null}
+              {Number(item.manualDiscountAmount ?? 0) > 0 ? <p className="mt-1 text-sm text-green-800">Manual discount {order.manualDiscountPercent}% · −{formatMoney(Number(item.manualDiscountAmount), currency)}</p> : null}
               {item.notes ? <p className="mt-1 text-sm text-muted-foreground">{item.notes}</p> : null}
               {(modifiers[item.id] ?? []).map((modifier) => <div key={modifier.id} className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
                 <span>+ {modifier.name}</span>
@@ -191,6 +193,10 @@ export default function OrderPage() {
           </div>)}
         </div> : <p className="p-5 text-sm text-muted-foreground">No items on this order.</p>}
         <div className="grid justify-items-end gap-1 border-t px-5 py-4 text-sm">
+          {manualDiscountAmount > 0 ? <>
+            <p>Subtotal before manual discount: {formatMoney(Number(order.total) + manualDiscountAmount, currency)}</p>
+            <p className="text-green-800">Manual discount {order.manualDiscountPercent}%: −{formatMoney(manualDiscountAmount, currency)}</p>
+          </> : null}
           <p>Subtotal excl. VAT: {formatMoney(order.totalExclVat, currency)}</p>
           <p>VAT: {formatMoney(order.totalVat, currency)}</p>
           <p className="pt-1 text-base font-semibold">Total incl. VAT: {formatMoney(order.total, currency)}</p>

@@ -39,7 +39,7 @@ export async function getClassCategoryOptions(search: string, page = 1) {
   }
 }
 
-export async function getClassFilterOptionsRequest(search: string, page = 1) {
+export async function getClassFilterOptionsRequest(search: string, page = 1, includeLocation = false) {
   const result = await apiClient.post<ApiListResult<ClassType>>(CLASS_TYPES_LIST_URL, {
     search: search.trim() || undefined,
     page,
@@ -48,7 +48,7 @@ export async function getClassFilterOptionsRequest(search: string, page = 1) {
     order: 'asc',
   })
   return {
-    items: result.items.map((classType) => ({ id: classType.id, label: classType.name })),
+    items: result.items.map((classType) => ({ id: classType.id, label: includeLocation ? `${classType.name} · ${classType.locationName}` : classType.name })),
     total: result.total,
   }
 }

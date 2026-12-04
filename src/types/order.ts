@@ -17,6 +17,8 @@ export type Order = {
   total: number
   totalExclVat: number
   totalVat: number
+  manualDiscountPercent?: number | null
+  manualDiscountAmount?: number
   note?: string | null
   tableNumber?: string | null
   shortCode?: string | null
@@ -46,6 +48,7 @@ export type OrderItem = {
   vatRate: number
   subtotal: number
   vatAmount: number
+  manualDiscountAmount?: number
   notes?: string | null
 }
 
