@@ -1,8 +1,9 @@
 import { createServer } from "node:http";
 import { createReadStream, existsSync } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { compareVersions } from "./ota-version.mjs";
+import { currentRelease, markReleaseOffered, withReleaseLock } from './ota-release.mjs';
 
 if (existsSync(".env.capacitor")) process.loadEnvFile(".env.capacitor");
 
@@ -76,16 +77,14 @@ const server = createServer(async (request, response) => {
       `Update check: ${appInfo.platform} ${appInfo.version_name || "unknown"}`,
     );
 
-    let release;
-    try {
-      release = JSON.parse(
-        await readFile(join(storage, "latest.json"), "utf8"),
-      );
-    } catch (error) {
-      if (error.code === "ENOENT")
-        return sendJson(response, 200, { message: "No update published" });
-      throw error;
-    }
+    const release = await withReleaseLock(storage, async () => {
+      const latest = await currentRelease(storage);
+      if (latest && (compareVersions(appInfo.version_name, latest.version) ?? -1) < 0) {
+        await markReleaseOffered(storage, latest);
+      }
+      return latest;
+    });
+    if (!release) return sendJson(response, 200, { message: "No update published" });
     if ((compareVersions(appInfo.version_name, release.version) ?? -1) >= 0)
       return sendJson(response, 200, { message: "Already current" });
     const origin = publicUrl || `http://${request.headers.host}`;
