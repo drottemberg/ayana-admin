@@ -23,9 +23,11 @@ if (current && (compareVersions(version, current.version) ?? -1) < 0) {
   throw new Error(`OTA_VERSION ${version} is below the published version ${current.version}`);
 }
 
-const candidate = join(storage, `.candidate-${process.pid}.zip`);
-const result = spawnSync('zip', ['-q', '-r', candidate, '.'], { cwd: dist, stdio: 'inherit' });
-if (result.status !== 0) throw new Error('Could not package the OTA build');
+const candidate = process.env.AYANA_OTA_CANDIDATE || join(storage, `.candidate-${process.pid}.zip`);
+if (!process.env.AYANA_OTA_CANDIDATE) {
+  const result = spawnSync('zip', ['-q', '-r', candidate, '.'], { cwd: dist, stdio: 'inherit' });
+  if (result.status !== 0) throw new Error('Could not package the OTA build');
+} else if (!existsSync(candidate)) throw new Error(`Missing OTA archive: ${candidate}`);
 try {
   const checksum = createHash('sha256').update(await readFile(candidate)).digest('hex');
   await withReleaseLock(storage, async () => {

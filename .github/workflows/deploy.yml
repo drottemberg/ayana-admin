@@ -38,6 +38,9 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Package OTA candidate
+        run: cd dist && zip -q -r ../ota-candidate.zip .
+
       - name: Setup SSH key
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -96,6 +99,8 @@ jobs:
           rsync -avz -R -e "ssh -i ~/.ssh/deploy_key" \
             OTA_VERSION ecosystem.ota.config.cjs scripts/ota-server.mjs scripts/ota-version.mjs scripts/ota-release.mjs scripts/ota-publish-version.mjs \
             root@104.156.53.38:/data/project/ayana-admin-ota/
+          rsync -avz -e "ssh -i ~/.ssh/deploy_key" \
+            ota-candidate.zip root@104.156.53.38:/data/project/ayana-admin-ota/.ota/.candidate.zip
 
       - name: Start or restart OTA server with PM2
         run: |
@@ -103,6 +108,7 @@ jobs:
             set -euo pipefail
             export PATH="$HOME/.volta/bin:$PATH"
             cd /data/project/ayana-admin-ota
+            trap 'rm -f /data/project/ayana-admin-ota/.ota/.candidate.zip' EXIT
             pm2 startOrRestart ecosystem.ota.config.cjs --update-env
             for attempt in $(seq 1 15); do
               if curl --fail --silent http://127.0.0.1:8788/health >/dev/null; then
@@ -110,6 +116,7 @@ jobs:
                 echo "Ayana One OTA server is healthy."
                 AYANA_OTA_DIR=/data/project/ayana-admin-ota/.ota \
                   AYANA_OTA_DIST=/data/project/ayana-admin \
+                  AYANA_OTA_CANDIDATE=/data/project/ayana-admin-ota/.ota/.candidate.zip \
                   node scripts/ota-publish-version.mjs
                 exit 0
               fi
