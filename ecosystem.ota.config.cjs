@@ -9,7 +9,7 @@ module.exports = {
       AYANA_OTA_LOCAL: '0',
       AYANA_OTA_HOST: '127.0.0.1',
       AYANA_OTA_PORT: '8788',
-      AYANA_OTA_PUBLIC_URL: 'https://admin.ayana.club/ota',
+      AYANA_OTA_PUBLIC_URL: 'https://api.ayana.club/ota/ayana-one',
       AYANA_OTA_DIR: '/data/project/ayana-admin-ota/.ota',
     },
   }],
