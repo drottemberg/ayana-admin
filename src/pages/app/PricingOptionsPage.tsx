@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { DataTableAsync, type DataTableState } from '@/components/data-table'
 import { createPageHeaderAction, PageHeader } from '@/components/ui/page-header'
@@ -16,12 +16,13 @@ import type { PricingOption } from '@/types/pricing-option'
 const statusOptions = ['ACTIVE', 'DISABLED', 'DELETED']
 
 export default function PricingOptionsPage() {
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingOption, setEditingOption] = useState<PricingOption | null>(null)
   const { session } = useConnect()
   const isAdminContext = getAppMode() === 'admin'
-  const filterCustomerId = searchParams.get('filterCustomerId')
+  const filterCustomerId = searchParams.get('filterCustomerId') ?? searchParams.get('f.customerId')?.split(',')[0] ?? null
   const activeOrganization = session?.currentOrganization
   const initialCustomerId = activeOrganization?.isCustomer
     ? activeOrganization.id
@@ -43,6 +44,13 @@ export default function PricingOptionsPage() {
       <PageHeader
         title="Pricing options"
         subtitle="Manage pricing options across customers."
+        tabs={[
+          { key: 'pricing-options', label: 'Pricing options', active: true },
+          { key: 'categories', label: 'Categories', onClick: () => navigate({
+            pathname: '/pricing-options/categories',
+            search: filterCustomerId ? `?f.customerId=${encodeURIComponent(filterCustomerId)}` : '',
+          }) },
+        ]}
         primaryAction={session?.permissions.pricingOptions?.create
           ? createPageHeaderAction('Create pricing option', openCreate)
           : undefined}

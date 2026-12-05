@@ -28,6 +28,7 @@ const MediaCampaignsPage = lazy(() => import('@/pages/app/MediaCampaignsPage'))
 const MediaCampaignPage = lazy(() => import('@/pages/app/MediaCampaignPage'))
 const ProductsPage = lazy(() => import('@/pages/app/ProductsPage'))
 const ProductCategoriesPage = lazy(() => import('@/pages/app/ProductCategoriesPage'))
+const PricingOptionCategoriesPage = lazy(() => import('@/pages/app/PricingOptionCategoriesPage'))
 const ProductPage = lazy(() => import('@/pages/app/ProductPage'))
 const DataReportsPage = lazy(() => import('@/pages/app/DataReportsPage'))
 const SalesReportPage = lazy(() => import('@/pages/app/SalesReportPage'))
@@ -129,6 +130,7 @@ export const router = createBrowserRouter([
           { path: 'staff', element: <StaffPage /> },
           { path: 'invites', element: <InvitesPage /> },
           { path: 'pricing-options', element: <PricingOptionsPage /> },
+          { path: 'pricing-options/categories', element: <PricingOptionCategoriesPage /> },
           { path: 'partnerships', element: <PartnershipsPage /> },
           { path: 'offers', element: <PartnershipsPage /> },
           { path: 'integrations', element: <IntegrationsPage /> },

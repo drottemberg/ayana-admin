@@ -56,6 +56,8 @@ export type PricingOption = {
   scope: PricingOptionScope
   classAccessScope?: ClassAccessScope
   classTypeIds?: string[]
+  categoryId?: string | null
+  category?: { id: string; name: string; sortOrder: number } | null
   name: string
   description?: string | null
   type: PricingOptionType
@@ -91,6 +93,7 @@ export type PricingOption = {
 }
 
 export type CreatePricingOptionPayload = {
+  categoryId?: string | null
   name: string
   classAccessScope?: ClassAccessScope
   classTypeIds?: string[]

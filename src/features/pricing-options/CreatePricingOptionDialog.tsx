@@ -10,7 +10,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { getCustomersListRequest } from '@/features/customers/api'
 import { customersQueryKeys } from '@/features/customers/query-keys'
 import { getAllLocationsForCustomerRequest } from '@/features/locations/api'
-import { createPricingOptionRequest, getClassAccessTargetsRequest, getPricingOptionRequest, getPurchaseBenefitTargetsRequest, updatePricingOptionRequest } from '@/features/pricing-options/api'
+import { createPricingOptionRequest, getClassAccessTargetsRequest, getPricingOptionCategoriesRequest, getPricingOptionRequest, getPurchaseBenefitTargetsRequest, updatePricingOptionRequest } from '@/features/pricing-options/api'
 import { pricingOptionsQueryKeys } from '@/features/pricing-options/query-keys'
 import {
   BillingInterval,
@@ -120,6 +120,7 @@ export function CreatePricingOptionDialog({
   const effectiveCustomerId = customerId ?? selectedCustomerId
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
+  const [categoryId, setCategoryId] = useState('')
   const [price, setPrice] = useState('')
   const [vatRatePercent, setVatRatePercent] = useState('20')
   const [selectedCurrency, setSelectedCurrency] = useState(currency)
@@ -163,6 +164,11 @@ export function CreatePricingOptionDialog({
     queryFn: () => getAllLocationsForCustomerRequest(effectiveCustomerId),
     enabled: open && Boolean(effectiveCustomerId),
   })
+  const categories = useQuery({
+    queryKey: ['pricing-option-categories', effectiveCustomerId],
+    queryFn: () => getPricingOptionCategoriesRequest(effectiveCustomerId),
+    enabled: open && Boolean(effectiveCustomerId),
+  })
   const benefitTargets = useQuery({
     queryKey: ['pricing-option-benefit-targets', effectiveCustomerId],
     queryFn: () => getPurchaseBenefitTargetsRequest(effectiveCustomerId),
@@ -183,6 +189,7 @@ export function CreatePricingOptionDialog({
     const source = optionDetails.data ?? option
     setName(source?.name ?? '')
     setDescription(source?.description ?? '')
+    setCategoryId(source?.categoryId ?? '')
     setPrice(source ? String(source.price) : '')
     setVatRatePercent(source ? String(Number(source.vatRate ?? 0.2) * 100) : '20')
     setSelectedCurrency(source?.currency ?? formCurrency)
@@ -330,6 +337,7 @@ export function CreatePricingOptionDialog({
     createPricingOption.mutate({
       name: name.trim(),
       description: description.trim() || null,
+      categoryId: categoryId || null,
       type,
       price: numericPrice,
       vatRate: numericVatRate / 100,
@@ -381,6 +389,7 @@ export function CreatePricingOptionDialog({
                 value={selectedCustomerId || undefined}
                 onValueChange={(value) => {
                   setSelectedCustomerId(String(value))
+                  setCategoryId('')
                   setSelectedLocationIds([])
                   setOverrides({})
                 }}
@@ -393,6 +402,17 @@ export function CreatePricingOptionDialog({
           </Field>
           <Field label="Description">
             <Textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={2} />
+          </Field>
+          <Field label="Category">
+            <SelectInput
+              aria-label="Category"
+              placeholder="No category"
+              items={[{ value: '__none__', label: 'No category' }, ...(categories.data ?? []).filter((category) => category.isActive || category.id === categoryId).map((category) => ({ value: category.id, label: category.name }))]}
+              isLoading={categories.isLoading}
+              emptyMessage={categories.isError ? 'Failed to load categories.' : 'No categories found.'}
+              value={categoryId || '__none__'}
+              onValueChange={(value) => setCategoryId(String(value) === '__none__' ? '' : String(value))}
+            />
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">

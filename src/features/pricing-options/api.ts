@@ -13,6 +13,24 @@ export async function getClassAccessTargetsRequest(customerId: string) {
   return apiClient.get<Array<{ id: string; name: string; organizationId: string }>>(withCustomer('/pricing-options/class-access-targets', customerId))
 }
 
+export async function getPricingOptionCategoriesRequest(customerId: string) {
+  return apiClient.get<Array<{ id: string; name: string; sortOrder: number; isActive: boolean }>>(withCustomer('/pricing-options/categories', customerId))
+}
+
+export type PricingOptionCategory = { id: string; name: string; sortOrder: number; isActive: boolean }
+
+export async function createPricingOptionCategoryRequest(customerId: string, name: string) {
+  return apiClient.post<PricingOptionCategory>(withCustomer('/pricing-options/categories', customerId), { name })
+}
+
+export async function updatePricingOptionCategoryRequest(customerId: string, category: PricingOptionCategory, input: { name: string; isActive: boolean; position: number }) {
+  return apiClient.patch<PricingOptionCategory>(withCustomer(`/pricing-options/categories/${encodeURIComponent(category.id)}`, customerId), input)
+}
+
+export async function reorderPricingOptionCategoriesRequest(customerId: string, categoryIds: string[]) {
+  return apiClient.post<PricingOptionCategory[]>(withCustomer('/pricing-options/categories/reorder', customerId), { categoryIds })
+}
+
 function withCustomer(path: string, customerId?: string) {
   if (!customerId) return path
   const params = new URLSearchParams({ customerId })

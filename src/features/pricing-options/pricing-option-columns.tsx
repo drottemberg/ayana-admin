@@ -62,6 +62,12 @@ export function getPricingOptionColumns(options: { showCustomer?: boolean; showS
       cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
     },
     {
+      id: 'categoryName',
+      accessorFn: (row) => row.category?.name ?? '',
+      header: 'Category',
+      cell: ({ row }) => row.original.category?.name ?? NO_VALUE_STR,
+    },
+    {
       accessorKey: 'type',
       header: 'Type',
       cell: ({ row }) => typeLabels[row.original.type] ?? row.original.type,
