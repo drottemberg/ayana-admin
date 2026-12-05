@@ -35,6 +35,13 @@ export type DetailPageModule = {
 }
 
 const MODULE_ANCHOR_PREFIX = 'module'
+
+function getPageHeaderOffset(gap = 8): number {
+  const header = document.querySelector<HTMLElement>('[data-slot="page-header"]')
+  if (!header) return 160 + gap
+  const stickyTop = Number.parseFloat(window.getComputedStyle(header).top) || 0
+  return header.getBoundingClientRect().height + Math.max(0, stickyTop) + gap
+}
 export const RELATED_ENTITY_MODULE_PAGE_SIZE = 5
 const DetailLayoutStackedContext = createContext(false)
 
@@ -113,8 +120,7 @@ export function DetailPageLayout({
       window.requestAnimationFrame(() => {
         const target = document.getElementById(`${MODULE_ANCHOR_PREFIX}-${key}`)
         if (!target) return
-        const headerHeight = document.querySelector<HTMLElement>('[data-slot="page-header"]')?.getBoundingClientRect().height ?? 160
-        target.style.scrollMarginTop = `${headerHeight + 8}px`
+        target.style.scrollMarginTop = `${getPageHeaderOffset()}px`
         target.scrollIntoView({ block: 'start' })
       })
     }
@@ -155,7 +161,7 @@ export function DetailPageLayout({
     const lastModule = document.getElementById(`${MODULE_ANCHOR_PREFIX}-${modules[modules.length - 1].key}`)
     const pageHeader = document.querySelector<HTMLElement>('[data-slot="page-header"]')
     const updateFillerHeight = () => {
-      const headerHeight = pageHeader?.getBoundingClientRect().height ?? 0
+      const headerHeight = pageHeader ? getPageHeaderOffset(0) : 0
       const moduleHeight = lastModule?.getBoundingClientRect().height ?? 0
       const nextHeight = Math.max(0, Math.ceil(window.innerHeight - headerHeight - moduleHeight + 8))
       setBottomFillerHeight((currentHeight) => currentHeight === nextHeight ? currentHeight : nextHeight)
@@ -196,7 +202,7 @@ export function DetailPageLayout({
           return
         }
 
-        const headerOffset = (document.querySelector<HTMLElement>('[data-slot="page-header"]')?.getBoundingClientRect().height ?? 160) + 8
+        const headerOffset = getPageHeaderOffset()
         const active =
           moduleElements.findLast(({ element }) => element.getBoundingClientRect().top <= headerOffset) ??
           moduleElements[0]
@@ -229,8 +235,7 @@ export function DetailPageLayout({
       return
     }
 
-    const headerHeight = document.querySelector<HTMLElement>('[data-slot="page-header"]')?.getBoundingClientRect().height ?? 160
-    target.style.scrollMarginTop = `${headerHeight + 8}px`
+    target.style.scrollMarginTop = `${getPageHeaderOffset()}px`
     window.history.replaceState(window.history.state, '', `#${id}`)
 
     if (isStackedLayout) {
@@ -255,7 +260,7 @@ export function DetailPageLayout({
             active: activeModule === module.key,
             onClick: () => selectModule(module.key),
           }))}
-          className={cn('sticky top-0 z-30 border-b bg-background', header.className)}
+          className={cn('sticky top-[env(safe-area-inset-top)] z-30 border-b bg-background', header.className)}
         />
       ) : null}
       <section className={cn('grid w-full gap-4 p-4 md:p-6', isStackedLayout || !hasAside ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_400px]', className)}>

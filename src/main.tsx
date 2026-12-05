@@ -1,5 +1,6 @@
 // import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Capacitor } from '@capacitor/core'
 import './index.css'
 import App from './App.tsx'
 import { AuthProvider } from '@/providers/auth-provider'
@@ -9,6 +10,8 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { queryClient } from '@/lib/query-client'
 import { CapgoReady } from '@/components/CapgoReady'
 import { NativePushRegistration } from '@/features/notifications/NativePushRegistration'
+
+if (Capacitor.isNativePlatform()) document.documentElement.classList.add('native-app')
 
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault()

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">AYANA Admin</string>
-    <string name="title_activity_main">AYANA Admin</string>
-    <string name="package_name">club.ayana.admin</string>
-    <string name="custom_url_scheme">club.ayana.admin</string>
+    <string name="app_name">Ayana One</string>
+    <string name="title_activity_main">Ayana One</string>
+    <string name="package_name">club.ayana.one</string>
+    <string name="custom_url_scheme">club.ayana.one</string>
 </resources>

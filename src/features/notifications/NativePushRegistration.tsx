@@ -7,7 +7,7 @@ import { useAuth } from '@/providers/use-auth'
 
 const APP_ID = import.meta.env.VITE_APP_ID?.trim()
 const DEVICE_ID_KEY = 'ayana.native-push.device-id.v1'
-const TOKEN_KEY = 'ayana.native-push.token.v1:club.ayana.admin'
+const TOKEN_KEY = `ayana.native-push.token.v1:${APP_ID}`
 
 function deviceId(): string {
   let id = localStorage.getItem(DEVICE_ID_KEY)

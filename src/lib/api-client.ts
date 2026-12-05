@@ -1,4 +1,5 @@
 import axios, { AxiosError, type AxiosInstance, type AxiosRequestConfig, type Method } from 'axios'
+import { Capacitor } from '@capacitor/core'
 import { ALL_LOCATIONS_SCOPE, clearAppLocalStorage, readSelectedLocationScope, readSelectedOrgId } from '@/features/organizations/storage'
 import { getAppMode } from '@/features/app/app-mode'
 import {
@@ -120,17 +121,20 @@ export class ApiClient {
   }
 
   getAuthToken(): string | null {
-    return getCookie(AUTH_TOKEN_KEY)
+    return Capacitor.isNativePlatform() ? getLocalStorage<string>(AUTH_TOKEN_KEY) : getCookie(AUTH_TOKEN_KEY)
   }
 
   getRefreshToken(): string | null {
-    return getCookie(AUTH_REFRESH_TOKEN_KEY)
+    return Capacitor.isNativePlatform() ? getLocalStorage<string>(AUTH_REFRESH_TOKEN_KEY) : getCookie(AUTH_REFRESH_TOKEN_KEY)
   }
 
   setTokens(token: string, refreshToken?: string | null): void {
-    setCookie(AUTH_TOKEN_KEY, token)
-    if (refreshToken) {
-      setCookie(AUTH_REFRESH_TOKEN_KEY, refreshToken)
+    if (Capacitor.isNativePlatform()) {
+      setLocalStorage(AUTH_TOKEN_KEY, token)
+      if (refreshToken) setLocalStorage(AUTH_REFRESH_TOKEN_KEY, refreshToken)
+    } else {
+      setCookie(AUTH_TOKEN_KEY, token)
+      if (refreshToken) setCookie(AUTH_REFRESH_TOKEN_KEY, refreshToken)
     }
     window.dispatchEvent(new CustomEvent(AUTH_TOKEN_REFRESHED_EVENT_NAME))
   }
@@ -138,6 +142,8 @@ export class ApiClient {
   clearTokens(): void {
     deleteCookie(AUTH_TOKEN_KEY)
     deleteCookie(AUTH_REFRESH_TOKEN_KEY)
+    removeLocalStorage(AUTH_TOKEN_KEY)
+    removeLocalStorage(AUTH_REFRESH_TOKEN_KEY)
     clearAppLocalStorage()
     window.dispatchEvent(new Event(AUTH_SESSION_CLEARED_EVENT_NAME))
   }

@@ -40,15 +40,40 @@ routing.
 
 ## Mobile app (Capacitor)
 
-The separate `club.ayana.admin` iOS and Android app packages this Vite frontend.
-Vite loads `.env`, `.env.production`, and the matching mode-specific files during
-builds. Copy `.env.production.example` to `.env.production` for native production
-builds, or set the `VITE_*` values in your local env files. Build and open a native
-project with `npm run cap:ios` or `npm run cap:android`; run `npm run cap:sync`
-after changing native plugins or configuration. Regenerate branded launcher and
-splash assets with `npm run cap:assets`.
+The separate Ayana One (`club.ayana.one`) iOS and Android app packages this Vite frontend. Its web assets update through the self-hosted OTA server in `scripts/ota-server.mjs`; native plugins, permissions, signing, and `capacitor.config.ts` changes still require a new native build.
 
-Register `club.ayana.admin` in Capgo once and configure `CAPGO_TOKEN` as a GitHub
-Actions secret in this repository. The production deploy workflow uploads Vite
-bundles to its `production` channel. OTA updates change web assets only; native plugin,
-permission, or configuration changes require a new store build.
+### Local iPhone or Android test
+
+The Mac and phone must be on the same network. Copy `.env.capacitor.example` to `.env.capacitor` and set the Mac's fixed LAN IP and port there. The admin example uses port `8788`, separate from the client app's `8787`. Capacitor, the OTA server, and the publish script read this file; no OTA address is embedded in application code.
+
+Vite reads `.env.production` for the native web bundle. Set its `VITE_API_URL`, `VITE_SOCKET_URL`, and `VITE_APP_ID` for the backend this test should use. For a backend on your Mac, use the Mac's LAN IP, not `localhost`, because the bundle runs on the phone.
+
+For Ayana One, `VITE_APP_ID=club.ayana.one` identifies the app when registering native push tokens with the backend. The native bundle ID and OTA app ID are configured separately in `capacitor.config.ts`. Changing a `VITE_*` value is included in the next OTA publish; changing the native bundle ID requires a new iOS/Android build. Android push also requires a Firebase `google-services.json` registered for `club.ayana.one`.
+
+```sh
+cp .env.capacitor.example .env.capacitor
+npm ci
+npm run ota:serve
+```
+
+Keep that terminal running. In another terminal, build and open the native project, then run it on the connected phone:
+
+```sh
+npm run cap:ios
+# or
+npm run cap:android
+```
+
+After changing web code or `VITE_*` values, publish a higher version than `.ota/latest.json`:
+
+```sh
+npm run ota:publish -- 1.0.1
+```
+
+`ota:publish` builds the Vite bundle, packages it, and updates the local release pointer. Reopen the app to fetch it. When the banner appears, tap **Update now** to apply it without waiting for the app to go to the background. **Later** keeps the background update behavior. You can test reachability from the phone by opening the `/health` path at `AYANA_OTA_PUBLIC_URL` in its browser. The server accepts `/updates`, `/stats`, and `/bundles/*`.
+
+`npm run cap:sync` rebuilds web assets and syncs both native projects. Use it after changing native configuration or plugins, then reinstall the app from Xcode or Android Studio. An OTA publish alone cannot change the native update URL in an already installed binary.
+
+### Production OTA setup
+
+Run the same OTA server behind HTTPS with persistent `.ota` storage. Configure a reverse proxy for `/updates`, `/stats`, and `/bundles/*`, set the production `AYANA_OTA_URL`, `AYANA_OTA_PUBLIC_URL`, `AYANA_OTA_DIR`, and `AYANA_OTA_PORT` in the server's `.env.capacitor`, and set `AYANA_OTA_LOCAL=0`. Build the next store binaries with the same production update URL in their `.env.capacitor`. Transfer each ZIP before `latest.json` when publishing a release. The existing GitHub workflow deploys the admin website only; it does not publish an OTA bundle.

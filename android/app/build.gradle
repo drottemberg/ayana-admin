@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "club.ayana.admin"
+    namespace = "club.ayana.one"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "club.ayana.admin"
+        applicationId "club.ayana.one"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

@@ -9,11 +9,13 @@ lerna-debug.log*
 
 node_modules
 dist
+/.ota/
 dist-ssr
 .env
 .env.*
 !.env.example
 !.env.production.example
+!.env.capacitor.example
 .env.test.local
 *.local
 

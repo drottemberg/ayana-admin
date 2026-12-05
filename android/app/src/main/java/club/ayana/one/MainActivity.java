@@ -1,4 +1,4 @@
-package club.ayana.admin;
+package club.ayana.one;
 
 import com.getcapacitor.BridgeActivity;
 
