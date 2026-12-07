@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "146787781364",
+    "project_id": "ayana-club",
+    "storage_bucket": "ayana-club.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:146787781364:android:78a9eec4ee11a97706eca1",
+        "android_client_info": {
+          "package_name": "club.ayana"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBncH7aMZeEvJDmZdKn8_BuJ_6UOxsyr-k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:146787781364:android:fda5e544788f287b06eca1",
+        "android_client_info": {
+          "package_name": "club.ayana.one"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBncH7aMZeEvJDmZdKn8_BuJ_6UOxsyr-k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
