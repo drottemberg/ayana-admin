@@ -8,8 +8,12 @@ import { useAuth } from '@/providers/use-auth'
 const APP_ID = import.meta.env.VITE_APP_ID?.trim()
 const DEVICE_ID_KEY = 'ayana.native-push.device-id.v1'
 const TOKEN_KEY = `ayana.native-push.token.v1:${APP_ID}`
+export const PUSH_REGISTERED_EVENT = 'ayana:native-push-registered'
+export const PUSH_REGISTRATION_FAILED_EVENT = 'ayana:native-push-registration-failed'
+export const PUSH_DISABLED_EVENT = 'ayana:native-push-disabled'
+export const PUSH_ENABLING_EVENT = 'ayana:native-push-enabling'
 
-function deviceId(): string {
+export function deviceId(): string {
   let id = localStorage.getItem(DEVICE_ID_KEY)
   if (!id) {
     id = crypto.randomUUID()
@@ -29,6 +33,7 @@ export function NativePushRegistration() {
 
     let cancelled = false
     let isActive = false
+    let tokenSyncAllowed = true
     let registering = false
     let tokenListener: PluginListenerHandle | undefined
     let errorListener: PluginListenerHandle | undefined
@@ -36,6 +41,7 @@ export function NativePushRegistration() {
     const currentDeviceId = deviceId()
 
     const syncToken = async (token: string) => {
+      if (cancelled || !tokenSyncAllowed) return
       localStorage.setItem(TOKEN_KEY, token)
       await apiClient.post('/messaging/native-push/register', {
         deviceId: currentDeviceId,
@@ -47,6 +53,7 @@ export function NativePushRegistration() {
         os: platform,
       })
       isActive = true
+      window.dispatchEvent(new Event(PUSH_REGISTERED_EVENT))
     }
 
     const refreshIfEnabled = async () => {
@@ -68,9 +75,11 @@ export function NativePushRegistration() {
     void (async () => {
       try {
         tokenListener = await PushNotifications.addListener('registration', ({ value }) => {
-          void syncToken(value).catch(() => undefined)
+          void syncToken(value).catch(() => window.dispatchEvent(new Event(PUSH_REGISTRATION_FAILED_EVENT)))
         })
-        errorListener = await PushNotifications.addListener('registrationError', () => undefined)
+        errorListener = await PushNotifications.addListener('registrationError', () => {
+          window.dispatchEvent(new Event(PUSH_REGISTRATION_FAILED_EVENT))
+        })
         appStateListener = await App.addListener('appStateChange', ({ isActive: foregrounded }) => {
           if (foregrounded) void refreshIfEnabled()
         })
@@ -89,10 +98,16 @@ export function NativePushRegistration() {
       if (!cancelled) void refreshIfEnabled()
     }
     window.addEventListener(AUTH_TOKEN_REFRESHED_EVENT_NAME, onTokenRefresh)
+    const onPushDisabled = () => { isActive = false; tokenSyncAllowed = false }
+    const onPushEnabling = () => { tokenSyncAllowed = true }
+    window.addEventListener(PUSH_DISABLED_EVENT, onPushDisabled)
+    window.addEventListener(PUSH_ENABLING_EVENT, onPushEnabling)
 
     return () => {
       cancelled = true
       window.removeEventListener(AUTH_TOKEN_REFRESHED_EVENT_NAME, onTokenRefresh)
+      window.removeEventListener(PUSH_DISABLED_EVENT, onPushDisabled)
+      window.removeEventListener(PUSH_ENABLING_EVENT, onPushEnabling)
       void tokenListener?.remove()
       void errorListener?.remove()
       void appStateListener?.remove()

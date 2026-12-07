@@ -17,19 +17,26 @@ export function CapgoReady() {
     })
 
     let disposed = false
+    let removeListener: (() => void) | null = null
     const showBundle = (next: BundleInfo | null) => {
-      if (!disposed && next && next.id !== dismissedBundleId.current) setBundle(next)
+      if (!disposed && next?.id && next.id !== 'builtin' && next.id !== 'unknown' && next.id !== dismissedBundleId.current) setBundle(next)
     }
-    const listener = CapacitorUpdater.addListener('updaterEvent', (event) => {
-      if (event.type === 'updateAvailable') showBundle(event.data.bundle)
-    })
-    void listener.then(() => CapacitorUpdater.getNextBundle().then(showBundle)).catch((error: unknown) => {
+    void (async () => {
+      const { enabled } = await CapacitorUpdater.isAutoUpdateEnabled()
+      if (!enabled || disposed) return
+      const listener = await CapacitorUpdater.addListener('updaterEvent', (event) => {
+        if (event.type === 'updateAvailable') showBundle(event.data.bundle)
+      })
+      if (disposed) { await listener.remove(); return }
+      removeListener = () => { void listener.remove() }
+      showBundle(await CapacitorUpdater.getNextBundle())
+    })().catch((error: unknown) => {
       console.error('[Capgo] Failed to check pending update:', error)
     })
 
     return () => {
       disposed = true
-      void listener.then((handle) => handle.remove())
+      removeListener?.()
     }
   }, [])
 

@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { PushNotifications } from '@capacitor/push-notifications'
@@ -15,6 +15,7 @@ import { PasswordInput } from '@/components/ui/password-input'
 import { PhoneInput } from '@/components/ui/phone-input'
 import { TextInput } from '@/components/ui/text-input'
 import { appQueryKeys } from '@/features/app/query-keys'
+import { deviceId, PUSH_DISABLED_EVENT, PUSH_ENABLING_EVENT, PUSH_REGISTERED_EVENT, PUSH_REGISTRATION_FAILED_EVENT } from '@/features/notifications/NativePushRegistration'
 import { apiClient } from '@/lib/api-client'
 import { toast } from 'sonner'
 import { normalizePhone, validatePhone } from '@/lib/phone'
@@ -219,45 +220,142 @@ export default function AccountPage() {
         </BaseCard>
 
         <PasswordSection hasPassword={user?.hasPassword ?? false} />
-        <NativePushSettings />
+        <NotificationSettings userId={user?.id} />
       </section>
     </>
   )
 }
 
-function NativePushSettings() {
-  const [isEnabling, setIsEnabling] = useState(false)
-  if (!Capacitor.isNativePlatform() || !import.meta.env.VITE_APP_ID?.trim()) return null
+type AccountNotificationSettings = {
+  emailNotificationsEnabled: boolean
+  channels: Array<{ id: string; channel: string; channelId: string; appContext: string; notificationsEnabled: boolean; botUsername: string | null; customer: { name: string } | null }>
+}
 
-  const enable = async () => {
-    setIsEnabling(true)
+function NotificationSettings({ userId }: { userId?: string | number }) {
+  const [busy, setBusy] = useState<string | null>(null)
+  const nativePush = Capacitor.isNativePlatform() && Boolean(import.meta.env.VITE_APP_ID?.trim())
+  const platform = nativePush ? Capacitor.getPlatform() : ''
+  const appId = import.meta.env.VITE_APP_ID?.trim() ?? ''
+  const [devicePushActive, setDevicePushActive] = useState(false)
+  const [checkingDevicePush, setCheckingDevicePush] = useState(nativePush)
+  const query = useQuery({
+    queryKey: ['account-notification-settings', userId],
+    queryFn: () => apiClient.get<AccountNotificationSettings>('/messaging/account-notification-settings'),
+    enabled: Boolean(userId),
+  })
+
+  useEffect(() => {
+    if (!nativePush || !userId) return
+    let cancelled = false
+    const refresh = async () => {
+      try {
+        const [permission, status] = await Promise.all([
+          PushNotifications.checkPermissions(),
+          apiClient.get<{ active: boolean }>(`/messaging/native-push/status?deviceId=${encodeURIComponent(deviceId())}&platform=${platform}&appId=${encodeURIComponent(appId)}`),
+        ])
+        if (!cancelled) setDevicePushActive(permission.receive === 'granted' && status.active)
+      } catch {
+        if (!cancelled) toast.error('Could not load this device’s push status.')
+      } finally {
+        if (!cancelled) setCheckingDevicePush(false)
+      }
+    }
+    void refresh()
+    return () => { cancelled = true }
+  }, [userId, nativePush, platform, appId])
+
+  const save = async (path: string, value: Record<string, boolean>) => {
+    setBusy(path)
+    try {
+      await apiClient.patch(path, value)
+      await query.refetch()
+      toast.success('Notification settings updated.')
+    } catch {
+      toast.error('Could not update notification settings.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const enableNativePush = async (): Promise<boolean> => {
+    if (!nativePush) return false
     try {
       let permission = await PushNotifications.checkPermissions()
       if (permission.receive !== 'granted') permission = await PushNotifications.requestPermissions()
       if (permission.receive !== 'granted') {
         toast.error('Allow notifications for AYANA in your device settings to enable them.')
-        return
+        return false
       }
-      await PushNotifications.register()
-      toast.success('Push notifications enabled for this device.')
+      window.dispatchEvent(new Event(PUSH_ENABLING_EVENT))
+      await new Promise<void>((resolve, reject) => {
+        const timeout = window.setTimeout(() => finish(new Error('Push registration timed out')), 20000)
+        const onRegistered = () => finish()
+        const onFailed = () => finish(new Error('Push registration failed'))
+        const finish = (error?: Error) => {
+          window.clearTimeout(timeout)
+          window.removeEventListener(PUSH_REGISTERED_EVENT, onRegistered)
+          window.removeEventListener(PUSH_REGISTRATION_FAILED_EVENT, onFailed)
+          if (error) reject(error)
+          else resolve()
+        }
+        window.addEventListener(PUSH_REGISTERED_EVENT, onRegistered)
+        window.addEventListener(PUSH_REGISTRATION_FAILED_EVENT, onFailed)
+        void PushNotifications.register().catch((error: unknown) => finish(error instanceof Error ? error : new Error('Push registration failed')))
+      })
+      return true
     } catch {
       toast.error('Could not enable push notifications on this device.')
+      return false
+    }
+  }
+
+  const togglePush = async () => {
+    setBusy('device-push')
+    try {
+      if (!devicePushActive) {
+        if (await enableNativePush()) {
+          setDevicePushActive(true)
+          toast.success('Push notifications enabled on this device.')
+        }
+      } else {
+        await apiClient.post('/messaging/native-push/unregister', { deviceId: deviceId(), platform, appId })
+        window.dispatchEvent(new Event(PUSH_DISABLED_EVENT))
+        setDevicePushActive(false)
+        toast.success('Push notifications disabled on this device.')
+      }
+    } catch {
+      toast.error('Could not update push notifications on this device.')
     } finally {
-      setIsEnabling(false)
+      setBusy(null)
     }
   }
 
   return (
     <BaseCard className="md:max-w-2xl">
-      <p className="font-semibold">Push notifications</p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Receive AYANA One updates on this device.
-      </p>
-      <div className="mt-4 flex justify-end">
-        <Button type="button" size="lg" loading={isEnabling} disabled={isEnabling} onClick={() => void enable()}>
-          Enable notifications
-        </Button>
+      <h2 className="font-semibold">Notifications</h2>
+      {query.isLoading && <p className="mt-3 text-sm text-muted-foreground">Loading notification settings…</p>}
+      {query.isError && <p className="mt-3 text-sm text-destructive">Could not load notification settings.</p>}
+      {query.data && <div className="mt-4 space-y-4">
+        {nativePush && <label className="flex items-center justify-between gap-4">
+          <span>Push notifications on this device</span>
+          <input type="checkbox" checked={devicePushActive} disabled={busy !== null || checkingDevicePush} onChange={() => void togglePush()} />
+        </label>}
+        <label className="flex items-center justify-between gap-4">
+          <span>Email notifications</span>
+          <input type="checkbox" checked={query.data.emailNotificationsEnabled} disabled={busy !== null} onChange={() => void save('/messaging/account-notification-settings', { emailNotificationsEnabled: !query.data?.emailNotificationsEnabled })} />
+        </label>
+        <div className="border-t pt-4">
+          <h3 className="font-medium">Linked channels</h3>
+          {query.data.channels.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No linked channels.</p>}
+          <div className="mt-3 space-y-3">
+            {query.data.channels.map((channel) => <label key={channel.id} className="flex items-center justify-between gap-4">
+              <span className="min-w-0 text-sm"><strong>{channel.channel}</strong> · {channel.appContext}{channel.customer?.name ? ` · ${channel.customer.name}` : ' · Platform'}{channel.channel === 'TELEGRAM' ? ` · ${channel.botUsername ? `@${channel.botUsername.replace(/^@/, '')}` : 'Bot Telegram'}` : channel.channel !== 'WEB' ? ` · ${channel.channelId}` : ''}</span>
+              <input type="checkbox" aria-label={`Notifications for ${channel.channel} ${channel.appContext}${channel.customer?.name ? ` ${channel.customer.name}` : ' Platform'}`} checked={channel.notificationsEnabled} disabled={busy !== null} onChange={() => void save(`/messaging/account-notification-settings/channels/${channel.id}`, { notificationsEnabled: !channel.notificationsEnabled })} />
+            </label>)}
+          </div>
+        </div>
       </div>
+      }
     </BaseCard>
   )
 }
