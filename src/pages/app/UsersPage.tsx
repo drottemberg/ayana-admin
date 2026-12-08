@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { DataTableAsync } from '@/components/data-table'
@@ -17,6 +18,7 @@ import type { User } from '@/types/user'
 import { getPortalSafe, Portal } from '@/utils/portal-utils'
 import { CoachProfileDrawer } from '@/features/coaches/CoachProfileDrawer'
 import { MergeUserDrawer } from '@/features/users/components/MergeUserDrawer'
+import { UserNoteDrawer } from '@/features/users/user-notes'
 import { getCoachProfileRequest } from '@/features/coaches/api'
 import type { CoachProfile } from '@/features/coaches/types'
 import { ApiError } from '@/lib/api-client'
@@ -58,6 +60,7 @@ export function UsersTable({
   userDirectory?: 'users' | 'staff'
 }) {
   const { session } = useConnect()
+  const queryClient = useQueryClient()
   const permissions = session?.permissions.users
   const portal = getPortalSafe()
   const isCustomerContext = getAppMode() === 'customer'
@@ -66,6 +69,7 @@ export function UsersTable({
   const canMerge = isCustomerContext && Boolean(permissions?.edit) &&
     ['MANAGER', 'ADMIN', 'OWNER'].includes(currentMembership?.role ?? '')
   const [keptUser, setKeptUser] = useState<User | null>(null)
+  const [noteUserId, setNoteUserId] = useState<string | null>(null)
   const [coachEditor, setCoachEditor] = useState<{
     customerId: string
     customerName: string
@@ -156,6 +160,7 @@ export function UsersTable({
       getCommands={(selectedUsers) => UserService.getTableActions(selectedUsers, permissions)}
       getRowCommands={(user) => [
         ...UserService.getActions(user, permissions),
+        ...(permissions?.edit && !user.isDeleted ? [{ label: 'Add note', onClick: () => setNoteUserId(String(user.id)) }] : []),
         ...(canMerge && !user.isDeleted && !user.isStaff
           ? [{ label: 'Merge with…', onClick: () => setKeptUser(user) }] : []),
         ...(session?.permissions.coaches?.edit
@@ -181,5 +186,8 @@ export function UsersTable({
       onOpenChange={(open) => { if (!open) setCoachEditor(null) }}
     /> : null}
     <MergeUserDrawer keptUser={keptUser} onOpenChange={(open) => { if (!open) setKeptUser(null) }} />
+    {noteUserId ? <UserNoteDrawer userId={noteUserId} note={null} open
+      onOpenChange={(open) => { if (!open) setNoteUserId(null) }}
+      onSaved={() => { void queryClient.invalidateQueries({ queryKey: ['user-notes', noteUserId] }) }} /> : null}
   </>
 }

@@ -30,6 +30,7 @@ import { UserStatusBadge } from '@/features/users/UserStatusBadge'
 import { usersQueryKeys } from '@/features/users/query-keys'
 import { UserService } from '@/features/users/user-service'
 import { MergeUserDrawer } from '@/features/users/components/MergeUserDrawer'
+import { getUserNotes, UserNoteDrawer, type UserNote } from '@/features/users/user-notes'
 import { canViewBookingContractDetails } from '@/features/bookings/booking-display-permissions'
 import { Drawer, DrawerId } from '@/providers/drawer'
 import { LocationScope } from '@/types/membership'
@@ -78,7 +79,7 @@ const aiSupportIssueColumns: ColumnDef<AiSupportIssue>[] = [
   {
     accessorKey: 'summary',
     header: 'Summary',
-    cell: ({ row }) => <Link className="block max-w-72 whitespace-normal break-words underline-offset-2 hover:underline" to={`/agent-support-issues?issueId=${encodeURIComponent(row.original.id)}`}>{row.original.summary}</Link>,
+    cell: ({ row }) => <Link className="block max-w-72 line-clamp-2 break-words underline-offset-2 hover:underline" to={`/agent-support-issues?issueId=${encodeURIComponent(row.original.id)}`} title={row.original.summary}>{row.original.summary}</Link>,
   },
 ]
 
@@ -327,6 +328,8 @@ export default function UserPage() {
   const [editingAccess, setEditingAccess] = useState<AccessToken | null>(null)
   const [qrAccess, setQrAccess] = useState<AccessToken | null>(null)
   const [keptUser, setKeptUser] = useState<User | null>(null)
+  const [noteDrawerOpen, setNoteDrawerOpen] = useState(false)
+  const [editingNote, setEditingNote] = useState<UserNote | null>(null)
   const [contractToRemoveCredits, setContractToRemoveCredits] = useState<ClientContract | null>(null)
   const currentCustomerId = session?.currentOrganization?.id
   const currentCustomerName = session?.currentOrganization?.name
@@ -417,6 +420,7 @@ export default function UserPage() {
           ...(canViewOrders ? [{ key: 'orders', label: 'Orders' }] : []),
         ]
       : []),
+    ...(permissions?.view ? [{ key: 'notes', label: 'Notes' }] : []),
     ...(canViewAiSupportIssues ? [{ key: 'ai-support-issues', label: 'AI support issues' }] : []),
     ...(canViewAccess ? [{ key: 'access-tokens', label: 'Access' }, { key: 'access-scans', label: 'Access scans' }] : []),
   ]
@@ -442,6 +446,7 @@ export default function UserPage() {
         backTo: '/users',
         options: user ? [
           ...(UserService.getDetailHeaderActions(user, permissions).options ?? []),
+          ...(permissions?.edit && !user.isDeleted ? [{ label: 'Add note', onClick: () => { setEditingNote(null); setNoteDrawerOpen(true) } }] : []),
           ...(canMerge ? [{ label: 'Merge with…', onClick: () => setKeptUser(user) }] : []),
         ] : [],
       }}
@@ -643,6 +648,25 @@ export default function UserPage() {
         loadingMessage="Loading orders..."
         emptyMessage="No orders found."
       /> : null}
+      {permissions?.view ? <RelatedEntityModule<UserNote>
+        id={`${MODULE_ANCHOR_PREFIX}-notes`}
+        title="Notes"
+        icon={EntityIcon.data}
+        queryKey={['user-notes', userId]}
+        loadData={(state) => getUserNotes(userId, state)}
+        tableKey={`notes.user.${userId}`}
+        columns={[
+          { accessorKey: 'occurredAt', header: 'Date', cell: ({ row }) => formatDateTime(row.original.occurredAt) },
+          { id: 'author', header: 'Written by', cell: ({ row }) => `${row.original.authorUser.firstName} ${row.original.authorUser.lastName}` },
+          { accessorKey: 'body', header: 'Note', cell: ({ row }) => <span className="block max-w-80 truncate" title={row.original.body}>{row.original.body}</span> },
+        ]}
+        action={permissions.edit ? { label: 'Add note', iconOnly: true, onClick: () => { setEditingNote(null); setNoteDrawerOpen(true) } } : undefined}
+        getRowCommands={(note) => permissions.edit ? [{ label: 'Edit', onClick: () => { setEditingNote(note); setNoteDrawerOpen(true) } }] : []}
+        showPagination
+        pageSize={5}
+        loadingMessage="Loading notes…"
+        emptyMessage="No notes for this user."
+      /> : null}
       {canViewAccess ? <RelatedEntityModule<AccessToken>
         id={`${MODULE_ANCHOR_PREFIX}-access-tokens`}
         title="Access"
@@ -681,6 +705,9 @@ export default function UserPage() {
         user={user} access={editingAccess} currentCustomerId={isAdminContext ? undefined : currentCustomerId} /> : null}
       <AccessTokenQrDialog access={qrAccess} onOpenChange={(open) => { if (!open) setQrAccess(null) }} />
       <MergeUserDrawer keptUser={keptUser} onOpenChange={(open) => { if (!open) setKeptUser(null) }} />
+      <UserNoteDrawer userId={userId} note={editingNote} open={noteDrawerOpen}
+        onOpenChange={(open) => { setNoteDrawerOpen(open); if (!open) setEditingNote(null) }}
+        onSaved={() => { void queryClient.invalidateQueries({ queryKey: ['user-notes', userId] }) }} />
     </DetailPageLayout>
   )
 }
