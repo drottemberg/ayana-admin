@@ -330,6 +330,7 @@ export default function UserPage() {
   const [keptUser, setKeptUser] = useState<User | null>(null)
   const [noteDrawerOpen, setNoteDrawerOpen] = useState(false)
   const [editingNote, setEditingNote] = useState<UserNote | null>(null)
+  const [viewingNote, setViewingNote] = useState(false)
   const [contractToRemoveCredits, setContractToRemoveCredits] = useState<ClientContract | null>(null)
   const currentCustomerId = session?.currentOrganization?.id
   const currentCustomerName = session?.currentOrganization?.name
@@ -446,7 +447,7 @@ export default function UserPage() {
         backTo: '/users',
         options: user ? [
           ...(UserService.getDetailHeaderActions(user, permissions).options ?? []),
-          ...(permissions?.edit && !user.isDeleted ? [{ label: 'Add note', onClick: () => { setEditingNote(null); setNoteDrawerOpen(true) } }] : []),
+          ...(permissions?.edit && !user.isDeleted ? [{ label: 'Add note', onClick: () => { setEditingNote(null); setViewingNote(false); setNoteDrawerOpen(true) } }] : []),
           ...(canMerge ? [{ label: 'Merge with…', onClick: () => setKeptUser(user) }] : []),
         ] : [],
       }}
@@ -658,10 +659,10 @@ export default function UserPage() {
         columns={[
           { accessorKey: 'occurredAt', header: 'Date', cell: ({ row }) => formatDateTime(row.original.occurredAt) },
           { id: 'author', header: 'Written by', cell: ({ row }) => `${row.original.authorUser.firstName} ${row.original.authorUser.lastName}` },
-          { accessorKey: 'body', header: 'Note', cell: ({ row }) => <span className="block max-w-80 truncate" title={row.original.body}>{row.original.body}</span> },
+          { accessorKey: 'body', header: 'Note', cell: ({ row }) => <button type="button" className="block max-w-80 truncate text-left underline-offset-2 hover:underline focus-visible:underline" title="View full note" onClick={(event) => { event.stopPropagation(); setEditingNote(row.original); setViewingNote(true); setNoteDrawerOpen(true) }}>{row.original.body}</button> },
         ]}
-        action={permissions.edit ? { label: 'Add note', iconOnly: true, onClick: () => { setEditingNote(null); setNoteDrawerOpen(true) } } : undefined}
-        getRowCommands={(note) => permissions.edit ? [{ label: 'Edit', onClick: () => { setEditingNote(note); setNoteDrawerOpen(true) } }] : []}
+        action={permissions.edit ? { label: 'Add note', iconOnly: true, onClick: () => { setEditingNote(null); setViewingNote(false); setNoteDrawerOpen(true) } } : undefined}
+        getRowCommands={(note) => permissions.edit ? [{ label: 'Edit', onClick: () => { setEditingNote(note); setViewingNote(false); setNoteDrawerOpen(true) } }] : []}
         showPagination
         pageSize={5}
         loadingMessage="Loading notes…"
@@ -705,7 +706,7 @@ export default function UserPage() {
         user={user} access={editingAccess} currentCustomerId={isAdminContext ? undefined : currentCustomerId} /> : null}
       <AccessTokenQrDialog access={qrAccess} onOpenChange={(open) => { if (!open) setQrAccess(null) }} />
       <MergeUserDrawer keptUser={keptUser} onOpenChange={(open) => { if (!open) setKeptUser(null) }} />
-      <UserNoteDrawer userId={userId} note={editingNote} open={noteDrawerOpen}
+      <UserNoteDrawer userId={userId} note={editingNote} open={noteDrawerOpen} readOnly={viewingNote}
         onOpenChange={(open) => { setNoteDrawerOpen(open); if (!open) setEditingNote(null) }}
         onSaved={() => { void queryClient.invalidateQueries({ queryKey: ['user-notes', userId] }) }} />
     </DetailPageLayout>

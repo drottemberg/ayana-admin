@@ -29,10 +29,11 @@ function localDateTime(value: string): string {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
-export function UserNoteDrawer({ userId, note, open, onOpenChange, onSaved }: {
+export function UserNoteDrawer({ userId, note, open, readOnly = false, onOpenChange, onSaved }: {
   userId: string
   note: UserNote | null
   open: boolean
+  readOnly?: boolean
   onOpenChange: (open: boolean) => void
   onSaved: () => void
 }) {
@@ -64,7 +65,12 @@ export function UserNoteDrawer({ userId, note, open, onOpenChange, onSaved }: {
     }
   }
 
-  return <AppDrawer open={open} onOpenChange={(next) => { if (!saving) onOpenChange(next) }} title={note ? 'Edit note' : 'Add note'}>
+  return <AppDrawer open={open} onOpenChange={(next) => { if (!saving) onOpenChange(next) }} title={readOnly ? 'Note' : note ? 'Edit note' : 'Add note'}>
+    {readOnly && note ? <div className="space-y-5 p-5">
+      <p className="text-sm text-muted-foreground">{new Date(note.occurredAt).toLocaleString()} · Written by {note.authorUser.firstName} {note.authorUser.lastName}</p>
+      <p className="whitespace-pre-wrap break-words text-sm">{note.body}</p>
+      <div className="flex justify-end"><Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Close</Button></div>
+    </div> :
     <form className="space-y-5 p-5" onSubmit={(event) => void save(event)}>
       <label className="block space-y-2 text-sm font-medium">Date and time
         <input className="w-full rounded-md border bg-background px-3 py-2" type="datetime-local" required value={occurredAt} onChange={(event) => setOccurredAt(event.target.value)} />
@@ -77,6 +83,6 @@ export function UserNoteDrawer({ userId, note, open, onOpenChange, onSaved }: {
         <Button type="button" variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>Cancel</Button>
         <Button type="submit" disabled={saving || !body.trim() || !occurredAt} loading={saving}>Save note</Button>
       </div>
-    </form>
+    </form>}
   </AppDrawer>
 }
