@@ -10,7 +10,7 @@ import { StoreScope, type CustomerMembershipRecord } from '@/types/membership'
 import type { User } from '@/types/user'
 import { formatDateTime } from '@/utils/date-utils'
 import { getPortalSafe, Portal } from '@/utils/portal-utils'
-import { formatPhoneNumber } from '@/lib/phone'
+import { PhoneLink } from '@/features/users/PhoneLink'
 import type { DataTableFilter } from '@/components/data-table'
 import { getUserActivityFilterOptionsRequest, getUserContractFilterOptionsRequest } from '@/features/users/api'
 
@@ -114,7 +114,7 @@ export const userColumns: ColumnDef<User>[] = [
   {
     accessorKey: 'phone',
     header: 'Phone',
-    cell: ({ row }) => formatPhoneNumber(row.original.phone) || NO_VALUE_STR,
+    cell: ({ row }) => <PhoneLink phone={row.original.phone} />,
   },
   {
     accessorKey: 'createdAt',

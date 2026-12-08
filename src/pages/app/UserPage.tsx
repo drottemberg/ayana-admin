@@ -39,7 +39,7 @@ import type { User } from '@/types/user'
 import { NO_VALUE_STR } from '@/constants'
 import { useDetailQuery } from '@/lib/query-hooks'
 import { formatDateTime } from '@/utils/date-utils'
-import { formatPhoneNumber } from '@/lib/phone'
+import { PhoneLink } from '@/features/users/PhoneLink'
 import { getClientContractsRequest, getUserCreditMovementsRequest, getUserCreditWalletBalancesRequest } from '@/features/client-contracts/api'
 import { getClientContractColumns } from '@/features/client-contracts/client-contract-columns'
 import { getCreditMovementColumns } from '@/features/client-contracts/credit-movement-columns'
@@ -269,7 +269,7 @@ function getUserDetailSections(
         { label: 'Email verified', value: user?.email ? (user.emailVerifiedAt ? 'Yes' : 'No') : 'No email' },
         { label: 'Email invalid', value: user?.email ? (user.invalidEmail ? 'Yes' : 'No') : 'No email' },
         ...(user?.invalidAt ? [{ label: 'Email invalid since', value: formatDateTime(user.invalidAt, NO_VALUE_STR) }] : []),
-        { label: 'Phone number', value: formatPhoneNumber(user?.phone) || NO_VALUE_STR },
+        { label: 'Phone number', value: <PhoneLink phone={user?.phone} /> },
         {
           label: 'Created at',
           value: user?.createdAt ? formatDateTime(user.createdAt, NO_VALUE_STR) : NO_VALUE_STR,
