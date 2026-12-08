@@ -7,7 +7,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // Capacitor reads serverBasePath while creating the WebView. When OTA is off,
+        // select the web bundle packaged by cap:sync before that happens.
+        if let url = Bundle.main.url(forResource: "capacitor.config", withExtension: "json"),
+           let data = try? Data(contentsOf: url),
+           let config = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let plugins = config["plugins"] as? [String: Any],
+           let updater = plugins["CapacitorUpdater"] as? [String: Any],
+           updater["autoUpdate"] as? String == "off" {
+            KeyValueStore.standard["serverBasePath"] = nil as String?
+            UserDefaults.standard.removeObject(forKey: "serverBasePath")
+            UserDefaults.standard.removeObject(forKey: "nextVersion")
+            UserDefaults.standard.removeObject(forKey: "pastVersion")
+        }
         return true
     }
 

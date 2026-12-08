@@ -83,10 +83,16 @@ export function NativePushRegistration() {
         appStateListener = await App.addListener('appStateChange', ({ isActive: foregrounded }) => {
           if (foregrounded) void refreshIfEnabled()
         })
-        const status = await apiClient.get<{ active: boolean }>(
+        const status = await apiClient.get<{ active: boolean; registered: boolean }>(
           `/messaging/native-push/status?deviceId=${encodeURIComponent(currentDeviceId)}&platform=${platform}&appId=${encodeURIComponent(APP_ID)}`,
         )
-        if (cancelled || !status.active) return
+        if (cancelled) return
+        if (!status.active) {
+          let permission = await PushNotifications.checkPermissions()
+          if (status.registered !== false && permission.receive !== 'prompt') return
+          if (permission.receive === 'prompt') permission = await PushNotifications.requestPermissions()
+          if (cancelled || permission.receive !== 'granted') return
+        }
         isActive = true
         await refreshIfEnabled()
       } catch {

@@ -46,7 +46,7 @@ The separate Ayana One (`club.ayana.one`) iOS and Android app packages this Vite
 
 The Mac and phone must be on the same network. Copy `.env.capacitor.example` to `.env.capacitor` and set the Mac's fixed LAN IP and port there. The admin example uses port `8788`, separate from the client app's `8787`. Capacitor, the OTA server, and the publish script read this file; no OTA address is embedded in application code.
 
-Set `AYANA_OTA_ENABLED=0` in `.env.capacitor` to build Ayana One without automatic OTA checks. In that mode `AYANA_OTA_URL` is optional and the update prompt is hidden. Run `npm run cap:sync` and reinstall the native app for this change to take effect. This setting does not reset a bundle that was already installed by OTA; use a clean install or reset the updater to verify the bundled web build.
+Set `AYANA_OTA_ENABLED=0` in `.env.capacitor` to build Ayana One without automatic OTA checks. In that mode `AYANA_OTA_URL` is optional and the update prompt is hidden. Run `npm run cap:sync` and install the new native build over the existing app. At startup, the native app selects the bundled web build even if a previous OTA bundle is still stored on the device.
 
 Vite reads `.env.production` for the native web bundle. Set its `VITE_API_URL`, `VITE_SOCKET_URL`, and `VITE_APP_ID` for the backend this test should use. For a backend on your Mac, use the Mac's LAN IP, not `localhost`, because the bundle runs on the phone.
 

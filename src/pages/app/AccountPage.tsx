@@ -349,8 +349,8 @@ function NotificationSettings({ userId }: { userId?: string | number }) {
           {query.data.channels.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No linked channels.</p>}
           <div className="mt-3 space-y-3">
             {query.data.channels.map((channel) => <label key={channel.id} className="flex items-center justify-between gap-4">
-              <span className="min-w-0 text-sm"><strong>{channel.channel}</strong> · {channel.customerId ? channel.appContext : 'ADMIN'}{channel.customer?.name ? ` · ${channel.customer.name}` : ' · Platform'}{channel.channel === 'TELEGRAM' ? ` · ${channel.botUsername ? `@${channel.botUsername.replace(/^@/, '')}` : 'Bot Telegram'}` : channel.channel === 'WHATSAPP' ? ` · ${channel.businessPhoneNumber || 'WhatsApp'}` : ''}</span>
-              <input type="checkbox" aria-label={`Notifications for ${channel.channel} ${channel.customerId ? channel.appContext : 'ADMIN'}${channel.customer?.name ? ` ${channel.customer.name}` : ' Platform'}`} checked={channel.notificationsEnabled} disabled={busy !== null} onChange={() => void save(`/messaging/account-notification-settings/channels/${channel.id}`, { notificationsEnabled: !channel.notificationsEnabled })} />
+              <span className="min-w-0 text-sm"><strong>{channel.channel}</strong> · {channel.appContext}{channel.customer?.name ? ` · ${channel.customer.name}` : ' · Platform'}{channel.channel === 'TELEGRAM' ? ` · ${channel.botUsername ? `@${channel.botUsername.replace(/^@/, '')}` : 'Bot Telegram'}` : channel.channel === 'WHATSAPP' ? ` · ${channel.businessPhoneNumber || 'WhatsApp'}` : ''}</span>
+              <input type="checkbox" aria-label={`Notifications for ${channel.channel} ${channel.appContext}${channel.customer?.name ? ` ${channel.customer.name}` : ' Platform'}`} checked={channel.notificationsEnabled} disabled={busy !== null} onChange={() => void save(`/messaging/account-notification-settings/channels/${channel.id}`, { notificationsEnabled: !channel.notificationsEnabled })} />
             </label>)}
           </div>
         </div>
