@@ -65,6 +65,7 @@ import { ClassSessionListCard, getClassSessionColumns } from '@/features/classes
 import type { ClassSchedule, ClassSession } from '@/types/class-type'
 import { GiftCreditsDrawer, GrantCreditsDrawer, RemoveCreditsDrawer } from '@/features/client-contracts/CreditManagementDrawers'
 import { getAiSupportIssuesRequest, updateAiSupportIssueRequest } from '@/features/ai-support-issues/api'
+import { IssueDetailsDrawer } from '@/features/ai-support-issues/IssueDetailsDrawer'
 import { aiSupportIssueQueryKeys } from '@/features/ai-support-issues/query-keys'
 import type { AiSupportIssue } from '@/features/ai-support-issues/types'
 import { activateAccessTokenRequest, deactivateAccessTokenRequest, getAccessScansRequest, getAccessTokensRequest, type AccessScan, type AccessToken } from '@/features/devices/access-api'
@@ -73,15 +74,15 @@ import { AccessTokenQrDialog } from '@/features/devices/AccessTokenQrDialog'
 
 const MODULE_ANCHOR_PREFIX = 'module'
 
-const aiSupportIssueColumns: ColumnDef<AiSupportIssue>[] = [
+function aiSupportIssueColumns(openIssue: (id: string) => void): ColumnDef<AiSupportIssue>[] { return [
   { accessorKey: 'createdAt', header: 'Created', cell: ({ row }) => formatDateTime(row.original.createdAt) },
   { accessorKey: 'status', header: 'Status', cell: ({ row }) => <Badge variant="outline">{row.original.status.replaceAll('_', ' ')}</Badge> },
   {
     accessorKey: 'summary',
     header: 'Summary',
-    cell: ({ row }) => <Link className="block max-w-72 line-clamp-2 break-words underline-offset-2 hover:underline" to={`/agent-support-issues?issueId=${encodeURIComponent(row.original.id)}`} title={row.original.summary}>{row.original.summary}</Link>,
+    cell: ({ row }) => <button type="button" className="block max-w-72 line-clamp-2 break-words text-left underline-offset-2 hover:underline focus-visible:underline" onClick={(event) => { event.stopPropagation(); openIssue(row.original.id) }} title="View issue details">{row.original.summary}</button>,
   },
-]
+] }
 
 const accessTokenColumns: ColumnDef<AccessToken>[] = [
   { accessorKey: 'createdAt', header: 'Created', cell: ({ row }) => formatDateTime(row.original.createdAt) },
@@ -330,6 +331,7 @@ export default function UserPage() {
   const [keptUser, setKeptUser] = useState<User | null>(null)
   const [noteDrawerOpen, setNoteDrawerOpen] = useState(false)
   const [editingNote, setEditingNote] = useState<UserNote | null>(null)
+  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null)
   const [viewingNote, setViewingNote] = useState(false)
   const [contractToRemoveCredits, setContractToRemoveCredits] = useState<ClientContract | null>(null)
   const currentCustomerId = session?.currentOrganization?.id
@@ -625,8 +627,9 @@ export default function UserPage() {
         queryKey={[...aiSupportIssueQueryKeys.all, 'user', userId]}
         loadData={(state: DataTableState<AiSupportIssue>) => getAiSupportIssuesRequest(state, { userId })}
         tableKey={`ai-support-issues.user.${userId}`}
-        columns={aiSupportIssueColumns}
+        columns={aiSupportIssueColumns(setSelectedIssueId)}
         getRowCommands={(issue) => [
+          { label: 'View details', onClick: () => setSelectedIssueId(issue.id) },
           ...(issue.status !== 'RESOLVED' ? [{ label: 'Resolve', onClick: () => void setAiSupportIssueStatus(issue, 'RESOLVED') }] : []),
           ...(issue.status !== 'DISMISSED' ? [{ label: 'Dismiss', onClick: () => void setAiSupportIssueStatus(issue, 'DISMISSED') }] : []),
         ]}
@@ -709,6 +712,7 @@ export default function UserPage() {
       <UserNoteDrawer userId={userId} note={editingNote} open={noteDrawerOpen} readOnly={viewingNote}
         onOpenChange={(open) => { setNoteDrawerOpen(open); if (!open) setEditingNote(null) }}
         onSaved={() => { void queryClient.invalidateQueries({ queryKey: ['user-notes', userId] }) }} />
+      <IssueDetailsDrawer issueId={selectedIssueId} onOpenChange={(open) => { if (!open) setSelectedIssueId(null) }} />
     </DetailPageLayout>
   )
 }
