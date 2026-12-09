@@ -39,6 +39,7 @@ export type IntegrationSetup = {
   lastSyncedAt: string | null
   partnerRevenuePerBookingTtc: number | null
   partnerVatRatePercent: number | null
+  notifyManagersOnPendingApproval?: boolean
   venueMappings: Array<{
     id: string
     integrationId: string
@@ -92,6 +93,9 @@ export function getClassPassVenuesRequest(customerId: string, integrationId: str
 }
 export function getEgym2GymsRequest(customerId: string, integrationId: string) {
   return apiClient.get<ExternalVenue[]>(route(customerId, integrationId, '/egym2/gyms'))
+}
+export function saveEgym2NotificationSettingsRequest(customerId: string, integrationId: string, notifyManagersOnPendingApproval: boolean) {
+  return apiClient.patch<IntegrationSetup>(route(customerId, integrationId, '/egym2/notification-settings'), { notifyManagersOnPendingApproval })
 }
 export function getClassPassClassesRequest(customerId: string, integrationId: string, venueMappingId: string) {
   return apiClient.get<ExternalClass[]>(route(customerId, integrationId, `/classpass/venue-mappings/${encodeURIComponent(venueMappingId)}/classes`))

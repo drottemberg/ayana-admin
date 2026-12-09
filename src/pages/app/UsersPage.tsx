@@ -18,7 +18,7 @@ import type { User } from '@/types/user'
 import { getPortalSafe, Portal } from '@/utils/portal-utils'
 import { CoachProfileDrawer } from '@/features/coaches/CoachProfileDrawer'
 import { MergeUserDrawer } from '@/features/users/components/MergeUserDrawer'
-import { UserNoteDrawer } from '@/features/users/user-notes'
+import { UserNoteDrawer, UserNotesListDrawer } from '@/features/users/user-notes'
 import { getCoachProfileRequest } from '@/features/coaches/api'
 import type { CoachProfile } from '@/features/coaches/types'
 import { ApiError } from '@/lib/api-client'
@@ -70,6 +70,7 @@ export function UsersTable({
     ['MANAGER', 'ADMIN', 'OWNER'].includes(currentMembership?.role ?? '')
   const [keptUser, setKeptUser] = useState<User | null>(null)
   const [noteUserId, setNoteUserId] = useState<string | null>(null)
+  const [notesUser, setNotesUser] = useState<User | null>(null)
   const [coachEditor, setCoachEditor] = useState<{
     customerId: string
     customerName: string
@@ -101,6 +102,7 @@ export function UsersTable({
     portal,
     customerId: portal === Portal.CUSTOMER ? currentOrganizationId : undefined,
     canEditPermissions: permissions?.edit,
+    onViewNotes: (user) => setNotesUser(user),
   })
 
   return <>
@@ -160,6 +162,7 @@ export function UsersTable({
       getCommands={(selectedUsers) => UserService.getTableActions(selectedUsers, permissions)}
       getRowCommands={(user) => [
         ...UserService.getActions(user, permissions),
+        ...((user.noteCount ?? 0) > 0 ? [{ label: 'View notes', onClick: () => setNotesUser(user) }] : []),
         ...(permissions?.edit && !user.isDeleted ? [{ label: 'Add note', onClick: () => setNoteUserId(String(user.id)) }] : []),
         ...(canMerge && !user.isDeleted && !user.isStaff
           ? [{ label: 'Merge with…', onClick: () => setKeptUser(user) }] : []),
@@ -188,6 +191,7 @@ export function UsersTable({
     <MergeUserDrawer keptUser={keptUser} onOpenChange={(open) => { if (!open) setKeptUser(null) }} />
     {noteUserId ? <UserNoteDrawer userId={noteUserId} note={null} open
       onOpenChange={(open) => { if (!open) setNoteUserId(null) }}
-      onSaved={() => { void queryClient.invalidateQueries({ queryKey: ['user-notes', noteUserId] }) }} /> : null}
+      onSaved={() => { void queryClient.invalidateQueries({ queryKey: ['user-notes', noteUserId] }); void queryClient.invalidateQueries({ queryKey: usersQueryKeys.all }) }} /> : null}
+    {notesUser ? <UserNotesListDrawer userId={String(notesUser.id)} userName={[notesUser.firstName, notesUser.lastName].filter(Boolean).join(' ') || notesUser.email || String(notesUser.id)} open onOpenChange={(open) => { if (!open) setNotesUser(null) }} /> : null}
   </>
 }

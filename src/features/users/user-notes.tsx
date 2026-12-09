@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { apiClient } from '@/lib/api-client'
 import { toDataTableResult, type ApiListResult } from '@/lib/api-types'
 import type { DataTableAsyncResult, DataTableState } from '@/components/data-table'
+import { Link } from 'react-router-dom'
 
 export type UserNote = {
   id: string
@@ -22,6 +23,56 @@ const notesPath = (userId: string) => `/users/${encodeURIComponent(userId)}/note
 export async function getUserNotes(userId: string, state: DataTableState<UserNote>): Promise<DataTableAsyncResult<UserNote>> {
   const params = new URLSearchParams({ page: String(state.pagination.pageIndex + 1), limit: String(state.pagination.pageSize) })
   return toDataTableResult(await apiClient.get<ApiListResult<UserNote>>(`${notesPath(userId)}?${params}`))
+}
+
+export function UserNotesListDrawer({ userId, userName, open, onOpenChange }: {
+  userId: string
+  userName: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const [notes, setNotes] = useState<UserNote[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!open) return
+    setNotes([])
+    setTotal(0)
+    setPage(0)
+    setError('')
+  }, [open, userId])
+
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    setLoading(true)
+    void apiClient.get<ApiListResult<UserNote>>(`${notesPath(userId)}?page=${page + 1}&limit=20`)
+      .then((result) => {
+        if (!active) return
+        setNotes((current) => page === 0 ? result.items : [...current, ...result.items])
+        setTotal(result.total)
+      })
+      .catch((cause) => { if (active) setError(cause instanceof Error ? cause.message : 'Could not load notes.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [open, page, userId])
+
+  return <AppDrawer open={open} onOpenChange={onOpenChange} title={`Notes · ${userName}`}>
+    <div className="space-y-4 overflow-y-auto p-5">
+      {notes.map((note) => <article key={note.id} className="space-y-2 rounded-lg border p-4">
+        <p className="text-xs text-muted-foreground">{new Date(note.occurredAt).toLocaleString()} · {note.authorUser.firstName} {note.authorUser.lastName}</p>
+        <p className="whitespace-pre-wrap break-words text-sm">{note.body}</p>
+      </article>)}
+      {loading ? <p className="text-sm text-muted-foreground">Loading notes…</p> : null}
+      {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+      {!loading && !error && !total ? <p className="text-sm text-muted-foreground">No notes for this user.</p> : null}
+      {notes.length < total ? <Button type="button" variant="outline" disabled={loading} onClick={() => setPage((value) => value + 1)}>Load more</Button> : null}
+      <div className="flex justify-end"><Link className="text-sm underline" to={`/users/${userId}#module-notes`} onClick={() => onOpenChange(false)}>Open user details</Link></div>
+    </div>
+  </AppDrawer>
 }
 
 function localDateTime(value: string): string {

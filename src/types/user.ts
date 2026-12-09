@@ -70,6 +70,7 @@ export type User = {
     latestContractPrice: number | null
     latestContractCurrency: string | null
   } | null
+  noteCount?: number
   customer?: {
     id: string
     name: string

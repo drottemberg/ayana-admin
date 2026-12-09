@@ -68,7 +68,24 @@ export type UserListColumnOptions = {
   customerId?: string
   storeId?: string
   canEditPermissions?: boolean
+  onViewNotes?: (user: User) => void
 }
+
+function nameColumn(onViewNotes?: (user: User) => void): ColumnDef<User> { return {
+    id: 'name',
+    header: 'Name',
+    accessorFn: (user) => [user.firstName, user.lastName].map((part) => part?.trim()).filter(Boolean).join(' ') || user.email || String(user.id),
+    cell: ({ row }) => {
+      const name = [row.original.firstName, row.original.lastName].map((part) => part?.trim()).filter(Boolean).join(' ')
+      const label = name || String(row.original.id)
+      return <div className="flex items-center gap-2">
+        <Link to={`/users/${row.original.id}`} title={label} className={name ? 'font-medium underline-offset-2 hover:underline' : 'font-mono text-xs underline-offset-2 hover:underline'}>{label}</Link>
+        {(row.original.noteCount ?? 0) > 0 ? onViewNotes
+          ? <button type="button" title="View all notes" aria-label={`${row.original.noteCount} notes for ${label}`} onClick={() => onViewNotes(row.original)} className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium hover:bg-accent">{row.original.noteCount}</button>
+          : <Link to={`/users/${row.original.id}#module-notes`} title="View all notes" className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium hover:bg-accent">{row.original.noteCount}</Link> : null}
+      </div>
+    },
+  } }
 
 export const userColumns: ColumnDef<User>[] = [
   {
@@ -85,31 +102,7 @@ export const userColumns: ColumnDef<User>[] = [
       return <Badge variant="outline">{label}</Badge>
     },
   },
-  {
-    id: 'name',
-    header: 'Name',
-    accessorFn: (user) => [user.firstName, user.lastName]
-      .map((part) => part?.trim())
-      .filter(Boolean)
-      .join(' ') || user.email || String(user.id),
-    cell: ({ row }) => {
-      const name = [row.original.firstName, row.original.lastName]
-        .map((part) => part?.trim())
-        .filter(Boolean)
-        .join(' ')
-      const label = name || String(row.original.id)
-
-      return (
-        <Link
-          to={`/users/${row.original.id}`}
-          title={label}
-          className={name ? 'font-medium underline-offset-2 hover:underline' : 'font-mono text-xs underline-offset-2 hover:underline'}
-        >
-          {label}
-        </Link>
-      )
-    },
-  },
+  nameColumn(),
   { accessorKey: 'email', header: 'Email' },
   {
     accessorKey: 'phone',
@@ -244,30 +237,31 @@ export function getUserListColumns(options: UserListColumnOptions = {}) {
   const portal = options.portal ?? getPortalSafe()
   const usage = options.usage ?? 'users'
   const canEdit = options.canEditPermissions
+  const columns = userColumns.map((column) => column.id === 'name' ? nameColumn(options.onViewNotes) : column)
 
   if (usage === 'users') {
-    if (portal === Portal.ADMIN) return [...userColumns, userActivityColumn(), ...adminUsersColumns]
-    if (portal === Portal.CUSTOMER) return [...userColumns, userActivityColumn()]
+    if (portal === Portal.ADMIN) return [...columns, userActivityColumn(), ...adminUsersColumns]
+    if (portal === Portal.CUSTOMER) return [...columns, userActivityColumn()]
 
-    return [...userColumns, userActivityColumn()]
+    return [...columns, userActivityColumn()]
   }
 
   if (usage === 'staff') {
-    if (portal === Portal.ADMIN) return [...userColumns, ...adminStaffColumns]
+    if (portal === Portal.ADMIN) return [...columns, ...adminStaffColumns]
     if (portal === Portal.CUSTOMER) {
-      return [...userColumns, customerRoleColumn(options.customerId), customerScopeColumn(options.customerId, canEdit)]
+      return [...columns, customerRoleColumn(options.customerId), customerScopeColumn(options.customerId, canEdit)]
     }
 
-    return userColumns
+    return columns
   }
 
   if (usage === 'customer-details') {
-    return [...userColumns, userActivityColumn(), customerRoleColumn(options.customerId), customerScopeColumn(options.customerId, canEdit)]
+    return [...columns, userActivityColumn(), customerRoleColumn(options.customerId), customerScopeColumn(options.customerId, canEdit)]
   }
 
   if (usage === 'store-details') {
-    return [...userColumns, customerStoreRoleColumn(options.customerId, options.storeId)]
+    return [...columns, customerStoreRoleColumn(options.customerId, options.storeId)]
   }
 
-  return userColumns
+  return columns
 }
