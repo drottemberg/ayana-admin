@@ -55,6 +55,7 @@ type UserRecord = {
   createdAt?: string | null
   updatedAt?: string | null
   activitySummary?: User['activitySummary']
+  noteCount?: number
   members?: Record<string, MemberRecord>
 }
 
@@ -185,6 +186,7 @@ function toUser(user: UserRecord): User {
     createdAt: user.createdAt ?? '',
     updatedAt: user.updatedAt ?? '',
     activitySummary: user.activitySummary ?? null,
+    noteCount: user.noteCount ?? 0,
   }
 }
 

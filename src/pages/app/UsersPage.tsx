@@ -162,7 +162,7 @@ export function UsersTable({
       getCommands={(selectedUsers) => UserService.getTableActions(selectedUsers, permissions)}
       getRowCommands={(user) => [
         ...UserService.getActions(user, permissions),
-        ...((user.noteCount ?? 0) > 0 ? [{ label: 'View notes', onClick: () => setNotesUser(user) }] : []),
+        { label: 'View notes', onClick: () => setNotesUser(user) },
         ...(permissions?.edit && !user.isDeleted ? [{ label: 'Add note', onClick: () => setNoteUserId(String(user.id)) }] : []),
         ...(canMerge && !user.isDeleted && !user.isStaff
           ? [{ label: 'Merge with…', onClick: () => setKeptUser(user) }] : []),
