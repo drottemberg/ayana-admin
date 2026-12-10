@@ -49,6 +49,7 @@ type UserRecord = {
   isActive?: boolean
   isDeleted?: boolean
   isStaff?: boolean
+  hasMemberPassword?: boolean
   staffRole?: StaffRole | null
   customerMemberships?: CustomerMembershipRecord[] | null
   memberships?: UserMembershipRecord[] | null
@@ -74,6 +75,7 @@ export type CreateCustomerUserPayload = {
   lastName: string
   email?: string
   phone?: string
+  memberPassword?: string
   newsletterEnabled?: boolean
   pushNotificationsEnabled?: boolean
   emailNotificationsEnabled?: boolean
@@ -178,6 +180,7 @@ function toUser(user: UserRecord): User {
     isActive: user.isActive ?? undefined,
     isDeleted: user.isDeleted ?? undefined,
     isStaff: user.isStaff ?? undefined,
+    hasMemberPassword: user.hasMemberPassword ?? false,
     staffRole: user.staffRole ?? undefined,
     customerMemberships,
     role: ((firstMember?.role ?? user.role) as UserRole | null) ?? UserRole.MEMBER,

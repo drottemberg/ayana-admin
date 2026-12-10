@@ -9,6 +9,7 @@ import { FieldGroup } from '@/components/ui/field'
 import { FormError } from '@/components/form-error'
 import { TextInput } from '@/components/ui/text-input'
 import { PhoneInput } from '@/components/ui/phone-input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { normalizePhone, validatePhone } from '@/lib/phone'
 import { createCustomerUserRequest } from '@/features/users/api'
 import { usersQueryKeys } from '@/features/users/query-keys'
@@ -19,6 +20,7 @@ const schema = z.object({
   lastName: z.string().trim().min(1, 'Last name is required.'),
   email: z.string().trim().email('Enter a valid email.').or(z.literal('')),
   phone: z.string().optional().refine((value) => !value || !validatePhone(value), 'Enter a valid phone number.'),
+  password: z.string().min(6, 'Use at least 6 characters.').max(128).or(z.literal('')),
   newsletterEnabled: z.boolean(),
   pushNotificationsEnabled: z.boolean(),
   emailNotificationsEnabled: z.boolean(),
@@ -44,7 +46,7 @@ export function CreateCustomerUserForm({
   const { control, register, handleSubmit, formState: { errors, isDirty, isSubmitting } } = useForm<Values>({
     resolver: zodResolver(schema),
     mode: 'onChange',
-    defaultValues: { firstName: '', lastName: '', email: '', phone: '', newsletterEnabled: true, pushNotificationsEnabled: true, emailNotificationsEnabled: true },
+    defaultValues: { firstName: '', lastName: '', email: '', phone: '', password: '', newsletterEnabled: true, pushNotificationsEnabled: true, emailNotificationsEnabled: true },
   })
   const mutation = useMutation({
     mutationFn: createCustomerUserRequest,
@@ -65,6 +67,7 @@ export function CreateCustomerUserForm({
       lastName: values.lastName.trim(),
       ...(values.email?.trim() ? { email: values.email.trim() } : {}),
       ...(values.phone?.trim() ? { phone: normalizePhone(values.phone) } : {}),
+      ...(values.password ? { memberPassword: values.password } : {}),
       newsletterEnabled: values.newsletterEnabled,
       pushNotificationsEnabled: values.pushNotificationsEnabled,
       emailNotificationsEnabled: values.emailNotificationsEnabled,
@@ -97,6 +100,7 @@ export function CreateCustomerUserForm({
             )}
           />
           <p className="text-sm text-muted-foreground">At least one contact method is required: email or phone.</p>
+          <PasswordInput label="Password (optional)" placeholder="At least 6 characters" autoComplete="new-password" error={errors.password?.message} {...register('password')} />
           <div className="grid gap-2 border-t border-border pt-4 text-sm">
             <label className="flex items-center gap-2"><input type="checkbox" {...register('newsletterEnabled')} /> Newsletter opt-in</label>
             <label className="flex items-center gap-2"><input type="checkbox" {...register('pushNotificationsEnabled')} /> Push notifications</label>

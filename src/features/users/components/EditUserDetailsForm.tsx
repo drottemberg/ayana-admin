@@ -35,6 +35,7 @@ const detailsFormSchema = z.object({
     .refine((value) => (value ? !validatePhone(value) : true), {
       message: 'Enter a valid phone number.',
     }),
+  password: z.string().min(6, 'Use at least 6 characters.').max(128).or(z.literal('')),
 })
 
 type DetailsFormValues = z.infer<typeof detailsFormSchema>
@@ -103,12 +104,13 @@ function EditUserDetailsFormBody({ user, onCancel, onSaved, onDirtyChange }: Edi
       pushNotificationsEnabled: user.pushNotificationsEnabled ?? true,
       emailNotificationsEnabled: user.emailNotificationsEnabled ?? true,
       phone: user.phone ?? '',
+      password: '',
     },
   })
   const emailValue = useWatch({ control, name: 'email' })
 
   const updateMutation = useMutation({
-    mutationFn: (payload: { firstName: string; lastName: string; email?: string | null; phone?: string | null; emailVerified: boolean; invalidEmail: boolean; newsletterEnabled: boolean; pushNotificationsEnabled: boolean; emailNotificationsEnabled: boolean }) =>
+    mutationFn: (payload: { firstName: string; lastName: string; email?: string | null; phone?: string | null; memberPassword?: string; emailVerified: boolean; invalidEmail: boolean; newsletterEnabled: boolean; pushNotificationsEnabled: boolean; emailNotificationsEnabled: boolean }) =>
       updateUserDetailsRequest(String(user.id), payload),
     onSuccess: async (updatedUser) => {
       await Promise.all([
@@ -129,6 +131,7 @@ function EditUserDetailsFormBody({ user, onCancel, onSaved, onDirtyChange }: Edi
       lastName: values.lastName.trim(),
       email: values.email.trim() || null,
       phone: values.phone ? normalizePhone(values.phone) : null,
+      ...(values.password ? { memberPassword: values.password } : {}),
       emailVerified: values.emailVerified && !values.invalidEmail && Boolean(values.email.trim()),
       invalidEmail: values.invalidEmail && !values.emailVerified,
       newsletterEnabled: values.newsletterEnabled,
@@ -180,6 +183,12 @@ function EditUserDetailsFormBody({ user, onCancel, onSaved, onDirtyChange }: Edi
               />
             )}
           />
+          {!isSelf && !user.isStaff ? (
+            <div>
+              <PasswordInput label="Password (optional)" placeholder="At least 6 characters" autoComplete="new-password" error={errors.password?.message} {...register('password')} />
+              <p className="mt-1 text-xs text-muted-foreground">{user.hasMemberPassword ? 'Leave blank to keep the current password.' : 'Leave blank to use email codes only.'}</p>
+            </div>
+          ) : null}
           <div className="grid gap-2 border-t border-border pt-4 text-sm">
             <label className="flex items-center gap-2"><input type="checkbox" {...register('newsletterEnabled')} /> Newsletter opt-in</label>
             <label className="flex items-center gap-2"><input type="checkbox" {...register('pushNotificationsEnabled')} /> Push notifications</label>
@@ -200,8 +209,7 @@ function EditUserDetailsFormBody({ user, onCancel, onSaved, onDirtyChange }: Edi
         </div>
       </form>
 
-      {/* PATCH /auth/password only ever targets the caller's own account — there is no
-          admin-reset-another-user's-password endpoint, so this only shows when editing yourself. */}
+      {/* Staff passwords are managed separately from the Ayana Club member password. */}
       {isSelf ? (
         <div className="mt-2 border-t border-border px-7 py-6">
           <PasswordChangeFields hasPassword={user.hasPassword ?? false} />

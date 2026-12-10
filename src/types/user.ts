@@ -85,6 +85,7 @@ export type User = {
   customerMemberships?: CustomerMembershipRecord[]
   role: UserRole
   hasPassword?: boolean
+  hasMemberPassword?: boolean
   mustChangePassword?: boolean
   permissions?: UserOrganizationPermission[]
   memberOrganizations?: string[]
@@ -111,6 +112,7 @@ export type UpdateUserDetailsPayload = {
   lastName: string
   email?: string | null
   phone?: string | null
+  memberPassword?: string
   emailVerified?: boolean
   invalidEmail?: boolean
   newsletterEnabled?: boolean
