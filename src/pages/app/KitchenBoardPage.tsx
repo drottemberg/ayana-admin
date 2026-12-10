@@ -19,6 +19,9 @@ import NiceModal from '@ebay/nice-modal-react'
 import { SendOrderInvoiceDialog } from '@/features/orders/components/SendOrderInvoiceDialog'
 import { KitchenCartEditor } from '@/features/orders/components/KitchenCartEditor'
 import { AssistantChatWidget } from '@/features/assistant-chat/AssistantChatWidget'
+import Share01Icon from '@hugeicons/core-free-icons/Share01Icon'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { useShareCurrentPage } from '@/hooks/use-share-current-page'
 import './KitchenBoardPage.css'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api'
@@ -379,6 +382,7 @@ function KitchenLane({
 }
 
 export default function KitchenBoardPage() {
+  const shareCurrentPage = useShareCurrentPage()
   const queryClient = useQueryClient()
   const { session, isLoading: isConnectLoading } = useConnect()
   const appMode = getAppMode()
@@ -947,6 +951,9 @@ export default function KitchenBoardPage() {
         </div>
 
         <div className="kitchen-header-tools">
+          <button type="button" className="kitchen-share-button" aria-label={tr('Partager cette page', 'Share this page')} onClick={() => void shareCurrentPage()}>
+            <HugeiconsIcon icon={Share01Icon} strokeWidth={2} />
+          </button>
           {canManageProductOrders && locationId && <button
             type="button"
             className="kitchen-lights-reset"

@@ -30,6 +30,8 @@ import { canUseFeature } from '@/features/app/features'
 import { useConnect } from '@/features/app/use-connect'
 import { Feature } from '@/types/feature'
 import { getAppMode } from '@/features/app/app-mode'
+import Share01Icon from '@hugeicons/core-free-icons/Share01Icon'
+import { useShareCurrentPage } from '@/hooks/use-share-current-page'
 
 const Icon = ({ icon }: { icon: IconSvgElement }) => {
   return <HugeiconsIcon icon={icon} strokeWidth={2} />
@@ -243,6 +245,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const isCollapsed = state === 'collapsed'
   const { pathname } = useLocation()
   const { session } = useConnect()
+  const shareCurrentPage = useShareCurrentPage()
   const hasFeature = React.useCallback((feature: Feature) => Boolean(session?.hasFeature(feature)), [session])
   const manageItems = React.useMemo(() => data.manage.filter((item) => canUseFeature(item, hasFeature)), [hasFeature])
   const toolItems = React.useMemo(() => data.tools.filter((item) => canUseFeature(item, hasFeature)), [hasFeature])
@@ -308,6 +311,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         ) : null}
       </SidebarContent>
       <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton type="button" aria-label="Share this page" onClick={() => { setOpenMobile(false); void shareCurrentPage() }}>
+              <Icon icon={Share01Icon} />
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
         <NavUser />
       </SidebarFooter>
       <SidebarRail />

@@ -259,6 +259,7 @@
   gap: clamp(14px, 2vw, 30px);
 }
 
+.kitchen-share-button,
 .kitchen-sound-toggle,
 .kitchen-fullscreen-toggle,
 .kitchen-admin-back {
@@ -290,6 +291,7 @@
 .kitchen-lights-reset:hover { border-color: #d8a078; background: rgba(255, 255, 255, 0.1); }
 .kitchen-lights-reset:disabled { cursor: wait; opacity: 0.65; }
 
+.kitchen-share-button:hover,
 .kitchen-sound-toggle:hover,
 .kitchen-fullscreen-toggle:hover,
 .kitchen-admin-back:hover,
@@ -298,6 +300,7 @@
   background: rgba(128, 158, 117, 0.13);
 }
 
+.kitchen-share-button svg,
 .kitchen-sound-toggle svg,
 .kitchen-fullscreen-toggle svg,
 .kitchen-admin-back svg {
@@ -1658,6 +1661,7 @@
     gap: 5px;
   }
 
+  .kitchen-share-button,
   .kitchen-sound-toggle,
   .kitchen-fullscreen-toggle,
   .kitchen-admin-back {
@@ -1665,6 +1669,7 @@
     height: 36px;
   }
 
+  .kitchen-share-button svg,
   .kitchen-sound-toggle svg,
   .kitchen-fullscreen-toggle svg {
     width: 21px;
@@ -1724,11 +1729,13 @@
 .kitchen-customer-fixed span { color: #8b7e70; }
 .kitchen-location-select option { color: #302720; background: #fffaf1; }
 
+.kitchen-share-button,
 .kitchen-sound-toggle,
 .kitchen-fullscreen-toggle,
 .kitchen-admin-back {
   color: #65594e;
 }
+.kitchen-share-button:hover,
 .kitchen-sound-toggle:hover,
 .kitchen-fullscreen-toggle:hover,
 .kitchen-admin-back:hover,
