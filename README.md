@@ -42,6 +42,10 @@ routing.
 
 The separate Ayana One (`club.ayana.one`) iOS and Android app packages this Vite frontend. Its web assets update through the self-hosted OTA server in `scripts/ota-server.mjs`; native plugins, permissions, signing, and `capacitor.config.ts` changes still require a new native build.
 
+### Partner app links
+
+The native app handles HTTPS links for `partner.ayana.club`, `partner.ayanaone.com`, and `partner.ayana1.com`. All three hosts must resolve to the Ayana One web deployment with valid HTTPS certificates and serve this project's `public/.well-known/apple-app-site-association` and `public/.well-known/assetlinks.json` at the same paths without redirects and with `application/json` content type. Configure the `ANDROID_APP_LINK_SHA256` GitHub Actions variable with the Play App Signing certificate SHA-256 (comma-separated if multiple certificates are needed); deployment adds it to `assetlinks.json`. The checked-in fingerprint is for local Android debug builds only. Enable Associated Domains for `club.ayana.one` in Apple Developer. Links opened while signed out return to their destination after login. A new native store build is required for the iOS entitlement and Android manifest changes.
+
 ### Local iPhone or Android test
 
 The Mac and phone must be on the same network. Copy `.env.capacitor.example` to `.env.capacitor` and set the Mac's fixed LAN IP and port there. The admin example uses port `8788`, separate from the client app's `8787`. Capacitor, the OTA server, and the publish script read this file; no OTA address is embedded in application code.

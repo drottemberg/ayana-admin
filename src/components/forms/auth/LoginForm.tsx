@@ -5,7 +5,7 @@ import { PasswordInput } from '@/components/ui/password-input'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/providers/use-auth'
 import { getAppMode } from '@/features/app/app-mode'
 
@@ -18,6 +18,7 @@ type LoginFormValues = z.infer<typeof loginFormSchema>
 
 export function LoginForm({ className, ...props }: React.ComponentProps<'div'>) {
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
   const { login } = useAuth()
   const initialEmail = searchParams.get('email') ?? ''
@@ -40,7 +41,11 @@ export function LoginForm({ className, ...props }: React.ComponentProps<'div'>) 
   const onSubmit = async (values: LoginFormValues) => {
     try {
       const mustChangePassword = await login(values.email, values.password)
-      navigate(mustChangePassword ? '/change-password' : '/app')
+      const from = (location.state as { from?: { pathname?: string; search?: string; hash?: string } } | null)?.from
+      const destination = from?.pathname?.startsWith('/') && !from.pathname.startsWith('//')
+        ? `${from.pathname}${from.search ?? ''}${from.hash ?? ''}`
+        : '/app'
+      navigate(mustChangePassword ? '/change-password' : destination, { replace: true })
     } catch (error) {
       setError('root', {
         message: error instanceof Error ? error.message : 'Unable to login. Please try again.',

@@ -4,5 +4,11 @@
 <dict>
 	<key>aps-environment</key>
 	<string>$(APS_ENVIRONMENT)</string>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:partner.ayana.club</string>
+		<string>applinks:partner.ayanaone.com</string>
+		<string>applinks:partner.ayana1.com</string>
+	</array>
 </dict>
 </plist>

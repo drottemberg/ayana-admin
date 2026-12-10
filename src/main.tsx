@@ -10,8 +10,12 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { queryClient } from '@/lib/query-client'
 import { CapgoReady } from '@/components/CapgoReady'
 import { NativePushRegistration } from '@/features/notifications/NativePushRegistration'
+import { listenForPartnerAppLinks } from '@/features/app/partner-app-links'
 
-if (Capacitor.isNativePlatform()) document.documentElement.classList.add('native-app')
+if (Capacitor.isNativePlatform()) {
+  document.documentElement.classList.add('native-app')
+  listenForPartnerAppLinks()
+}
 
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault()

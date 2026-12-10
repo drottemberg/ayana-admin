@@ -38,6 +38,11 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
+      - name: Add Android release signing certificate to App Links
+        env:
+          ANDROID_APP_LINK_SHA256: ${{ vars.ANDROID_APP_LINK_SHA256 }}
+        run: node scripts/configure-android-app-links.mjs
+
       - name: Package OTA candidate
         run: cd dist && zip -q -r ../ota-candidate.zip .
 

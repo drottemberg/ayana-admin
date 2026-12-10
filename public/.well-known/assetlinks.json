@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "club.ayana.one",
+      "sha256_cert_fingerprints": [
+        "87:8E:87:F0:B1:F0:D9:E2:21:5A:25:55:D6:80:40:A9:4F:D6:1B:39:58:77:36:71:74:00:5A:27:89:0F:2B:C7"
+      ]
+    }
+  }
+]
