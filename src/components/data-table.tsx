@@ -809,52 +809,14 @@ function BaseDataTable<TData extends Record<string, unknown>>({
     })
   }
 
-  const filterControls = filters.length ? (
-    <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
-      <span className="text-sm text-foreground">Filter by:</span>
-      {filters.map((filter) => {
-        const selectedValues = getColumnFilterValues(columnFilters, filter.column)
-
-        if (filter.queryFn) {
-          return (
-            <AsyncFilterDropdown
-              key={filter.id}
-              filter={filter as DataTableFilter<TData> & { queryFn: NonNullable<DataTableFilter<TData>['queryFn']> }}
-              selectedValues={selectedValues}
-              onToggle={(id, checked) => toggleFilter(filter.column, id, checked, filter.selectionMode ?? 'multiple')}
-            />
-          )
-        }
-
-        const options = getFilterOptions(tableData, filter)
-        const triggerLabel = getFilterTriggerLabel(filter.label, selectedValues)
-        return (
-          <DropdownActionsMenu
-            key={filter.id}
-            items={options.map((option) => ({
-              type: 'checkbox',
-              label: option,
-              checked: selectedValues.includes(option),
-              onCheckedChange: (checked) => toggleFilter(filter.column, option, Boolean(checked), filter.selectionMode ?? 'multiple'),
-            }))}
-            align="start"
-            contentClassName="w-48"
-            triggerRender={<Button variant="outline" className="h-9" />}
-          >
-            {triggerLabel}
-          </DropdownActionsMenu>
-        )
-      })}
-      <Button
-        variant="ghost"
-        className="h-9 px-2 text-muted-foreground"
-        disabled={!globalFilter && !activeFiltersCount}
-        onClick={resetFilters}
-      >
-        Reset filters
-      </Button>
-    </div>
-  ) : null
+  const filterControls = filters.length ? <DataTableFilterBar
+    filters={filters}
+    values={Object.fromEntries(filters.map((filter) => [filter.column, getColumnFilterValues(columnFilters, filter.column)])) as Partial<Record<keyof TData & string, string[]>>}
+    tableData={tableData}
+    onToggle={(filter, id, checked) => toggleFilter(filter.column, id, checked, filter.selectionMode ?? 'multiple')}
+    onReset={resetFilters}
+    resetDisabled={!globalFilter && !activeFiltersCount}
+  /> : null
 
   const toolbarActions = (
     <div className="flex min-w-0 max-w-full shrink-0 flex-row flex-wrap items-center justify-end gap-2">
@@ -1163,6 +1125,49 @@ function BaseDataTable<TData extends Record<string, unknown>>({
       ) : null}
     </div>
   )
+}
+
+export function DataTableFilterBar<TData extends Record<string, unknown>>({
+  filters,
+  values,
+  tableData = [],
+  selectedLabelsById,
+  onToggle,
+  onReset,
+  resetDisabled,
+}: {
+  filters: DataTableFilter<TData>[]
+  values: Partial<Record<keyof TData & string, string[]>>
+  tableData?: TData[]
+  selectedLabelsById?: Record<string, string>
+  onToggle: (filter: DataTableFilter<TData>, id: string, checked: boolean, label?: string) => void
+  onReset: () => void
+  resetDisabled: boolean
+}) {
+  return <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
+    <span className="text-sm text-foreground">Filter by:</span>
+    {filters.map((filter) => {
+      const selectedValues = values[filter.column] ?? []
+      if (filter.queryFn) return <AsyncFilterDropdown
+        key={filter.id} filter={filter as DataTableFilter<TData> & { queryFn: NonNullable<DataTableFilter<TData>['queryFn']> }}
+        selectedValues={selectedValues} selectedLabelsById={selectedLabelsById}
+        onToggle={(id, checked, label) => onToggle(filter, id, checked, label)}
+      />
+      const options = getFilterOptions(tableData, filter)
+      return <DropdownActionsMenu key={filter.id}
+        items={options.map((option) => ({
+          type: 'checkbox', label: option, checked: selectedValues.includes(option),
+          onCheckedChange: (checked) => onToggle(filter, option, Boolean(checked)),
+        }))}
+        align="start" contentClassName="w-48" triggerRender={<Button variant="outline" className="h-9" />}
+      >
+        {getFilterTriggerLabel(filter.label, selectedValues)}
+      </DropdownActionsMenu>
+    })}
+    <Button variant="ghost" className="h-9 px-2 text-muted-foreground" disabled={resetDisabled} onClick={onReset}>
+      Reset filters
+    </Button>
+  </div>
 }
 
 export function AsyncFilterDropdown<TData extends Record<string, unknown>>({

@@ -249,86 +249,21 @@ export async function getUserFilterOptionsRequest(search: string, page = 1) {
   }
 }
 
-export async function getUserContractFilterOptionsRequest(search: string, _page = 1, customerId?: string) {
-  type ContractFilterRecord = {
-    pricingOptionId: string | null
-    pricingOptionName: string | null
-    status: string
-    validUntil?: string | null
-    freezeUntil?: string | null
-  }
-
-  const limit = 50
-  const filters = {
-    status: ['ACTIVE', 'PAUSED', 'EXPIRED', 'CANCELLED'],
-    ...(customerId ? { customerId: [customerId] } : {}),
-  }
-  const firstPage = await apiClient.post<ApiListResult<ContractFilterRecord>>('/client-contracts/list', {
-    search: search.trim() || undefined,
-    page: 1,
-    limit,
-    orderBy: 'createdAt',
-    order: SortOrder.desc,
-    filters,
-  })
-  const contracts = [...firstPage.items]
-  const pageCount = Math.ceil(firstPage.total / limit)
-  for (let page = 2; page <= pageCount; page += 1) {
-    const result = await apiClient.post<ApiListResult<ContractFilterRecord>>('/client-contracts/list', {
-      search: search.trim() || undefined,
-      page,
-      limit,
-      orderBy: 'createdAt',
-      order: SortOrder.desc,
-      filters,
-    })
-    contracts.push(...result.items)
-  }
-
-  const byId = new Map<string, string>()
-  for (const contract of contracts) {
-    if (!contract.pricingOptionId || !contract.pricingOptionName) continue
-    byId.set(contract.pricingOptionId, contract.pricingOptionName)
-  }
-  const items = [...byId].map(([id, label]) => ({ id, label }))
-  return {
-    items,
-    // The filter dropdown pages by returned option count. Contract rows can share the same
-    // pricing option, so returning the raw contract total makes it request pages forever.
-    total: items.length,
-  }
-}
-
-export async function getUserActivityFilterOptionsRequest(
-  kind: 'attended' | 'remaining',
+export async function getUserDirectoryFilterOptionsRequest(
+  filter: 'attendedSessions' | 'remainingSessions' | 'contractId' | 'contractLocationId' | 'purchaseLocationId' | 'purchasedProductId',
   search: string,
   page = 1,
   customerId?: string,
 ) {
-  const result = await apiClient.post<{ attended: string[]; remaining: string[] }>(
-    '/users/activity-filter-options',
-    { customerId },
-  )
-  const values = kind === 'attended' ? result.attended : result.remaining
-  const filtered = values.filter((value) => value.toLowerCase().includes(search.trim().toLowerCase()))
-  const pageSize = 50
-  const items = filtered.slice((page - 1) * pageSize, page * pageSize).map((value) => ({
-    id: value,
-    label: value === 'UNLIMITED' ? 'Unlimited' : value,
-  }))
-  return { items, total: filtered.length }
+  return apiClient.post<{ items: { id: string; label: string }[]; total: number }>('/users/directory-filter-options', {
+    filter, search: search.trim(), page, customerId,
+  })
 }
 
 export async function getUsersRequest(
   tableState: DataTableState<User>,
   hiddenFilters?: Record<string, unknown>,
 ): Promise<DataTableAsyncResult<User>> {
-  // The filter UI is checkbox-based (multi-select — check Active AND Archived, see both), so
-  // filters.status is sent as an array. NOT YET SUPPORTED ON BACKEND: UsersRepository's
-  // buildStatusCondition(status: string) does a plain switch/case on a single string — an array
-  // doesn't match any case and silently falls through to the default (hide-deleted) branch.
-  // Flagged for the backend team: needs to accept string | string[] and OR the per-status
-  // conditions together when it's an array.
   const result = await apiClient.post<ApiListResult<UserRecord>>(
     usersListConfig.url,
     usersListConfig.toPayload(tableState, hiddenFilters),

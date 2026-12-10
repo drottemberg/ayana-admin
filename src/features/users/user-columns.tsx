@@ -12,7 +12,7 @@ import { formatDateTime } from '@/utils/date-utils'
 import { getPortalSafe, Portal } from '@/utils/portal-utils'
 import { PhoneLink } from '@/features/users/PhoneLink'
 import type { DataTableFilter } from '@/components/data-table'
-import { getUserActivityFilterOptionsRequest, getUserContractFilterOptionsRequest } from '@/features/users/api'
+import { getUserDirectoryFilterOptionsRequest } from '@/features/users/api'
 
 function userActivityColumn(): ColumnDef<User> {
   return {
@@ -44,18 +44,43 @@ export function getUserActivityFilters(customerId?: string): DataTableFilter<Use
   return [
     {
       id: 'attendedSessions', label: 'Attended sessions', column: 'attendedSessions', selectionMode: 'multiple',
-      queryFn: (search, page) => getUserActivityFilterOptionsRequest('attended', search, page, customerId),
+      cacheKey: customerId,
+      queryFn: (search, page) => getUserDirectoryFilterOptionsRequest('attendedSessions', search, page, customerId),
       getValue: (user) => String(user.activitySummary?.attendedCount ?? 0),
     },
     {
       id: 'remainingSessions', label: 'Sessions remaining', column: 'remainingSessions', selectionMode: 'multiple',
-      queryFn: (search, page) => getUserActivityFilterOptionsRequest('remaining', search, page, customerId),
+      cacheKey: customerId,
+      queryFn: (search, page) => getUserDirectoryFilterOptionsRequest('remainingSessions', search, page, customerId),
       getValue: (user) => user.activitySummary?.unlimited ? 'UNLIMITED' : String(user.activitySummary?.remainingCredits ?? 0),
     },
     {
       id: 'contractId', label: 'Contract', column: 'contractId', selectionMode: 'multiple',
-      queryFn: (search, page) => getUserContractFilterOptionsRequest(search, page, customerId),
+      cacheKey: customerId,
+      queryFn: (search, page) => getUserDirectoryFilterOptionsRequest('contractId', search, page, customerId),
       getValue: (user) => user.activitySummary?.latestContractPricingOptionId ?? '',
+    },
+  ]
+}
+
+export function getUserDirectoryFilters(customerId?: string): DataTableFilter<User>[] {
+  return [
+    ...getUserActivityFilters(customerId),
+    {
+      id: 'contractLocationId', label: 'Contract location', column: 'contractLocationId', selectionMode: 'single',
+      cacheKey: customerId, queryFn: (search, page) => getUserDirectoryFilterOptionsRequest('contractLocationId', search, page, customerId),
+    },
+    {
+      id: 'purchaseLocationId', label: 'Purchase location', column: 'purchaseLocationId', selectionMode: 'single',
+      cacheKey: customerId, queryFn: (search, page) => getUserDirectoryFilterOptionsRequest('purchaseLocationId', search, page, customerId),
+    },
+    {
+      id: 'purchasedProductId', label: 'Purchased products', column: 'purchasedProductId', selectionMode: 'multiple',
+      cacheKey: customerId, queryFn: (search, page) => getUserDirectoryFilterOptionsRequest('purchasedProductId', search, page, customerId),
+    },
+    {
+      id: 'status', label: 'Status', column: 'status', options: UserService.userStatusKeys(),
+      getValue: (user) => UserService.getUserStatus(user),
     },
   ]
 }

@@ -6,7 +6,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import ArrowLeft01Icon from '@hugeicons/core-free-icons/ArrowLeft01Icon'
 import TransactionHistoryIcon from '@hugeicons/core-free-icons/TransactionHistoryIcon'
 
-import { DataTable, DataTableAsync, type DataTableState } from '@/components/data-table'
+import { DataTable, DataTableAsync, DataTableFilterBar, type DataTableFilter, type DataTableState } from '@/components/data-table'
 import { DetailPageLayout, DetailSidePanel, type DetailPanelSection } from '@/components/app/detail-page-layout'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { createPageHeaderAction, PageHeader } from '@/components/ui/page-header'
@@ -18,10 +18,8 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { getCustomersListRequest } from '@/features/customers/api'
 import { getAllLocationsForCustomerRequest } from '@/features/locations/api'
-import { getUserActivityFilterOptionsRequest, getUserContractFilterOptionsRequest } from '@/features/users/api'
-import { getPurchasedProductOptionsRequest } from '@/features/products/api'
-import { UserService } from '@/features/users/user-service'
-import { MultiselectInputAsync, MultiselectInput } from '@/components/ui/select-input'
+import { getUserDirectoryFilters } from '@/features/users/user-columns'
+import type { User } from '@/types/user'
 import { useConnect } from '@/features/app/use-connect'
 import { getAppMode } from '@/features/app/app-mode'
 import { getCampaignColumns } from '@/features/customer-messaging/campaign-columns'
@@ -70,7 +68,6 @@ const getCampaignKey = () => {
 export default function MessagesPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { session } = useConnect()
-  const [customerSearch, setCustomerSearch] = useState('')
   const [recipientSearch, setRecipientSearch] = useState('')
   const [customerIdState, setCustomerId] = useState(searchParams.get('customerId') ?? '')
   const [locationIds, setLocationIds] = useState<string[]>([])
@@ -127,12 +124,14 @@ export default function MessagesPage() {
   const selectedCustomer = customers.find((customer) => customer.id === customerId)
     ?? (isCustomerContext && activeCustomer ? { id: activeCustomer.id, name: activeCustomer.name } : undefined)
 
-  const locationsQuery = useQuery({
-    queryKey: ['customer-broadcast', customerId, 'locations'],
-    queryFn: () => getAllLocationsForCustomerRequest(customerId),
-    enabled: Boolean(customerId && canSend),
-  })
-  const locations = locationsQuery.data ?? []
+  const audienceFilterDefinitions = useMemo<DataTableFilter<User>[]>(() => {
+    const userFilters = getUserDirectoryFilters(customerId)
+    if (isCustomerContext) return userFilters
+    const customerFilter: DataTableFilter<User> = {
+      id: 'customerId', label: 'Customer', column: 'customer', selectionMode: 'single', queryFn: getBroadcastCustomerOptions,
+    }
+    return customerId ? [...userFilters.slice(0, 3), customerFilter, ...userFilters.slice(3)] : [customerFilter]
+  }, [customerId, isCustomerContext])
   const filters = useMemo<BroadcastAudienceFilters>(() => ({ locationIds, activity, ...userFilters }), [locationIds, activity, userFilters])
 
   const audienceQuery = useQuery({
@@ -472,13 +471,6 @@ export default function MessagesPage() {
     }
   }
 
-  const filteredCustomers = useMemo(() => {
-    const normalized = customerSearch.trim().toLowerCase()
-    return normalized
-      ? customers.filter((customer) => customer.name?.toLowerCase().includes(normalized))
-      : customers
-  }, [customerSearch, customers])
-
   const loadCampaigns = useCallback((state: DataTableState<BroadcastHistoryItem>) => getBroadcastCampaignsRequest(state), [])
   const openCampaign = useCallback((campaign: BroadcastHistoryItem) => {
     if (campaign.status === 'DRAFT') {
@@ -673,49 +665,34 @@ export default function MessagesPage() {
             <h2 className="text-base font-semibold">Audience</h2>
             <p className="text-sm text-muted-foreground">Choose a customer, then filter their reachable contacts using the same criteria as the Users list.</p>
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
-            {isCustomerContext ? (
-              <div className="grid content-start gap-1.5 text-sm">
-                <span className="font-medium">Customer</span>
-                <p className="rounded-lg border border-input bg-muted/40 px-3 py-2">{activeCustomer?.name ?? 'Loading customer…'}</p>
-              </div>
-            ) : (
-              <label className="grid gap-1.5 text-sm font-medium">
-                <span>Customer</span>
-                <Input value={customerSearch} onChange={(event) => setCustomerSearch(event.target.value)} placeholder="Search customers..." />
-                <select
-                  value={customerId}
-                  onChange={(event) => setCustomerId(event.target.value)}
-                  className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm"
-                  disabled={customersQuery.isLoading}
-                >
-                  <option value="">Select a customer</option>
-                  {filteredCustomers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name}</option>)}
-                </select>
-              </label>
-            )}
-          </div>
-          {customerId ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {([
-              ['attendedSessions', 'Attended sessions', (search: string) => getUserActivityFilterOptionsRequest('attended', search, 1, customerId)],
-              ['remainingSessions', 'Sessions remaining', (search: string) => getUserActivityFilterOptionsRequest('remaining', search, 1, customerId)],
-              ['contractId', 'Contract', (search: string) => getUserContractFilterOptionsRequest(search, 1, customerId)],
-              ['contractLocationId', 'Contract location', async (search: string) => ({ items: locations.filter((location) => location.name.toLowerCase().includes(search.toLowerCase())).map((location) => ({ id: location.id, label: location.name })) })],
-              ['purchaseLocationId', 'Purchase location', async (search: string) => ({ items: locations.filter((location) => location.name.toLowerCase().includes(search.toLowerCase())).map((location) => ({ id: location.id, label: location.name })) })],
-              ['purchasedProductId', 'Purchased products', (search: string) => getPurchasedProductOptionsRequest(search, 1, customerId)],
-            ] as const).map(([key, label, query]) => <MultiselectInputAsync key={key} label={label}
-              queryKey={['broadcast-filter-options', customerId, key, key.includes('Location') ? locations.length : null]}
-              queryFn={async (search) => (await query(search)).items}
-              getOption={(item) => ({ value: item.id, label: item.label })}
-              selectedItems={userFilters[key].map((id) => ({ id, label: filterOptionLabels[id] ?? id }))}
-              value={userFilters[key]} onValueChange={(value) => setUserFilters((current) => ({ ...current, [key]: key === 'contractLocationId' || key === 'purchaseLocationId' ? value.slice(-1) : value }))}
-              onSelectedItemsChange={(items) => setFilterOptionLabels((current) => ({ ...current, ...Object.fromEntries(items.map((item) => [item.id, item.label])) }))}
-              placeholder={`All ${label.toLowerCase()}`} />)}
-            <MultiselectInput label="Status" value={userFilters.status}
-              items={UserService.userStatusKeys().map((status) => ({ value: status, label: status }))}
-              onValueChange={(value) => setUserFilters((current) => ({ ...current, status: value }))}
-              placeholder="All statuses" />
-          </div> : null}
+          {isCustomerContext ? <p className="text-sm text-muted-foreground">Customer: {activeCustomer?.name ?? 'Loading customer…'}</p> : null}
+          <DataTableFilterBar
+            filters={audienceFilterDefinitions}
+            values={{ ...userFilters, customer: customerId ? [customerId] : [] }}
+            selectedLabelsById={customerId ? { ...filterOptionLabels, [customerId]: selectedCustomer?.name ?? filterOptionLabels[customerId] ?? customerId } : filterOptionLabels}
+            onToggle={(filter, id, checked, label) => {
+              if (filter.column === 'customer') {
+                if (label) setFilterOptionLabels((current) => ({ ...current, [id]: label }))
+                setCustomerId(checked ? id : '')
+                return
+              }
+              const key = filter.column as keyof typeof userFilters
+              setUserFilters((current) => {
+                const selected = current[key]
+                const next = filter.selectionMode === 'single'
+                  ? checked ? [id] : []
+                  : checked ? [...new Set([...selected, id])] : selected.filter((value) => value !== id)
+                return { ...current, [key]: next }
+              })
+              if (label) setFilterOptionLabels((current) => ({ ...current, [id]: label }))
+            }}
+            onReset={() => {
+              setUserFilters({ attendedSessions: [], remainingSessions: [], contractId: [], contractLocationId: [], purchaseLocationId: [], status: [], purchasedProductId: [] })
+              setFilterOptionLabels({})
+              if (!isCustomerContext) setCustomerId('')
+            }}
+            resetDisabled={!Object.values(userFilters).some((values) => values.length) && (isCustomerContext || !customerId)}
+          />
         </section>
 
         {customerId ? (

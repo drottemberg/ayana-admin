@@ -10,8 +10,7 @@ import { getAppMode } from '@/features/app/app-mode'
 import { getCustomersListRequest } from '@/features/customers/api'
 import { getUsersRequest } from '@/features/users/api'
 import { getLocationFilterOptionsRequest } from '@/features/locations/api'
-import { getPurchasedProductOptionsRequest } from '@/features/products/api'
-import { getUserActivityFilters, getUserListColumns } from '@/features/users/user-columns'
+import { getUserDirectoryFilters, getUserListColumns } from '@/features/users/user-columns'
 import { usersQueryKeys } from '@/features/users/query-keys'
 import { UserService } from '@/features/users/user-service'
 import { Drawer, DrawerId } from '@/providers/drawer'
@@ -117,7 +116,7 @@ export function UsersTable({
       searchPlaceholder="Search by ID, name, email, phone"
       searchColumns={['id', 'firstName', 'lastName', 'email', 'phone']}
       filters={[
-        ...(userDirectory === 'users' ? getUserActivityFilters(portal === Portal.CUSTOMER ? currentOrganizationId : undefined) : []),
+        ...(userDirectory === 'users' ? getUserDirectoryFilters(portal === Portal.CUSTOMER ? currentOrganizationId : undefined) : []),
         ...(isCustomerContext || userDirectory === 'staff' ? [] : [{
           id: 'customerId',
           label: 'Customer',
@@ -131,41 +130,11 @@ export function UsersTable({
             }
           },
         }]),
-        {
-          id: 'contractLocationId',
-          label: 'Contract location',
-          column: 'contractLocationId',
-          selectionMode: 'single',
-          queryFn: getLocationFilterOptionsRequest,
-        },
-        {
-          id: 'purchaseLocationId',
-          label: 'Purchase location',
-          column: 'purchaseLocationId',
-          selectionMode: 'single',
-          queryFn: getLocationFilterOptionsRequest,
-        },
-        {
-          id: 'purchasedProductId',
-          label: 'Purchased products',
-          column: 'purchasedProductId',
-          selectionMode: 'multiple',
-          queryFn: (search: string, page: number) => getPurchasedProductOptionsRequest(search, page, isCustomerContext ? currentOrganizationId : undefined),
-        },
-        {
-          id: 'status',
-          label: 'Status',
-          column: 'status',
-          // Static, not derived from the current page's rows — otherwise a status with zero
-          // matches on the loaded page (e.g. no Archived users yet) silently disappears from
-          // the dropdown, with no way to pick it or clear back to it.
-          // Raw UserStatus values, not display labels — this filter's options/getValue are the
-          // exact strings forwarded as filters.status to the backend's buildStatusCondition
-          // switch (see getUsersRequest), which matches on ACTIVE/DISABLED/ARCHIVED/DELETED
-          // verbatim, not "Active"/"Disabled"/etc.
-          options: UserService.userStatusKeys(),
-          getValue: (user) => UserService.getUserStatus(user),
-        },
+        ...(userDirectory === 'staff' ? [
+          { id: 'contractLocationId', label: 'Contract location', column: 'contractLocationId' as const, selectionMode: 'single' as const, queryFn: getLocationFilterOptionsRequest },
+          { id: 'purchaseLocationId', label: 'Purchase location', column: 'purchaseLocationId' as const, selectionMode: 'single' as const, queryFn: getLocationFilterOptionsRequest },
+          { id: 'status', label: 'Status', column: 'status' as const, options: UserService.userStatusKeys(), getValue: (user: User) => UserService.getUserStatus(user) },
+        ] : []),
       ]}
       getCommands={(selectedUsers) => UserService.getTableActions(selectedUsers, permissions)}
       getRowCommands={(user) => [

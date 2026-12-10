@@ -176,16 +176,6 @@ export async function getProductFilterOptionsRequest(
   })
 }
 
-export async function getPurchasedProductOptionsRequest(search: string, page = 1, customerId?: string) {
-  const result = await apiClient.post<ApiListResult<ProductRecord>>('/products/list', {
-    search: search.trim() || undefined,
-    page,
-    limit: 20,
-    filters: customerId ? { customerId } : {},
-  })
-  return { items: result.items.map((product) => ({ id: product.id, label: product.name })), total: result.total }
-}
-
 export async function createProductBrandRequest(payload: { customerId: string; name: string }): Promise<ProductBrand> {
   return apiClient.post<ProductBrand>('/products/brands', payload)
 }
