@@ -221,6 +221,11 @@ export default function AccountPage() {
 
         <PasswordSection hasPassword={user?.hasPassword ?? false} />
         <NotificationSettings userId={user?.id} />
+        <BaseCard className="md:max-w-2xl">
+          <h2 className="font-semibold">Account deletion</h2>
+          <p className="mt-2 text-sm text-muted-foreground">You can request deletion of your Ayana One account and personal data. Studio records required for operations or by law may be retained without your account access.</p>
+          <a className="mt-3 inline-block text-sm underline underline-offset-2" href="https://ayana.club/delete-account-one.html" target="_blank" rel="noopener noreferrer">Request account deletion</a>
+        </BaseCard>
       </section>
     </>
   )
