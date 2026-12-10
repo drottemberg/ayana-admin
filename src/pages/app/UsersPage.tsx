@@ -10,6 +10,7 @@ import { getAppMode } from '@/features/app/app-mode'
 import { getCustomersListRequest } from '@/features/customers/api'
 import { getUsersRequest } from '@/features/users/api'
 import { getLocationFilterOptionsRequest } from '@/features/locations/api'
+import { getPurchasedProductOptionsRequest } from '@/features/products/api'
 import { getUserActivityFilters, getUserListColumns } from '@/features/users/user-columns'
 import { usersQueryKeys } from '@/features/users/query-keys'
 import { UserService } from '@/features/users/user-service'
@@ -143,6 +144,13 @@ export function UsersTable({
           column: 'purchaseLocationId',
           selectionMode: 'single',
           queryFn: getLocationFilterOptionsRequest,
+        },
+        {
+          id: 'purchasedProductId',
+          label: 'Purchased products',
+          column: 'purchasedProductId',
+          selectionMode: 'multiple',
+          queryFn: (search: string, page: number) => getPurchasedProductOptionsRequest(search, page, isCustomerContext ? currentOrganizationId : undefined),
         },
         {
           id: 'status',

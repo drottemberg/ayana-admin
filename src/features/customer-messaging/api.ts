@@ -7,6 +7,13 @@ export type BroadcastActivity = 'ALL' | 'CLASS_BOOKING' | 'CLASS_PURCHASE' | 'CL
 export type BroadcastAudienceFilters = {
   locationIds: string[]
   activity: BroadcastActivity
+  attendedSessions?: string[]
+  remainingSessions?: string[]
+  contractId?: string[]
+  contractLocationId?: string[]
+  purchaseLocationId?: string[]
+  status?: string[]
+  purchasedProductId?: string[]
 }
 
 export type BroadcastChannel = 'WHATSAPP' | 'TELEGRAM' | 'EMAIL'
@@ -276,6 +283,9 @@ export async function sendCustomerBroadcastRequest(input: {
   body.append('recipientIds', JSON.stringify(input.recipientIds))
   body.append('locationIds', JSON.stringify(input.filters.locationIds))
   body.append('activity', input.filters.activity)
+  for (const key of ['attendedSessions', 'remainingSessions', 'contractId', 'contractLocationId', 'purchaseLocationId', 'status', 'purchasedProductId'] as const) {
+    body.append(key, JSON.stringify(input.filters[key] ?? []))
+  }
   body.append('channels', JSON.stringify(input.channels))
   if (input.emailSubject?.trim()) body.append('emailSubject', input.emailSubject.trim())
   if (input.emailPreheader?.trim()) body.append('emailPreheader', input.emailPreheader.trim())

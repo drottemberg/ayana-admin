@@ -55,6 +55,7 @@ export type User = {
   /** Virtual server-side list filters; not stored on the user record. */
   contractLocationId?: string
   purchaseLocationId?: string
+  purchasedProductId?: string[]
   attendedSessions?: string
   remainingSessions?: string
   contractId?: string[]

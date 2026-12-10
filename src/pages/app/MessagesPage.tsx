@@ -18,6 +18,10 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { getCustomersListRequest } from '@/features/customers/api'
 import { getAllLocationsForCustomerRequest } from '@/features/locations/api'
+import { getUserActivityFilterOptionsRequest, getUserContractFilterOptionsRequest } from '@/features/users/api'
+import { getPurchasedProductOptionsRequest } from '@/features/products/api'
+import { UserService } from '@/features/users/user-service'
+import { MultiselectInputAsync, MultiselectInput } from '@/components/ui/select-input'
 import { useConnect } from '@/features/app/use-connect'
 import { getAppMode } from '@/features/app/app-mode'
 import { getCampaignColumns } from '@/features/customer-messaging/campaign-columns'
@@ -71,6 +75,11 @@ export default function MessagesPage() {
   const [customerIdState, setCustomerId] = useState(searchParams.get('customerId') ?? '')
   const [locationIds, setLocationIds] = useState<string[]>([])
   const [activity, setActivity] = useState<BroadcastActivity>('ALL')
+  const [userFilters, setUserFilters] = useState({
+    attendedSessions: [] as string[], remainingSessions: [] as string[], contractId: [] as string[],
+    contractLocationId: [] as string[], purchaseLocationId: [] as string[], status: [] as string[], purchasedProductId: [] as string[],
+  })
+  const [filterOptionLabels, setFilterOptionLabels] = useState<Record<string, string>>({})
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
   const [legacyDraftRecipientIds, setLegacyDraftRecipientIds] = useState<string[] | null>(null)
   const [emailSubject, setEmailSubject] = useState('')
@@ -124,7 +133,7 @@ export default function MessagesPage() {
     enabled: Boolean(customerId && canSend),
   })
   const locations = locationsQuery.data ?? []
-  const filters = useMemo<BroadcastAudienceFilters>(() => ({ locationIds, activity }), [locationIds, activity])
+  const filters = useMemo<BroadcastAudienceFilters>(() => ({ locationIds, activity, ...userFilters }), [locationIds, activity, userFilters])
 
   const audienceQuery = useQuery({
     queryKey: ['customer-broadcast', customerId, 'audience', filters],
@@ -331,8 +340,14 @@ export default function MessagesPage() {
           restoredDraftKey.current = customerId
           setDraftId(draft.id)
           setCampaignName(draft.name ?? '')
-          setLocationIds(data.locationIds ?? [])
-          setActivity(data.activity ?? 'ALL')
+          setLocationIds([])
+          setActivity('ALL')
+          setUserFilters({
+            attendedSessions: data.attendedSessions ?? [], remainingSessions: data.remainingSessions ?? [], contractId: data.contractId ?? [],
+            contractLocationId: data.contractLocationId ?? [], purchaseLocationId: data.purchaseLocationId ?? [],
+            status: data.status ?? [], purchasedProductId: data.purchasedProductId ?? [],
+          })
+          setFilterOptionLabels(data.filterOptionLabels ?? {})
           if (Array.isArray(data.selectedUserIds)) {
             setSelectedUserIds(data.selectedUserIds)
             setLegacyDraftRecipientIds(null)
@@ -373,6 +388,9 @@ export default function MessagesPage() {
     setTestEmail('')
     setFiles([])
     setLocationIds([])
+    setActivity('ALL')
+    setUserFilters({ attendedSessions: [], remainingSessions: [], contractId: [], contractLocationId: [], purchaseLocationId: [], status: [], purchasedProductId: [] })
+    setFilterOptionLabels({})
     setSelectedUserIds([])
     setLegacyDraftRecipientIds(null)
     setFailedDeliveries([])
@@ -412,6 +430,8 @@ export default function MessagesPage() {
       name: campaignName.trim(),
       locationIds,
       activity,
+      ...userFilters,
+      filterOptionLabels,
       selectedUserIds: selectedActiveUserIds,
       selectedChannels,
       emailSubject,
@@ -494,12 +514,6 @@ export default function MessagesPage() {
       ? current.filter((id) => id !== userId)
       : [...current, userId]
   })
-  const toggleLocation = (locationId: string) => {
-    setLocationIds((current) => current.includes(locationId)
-      ? current.filter((id) => id !== locationId)
-      : [...current, locationId],
-    )
-  }
   const toggleChannel = (channel: BroadcastChannel) => {
     const next = selectedChannels.includes(channel)
       ? selectedChannels.filter((item) => item !== channel)
@@ -657,7 +671,7 @@ export default function MessagesPage() {
         <section className="space-y-4 rounded-xl border border-border bg-card p-5">
           <div>
             <h2 className="text-base font-semibold">Audience</h2>
-            <p className="text-sm text-muted-foreground">Choose a customer, then filter their reachable contacts by location and activity.</p>
+            <p className="text-sm text-muted-foreground">Choose a customer, then filter their reachable contacts using the same criteria as the Users list.</p>
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             {isCustomerContext ? (
@@ -680,44 +694,28 @@ export default function MessagesPage() {
                 </select>
               </label>
             )}
-            <label className="grid content-start gap-1.5 text-sm font-medium">
-              <span>People</span>
-              <Select value={activity} onValueChange={(value) => setActivity(value as BroadcastActivity)}>
-                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ALL">All customer contacts</SelectItem>
-                  <SelectItem value="CLASS_BOOKING">Booked a class</SelectItem>
-                  <SelectItem value="CLASS_PURCHASE">Purchased a class pack or membership</SelectItem>
-                  <SelectItem value="CLASS_BOOKING_OR_PURCHASE">Booked or purchased a class pack</SelectItem>
-                  <SelectItem value="PRODUCT_PURCHASE">Purchased a product</SelectItem>
-                  <SelectItem value="BOTH">Booked a class and purchased a product</SelectItem>
-                </SelectContent>
-              </Select>
-            </label>
           </div>
-
-          {customerId ? (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-medium">Locations</h3>
-                  <p className="text-xs text-muted-foreground">No location selected means all locations.</p>
-                </div>
-                {locationIds.length ? <Button variant="ghost" size="sm" onClick={() => setLocationIds([])}>Clear location filter</Button> : null}
-              </div>
-              {locationsQuery.isLoading ? <p className="text-sm text-muted-foreground">Loading locations…</p> : null}
-              {!locationsQuery.isLoading && locations.length ? (
-                <div className="flex flex-wrap gap-2">
-                  {locations.map((location) => (
-                    <label key={location.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm">
-                      <input type="checkbox" checked={locationIds.includes(location.id)} onChange={() => toggleLocation(location.id)} />
-                      {location.name}
-                    </label>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+          {customerId ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {([
+              ['attendedSessions', 'Attended sessions', (search: string) => getUserActivityFilterOptionsRequest('attended', search, 1, customerId)],
+              ['remainingSessions', 'Sessions remaining', (search: string) => getUserActivityFilterOptionsRequest('remaining', search, 1, customerId)],
+              ['contractId', 'Contract', (search: string) => getUserContractFilterOptionsRequest(search, 1, customerId)],
+              ['contractLocationId', 'Contract location', async (search: string) => ({ items: locations.filter((location) => location.name.toLowerCase().includes(search.toLowerCase())).map((location) => ({ id: location.id, label: location.name })) })],
+              ['purchaseLocationId', 'Purchase location', async (search: string) => ({ items: locations.filter((location) => location.name.toLowerCase().includes(search.toLowerCase())).map((location) => ({ id: location.id, label: location.name })) })],
+              ['purchasedProductId', 'Purchased products', (search: string) => getPurchasedProductOptionsRequest(search, 1, customerId)],
+            ] as const).map(([key, label, query]) => <MultiselectInputAsync key={key} label={label}
+              queryKey={['broadcast-filter-options', customerId, key, key.includes('Location') ? locations.length : null]}
+              queryFn={async (search) => (await query(search)).items}
+              getOption={(item) => ({ value: item.id, label: item.label })}
+              selectedItems={userFilters[key].map((id) => ({ id, label: filterOptionLabels[id] ?? id }))}
+              value={userFilters[key]} onValueChange={(value) => setUserFilters((current) => ({ ...current, [key]: key === 'contractLocationId' || key === 'purchaseLocationId' ? value.slice(-1) : value }))}
+              onSelectedItemsChange={(items) => setFilterOptionLabels((current) => ({ ...current, ...Object.fromEntries(items.map((item) => [item.id, item.label])) }))}
+              placeholder={`All ${label.toLowerCase()}`} />)}
+            <MultiselectInput label="Status" value={userFilters.status}
+              items={UserService.userStatusKeys().map((status) => ({ value: status, label: status }))}
+              onValueChange={(value) => setUserFilters((current) => ({ ...current, status: value }))}
+              placeholder="All statuses" />
+          </div> : null}
         </section>
 
         {customerId ? (
