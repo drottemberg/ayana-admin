@@ -19,7 +19,7 @@ import NiceModal from '@ebay/nice-modal-react'
 import { SendOrderInvoiceDialog } from '@/features/orders/components/SendOrderInvoiceDialog'
 import { KitchenCartEditor } from '@/features/orders/components/KitchenCartEditor'
 import { AssistantChatWidget } from '@/features/assistant-chat/AssistantChatWidget'
-import Share01Icon from '@hugeicons/core-free-icons/Share01Icon'
+import Share03Icon from '@hugeicons/core-free-icons/Share03Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { useShareCurrentPage } from '@/hooks/use-share-current-page'
 import './KitchenBoardPage.css'
@@ -952,7 +952,7 @@ export default function KitchenBoardPage() {
 
         <div className="kitchen-header-tools">
           <button type="button" className="kitchen-share-button" aria-label={tr('Partager cette page', 'Share this page')} onClick={() => void shareCurrentPage()}>
-            <HugeiconsIcon icon={Share01Icon} strokeWidth={2} />
+            <HugeiconsIcon icon={Share03Icon} strokeWidth={2} />
           </button>
           {canManageProductOrders && locationId && <button
             type="button"

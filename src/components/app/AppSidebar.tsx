@@ -30,8 +30,9 @@ import { canUseFeature } from '@/features/app/features'
 import { useConnect } from '@/features/app/use-connect'
 import { Feature } from '@/types/feature'
 import { getAppMode } from '@/features/app/app-mode'
-import Share01Icon from '@hugeicons/core-free-icons/Share01Icon'
+import Share03Icon from '@hugeicons/core-free-icons/Share03Icon'
 import { useShareCurrentPage } from '@/hooks/use-share-current-page'
+import { Button } from '@/components/ui/button'
 
 const Icon = ({ icon }: { icon: IconSvgElement }) => {
   return <HugeiconsIcon icon={icon} strokeWidth={2} />
@@ -263,18 +264,28 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
         {isCollapsed ? (
-          <div className="relative flex h-10 items-center justify-center">
-            <div className="transition-opacity duration-150 group-hover:pointer-events-none group-hover:opacity-0">
-              <img src={ayanaPictogram} alt="Ayana" className="h-8 w-8" />
+          <>
+            <div className="relative flex h-10 items-center justify-center">
+              <div className="transition-opacity duration-150 group-hover:pointer-events-none group-hover:opacity-0">
+                <img src={ayanaPictogram} alt="Ayana" className="h-8 w-8" />
+              </div>
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
+                <SidebarCollapseTrigger />
+              </div>
             </div>
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100">
-              <SidebarCollapseTrigger />
-            </div>
-          </div>
+            <Button type="button" variant="ghost" size="icon-sm" className="mx-auto" aria-label="Share this page" onClick={() => void shareCurrentPage()}>
+              <Icon icon={Share03Icon} />
+            </Button>
+          </>
         ) : (
           <div className="flex items-center justify-between">
             <SidebarBrand />
-            <SidebarCollapseTrigger className="opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
+            <div className="flex items-center gap-1">
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Share this page" onClick={() => { setOpenMobile(false); void shareCurrentPage() }}>
+                <Icon icon={Share03Icon} />
+              </Button>
+              <SidebarCollapseTrigger className="opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
+            </div>
           </div>
         )}
         <OrgSwitcher />
@@ -311,13 +322,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         ) : null}
       </SidebarContent>
       <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton type="button" aria-label="Share this page" onClick={() => { setOpenMobile(false); void shareCurrentPage() }}>
-              <Icon icon={Share01Icon} />
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
         <NavUser />
       </SidebarFooter>
       <SidebarRail />
