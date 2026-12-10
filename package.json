@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "vite",
     "cap:build": "npm run build",
-    "cap:sync": "npm run cap:build && cap sync",
-    "cap:ios": "npm run cap:build && cap sync ios && cap open ios",
-    "cap:android": "npm run cap:build && cap sync android && cap open android",
+    "cap:sync": "node scripts/capacitor-sync.mjs",
+    "cap:sync:production": "node scripts/capacitor-sync.mjs --production",
+    "cap:ios": "node scripts/capacitor-sync.mjs ios --open",
+    "cap:android": "node scripts/capacitor-sync.mjs android --open",
     "cap:assets": "capacitor-assets generate --ios --android",
     "ota:serve": "node scripts/ota-server.mjs",
     "ota:publish": "node scripts/ota-publish.mjs",

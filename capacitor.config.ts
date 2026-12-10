@@ -1,7 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 import { existsSync } from 'node:fs'
 
-if (existsSync('.env.capacitor')) process.loadEnvFile('.env.capacitor')
+const capacitorEnvFile = process.env.AYANA_CAPACITOR_ENV_FILE || '.env.capacitor'
+if (existsSync(capacitorEnvFile)) process.loadEnvFile(capacitorEnvFile)
 
 const appId = 'club.ayana.one'
 const otaEnabledValue = process.env.AYANA_OTA_ENABLED?.trim() || '1'

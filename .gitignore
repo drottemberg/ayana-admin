@@ -16,6 +16,7 @@ dist-ssr
 !.env.example
 !.env.production.example
 !.env.capacitor.example
+!.env.capacitor.production.example
 .env.test.local
 *.local
 

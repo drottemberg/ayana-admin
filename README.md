@@ -42,6 +42,14 @@ routing.
 
 The separate Ayana One (`club.ayana.one`) iOS and Android app packages this Vite frontend. Its web assets update through the self-hosted OTA server in `scripts/ota-server.mjs`; native plugins, permissions, signing, and `capacitor.config.ts` changes still require a new native build.
 
+### First Ayana One store build
+
+Copy `.env.capacitor.production.example` to the ignored `.env.capacitor.production`, then run `npm run cap:sync:production`. This builds the native bundle with `VITE_APP_ID=club.ayana.one`, the production API from `.env.production`, and the HTTPS OTA endpoint. The command syncs both `ios/` and `android/`; local `.env.capacitor` remains for device development.
+
+For iOS, open `ios/App/App.xcodeproj` in Xcode 26 or newer, select the `App` scheme and the production team, then use **Product → Archive → Distribute App → App Store Connect**. The first release is version `1.0` (build `1`) and uses bundle ID `club.ayana.one`. Distribution signing and Associated Domains must be configured in Apple Developer.
+
+For Android, use Android Studio's **Generate Signed App Bundle** on the `release` variant with the Play upload key. The first release is version `1.0` (code `1`) and uses package `club.ayana.one`. Back up the upload key and its passwords outside this repository. Increment `versionCode` and the iOS build number before each later store upload.
+
 ### Partner app links
 
 The native app handles HTTPS links for `partner.ayana.club`, `partner.ayanaone.com`, and `partner.ayana1.com`. All three hosts must resolve to the Ayana One web deployment with valid HTTPS certificates and serve this project's `public/.well-known/apple-app-site-association` and `public/.well-known/assetlinks.json` at the same paths without redirects and with `application/json` content type. Configure the `ANDROID_APP_LINK_SHA256` GitHub Actions variable with the Play App Signing certificate SHA-256 (comma-separated if multiple certificates are needed); deployment adds it to `assetlinks.json`. The checked-in fingerprint is for local Android debug builds only. Enable Associated Domains for `club.ayana.one` in Apple Developer. Links opened while signed out return to their destination after login. A new native store build is required for the iOS entitlement and Android manifest changes.
