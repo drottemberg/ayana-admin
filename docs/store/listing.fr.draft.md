@@ -5,8 +5,8 @@
 - Catégorie proposée : Économie et entreprise
 - Sous-titre App Store : **Pilote ton studio partout**
 - Description courte Google Play : **Planning, réservations, commandes et activité de ton studio au même endroit.**
-- URL de confidentialité : **[à publier après validation de `privacy-policy.fr.draft.md`]**
-- URL d’assistance : **[à confirmer]**
+- URL de confidentialité : `https://ayana.club/privacy.html`
+- URL d’assistance : `mailto:contact@ayana.club`
 
 ## Description
 

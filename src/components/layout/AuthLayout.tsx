@@ -23,7 +23,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
       <footer className="text-body-small flex pb-2 text-center text-[--primary-light]">
         <span>© AYANA ONE {currentYear}</span>
         <span className="mx-2">|</span>
-        <a href="/privacy" className="underline underline-offset-2">
+        <a href="https://ayana.club/privacy.html" className="underline underline-offset-2">
           Privacy & legal
         </a>
         <span className="mx-2">|</span>
