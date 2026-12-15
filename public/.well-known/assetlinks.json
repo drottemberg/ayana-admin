@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "club.ayana.one",
       "sha256_cert_fingerprints": [
-        "87:8E:87:F0:B1:F0:D9:E2:21:5A:25:55:D6:80:40:A9:4F:D6:1B:39:58:77:36:71:74:00:5A:27:89:0F:2B:C7"
+        "87:8E:87:F0:B1:F0:D9:E2:21:5A:25:55:D6:80:40:A9:4F:D6:1B:39:58:77:36:71:74:00:5A:27:89:0F:2B:C7",
+        "AC:2C:30:9F:C7:6F:39:FA:5A:05:34:A0:DF:BF:DE:59:EC:B1:04:C0:FE:B1:E8:E5:EB:CA:4A:5D:E3:CC:64:A1"
       ]
     }
   }
