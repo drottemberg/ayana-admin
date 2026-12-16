@@ -246,6 +246,18 @@ html.native-app body::before {
   pointer-events: none;
 }
 
+html.native-app [data-app-drawer][data-vaul-drawer-direction="bottom"] {
+  bottom: 0 !important;
+  height: auto !important;
+  max-height: 90dvh !important;
+}
+
+html.native-app [data-app-drawer][data-vaul-drawer-direction="bottom"][data-keyboard-visible="true"] {
+  bottom: var(--ayana-keyboard-bottom) !important;
+  height: calc(var(--ayana-keyboard-height) - env(safe-area-inset-top) - 8px) !important;
+  max-height: calc(var(--ayana-keyboard-height) - env(safe-area-inset-top) - 8px) !important;
+}
+
 body {
   margin: 0;
 }

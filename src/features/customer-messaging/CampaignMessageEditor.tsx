@@ -5,6 +5,7 @@ import Image from '@tiptap/extension-image'
 import { Markdown } from '@tiptap/markdown'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 
 type Props = {
   value: string
@@ -18,6 +19,9 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
   const [imageEditorOpen, setImageEditorOpen] = useState(false)
   const [imageUrl, setImageUrl] = useState('')
   const [imageError, setImageError] = useState('')
+  const [htmlMode, setHtmlMode] = useState(false)
+  const [htmlSource, setHtmlSource] = useState('')
+  const [htmlError, setHtmlError] = useState('')
   const lastEditorMarkdown = useRef(value)
   const savedSelection = useRef<{ from: number; to: number } | null>(null)
   const imageSelection = useRef<{ from: number; to: number } | null>(null)
@@ -128,6 +132,19 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
     }
   }
 
+  const applyHtml = () => {
+    try {
+      editor.commands.setContent(htmlSource, { emitUpdate: true })
+      const markdown = editor.getMarkdown()
+      lastEditorMarkdown.current = markdown
+      onChange(markdown)
+      setHtmlError('')
+      setHtmlMode(false)
+    } catch {
+      setHtmlError('Could not read this HTML. Check the markup and try again.')
+    }
+  }
+
   return (
     <div>
       <div className="flex flex-wrap gap-1 rounded-t-md border border-b-0 border-input bg-muted/40 p-1">
@@ -140,6 +157,7 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
             className="h-7 px-2 text-xs"
             aria-label={tool.label}
             aria-pressed={tool.active}
+            disabled={htmlMode}
             onMouseDown={(event) => {
               event.preventDefault()
               tool.run()
@@ -150,6 +168,17 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
             }}
           >{tool.label}</Button>
         ))}
+        <Button
+          type="button"
+          variant={htmlMode ? 'secondary' : 'ghost'}
+          size="sm"
+          className="h-7 px-2 text-xs"
+          aria-pressed={htmlMode}
+          onClick={() => {
+            if (htmlMode) { setHtmlMode(false); setHtmlError('') }
+            else { setLinkEditorOpen(false); setImageEditorOpen(false); setHtmlSource(editor.getHTML()); setHtmlError(''); setHtmlMode(true) }
+          }}
+        >HTML</Button>
       </div>
       {linkEditorOpen ? (
         <div className="flex flex-wrap items-center gap-2 border-x border-input bg-background p-2">
@@ -186,10 +215,23 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
           {imageError ? <p className="text-xs text-destructive">{imageError}</p> : null}
         </div>
       ) : null}
-      <div className="max-h-80 overflow-y-auto rounded-b-md border border-input bg-background">
+      {htmlMode ? <div className="grid gap-2 rounded-b-md border border-input bg-background p-2">
+        <Textarea
+          value={htmlSource}
+          onChange={(event) => setHtmlSource(event.target.value)}
+          aria-label="Message HTML source"
+          spellCheck={false}
+          className="min-h-48 max-h-80 resize-y font-mono text-xs"
+        />
+        {htmlError ? <p className="text-xs text-destructive" role="alert">{htmlError}</p> : null}
+        <div className="flex justify-end gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => { setHtmlMode(false); setHtmlError('') }}>Cancel</Button>
+          <Button type="button" size="sm" onClick={applyHtml}>Apply HTML</Button>
+        </div>
+      </div> : <div className="max-h-80 overflow-y-auto rounded-b-md border border-input bg-background">
         <EditorContent editor={editor} />
-      </div>
-      <p className="mt-1 text-xs font-normal text-muted-foreground">Rich formatting is converted to Markdown for WhatsApp, Telegram and email. Maximum {maxLength} characters.</p>
+      </div>}
+      <p className="mt-1 text-xs font-normal text-muted-foreground">Paste HTML in the HTML tab to import supported formatting. Messages are saved as Markdown for WhatsApp, Telegram and email. Maximum {maxLength} characters.</p>
     </div>
   )
 }

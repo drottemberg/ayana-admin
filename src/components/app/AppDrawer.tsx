@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type CSSProperties } from 'react'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription } from '@/components/ui/drawer'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { Button } from '@/components/ui/button'
@@ -49,10 +49,37 @@ export const AppDrawer = forwardRef<AppDrawerRef, AppDrawerProps>(function AppDr
   ref,
 ) {
   const [internalOpen, setInternalOpen] = useState(false)
+  const [keyboardViewport, setKeyboardViewport] = useState<{ bottom: number; height: number } | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const isMobile = useIsMobile()
   const isControlled = open !== undefined
   const isOpen = open ?? internalOpen
+
+  useEffect(() => {
+    if (!isOpen || !isMobile || !window.visualViewport) return
+    const viewport = window.visualViewport
+    const update = () => {
+      const bottom = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+      setKeyboardViewport(bottom > 120 ? { bottom, height: viewport.height } : null)
+    }
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    window.addEventListener('resize', update)
+    let blurTimeout: number | undefined
+    const onFocusOut = () => {
+      window.clearTimeout(blurTimeout)
+      blurTimeout = window.setTimeout(update, 350)
+    }
+    document.addEventListener('focusout', onFocusOut)
+    return () => {
+      window.clearTimeout(blurTimeout)
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+      document.removeEventListener('focusout', onFocusOut)
+    }
+  }, [isMobile, isOpen])
 
   const setOpen = useCallback(
     (nextOpen: boolean) => {
@@ -76,8 +103,17 @@ export const AppDrawer = forwardRef<AppDrawerRef, AppDrawerProps>(function AppDr
   )
 
   return (
-    <Drawer direction={isMobile ? 'bottom' : direction} open={isOpen} onOpenChange={setOpen} dismissible={dismissible}>
-      <DrawerContent ref={containerRef} className={cn('w-full', contentClassName)}>
+    <Drawer direction={isMobile ? 'bottom' : direction} fixed={isMobile} open={isOpen} onOpenChange={setOpen} dismissible={dismissible}>
+      <DrawerContent
+        ref={containerRef}
+        data-app-drawer
+        data-keyboard-visible={keyboardViewport ? 'true' : undefined}
+        style={keyboardViewport ? {
+          '--ayana-keyboard-bottom': `${keyboardViewport.bottom}px`,
+          '--ayana-keyboard-height': `${keyboardViewport.height}px`,
+        } as CSSProperties : undefined}
+        className={cn('w-full', contentClassName)}
+      >
         {showHeader
           ? (header ?? (
               <DrawerHeader className={cn('p-5', headerClassName)}>
