@@ -99,6 +99,7 @@ type PricingOffer = {
   price: number
   originalPrice?: number
   discountPercent?: number
+  discountAmount?: number
   partnershipName?: string
   currency: string
   creditsTotal?: number | null
@@ -1290,7 +1291,7 @@ function BookingPortalRoute() {
       ? `${t("Billed")} ${offer.billingInterval.toLowerCase()}`
       : (t("One-time payment"))
     return <article className={`booking-offer${standalone ? ' booking-offer-standalone' : ''}`} key={offer.id}>
-      <div><strong>{offer.name}</strong><b><span>{price}</span>{originalPrice ? <><del>{originalPrice}</del><small className="booking-partnership-discount">−{offer.discountPercent}% {offer.partnershipName}</small></> : null}</b></div>
+      <div><strong>{offer.name}</strong><b><span>{price}</span>{originalPrice ? <><del>{originalPrice}</del><small className="booking-partnership-discount">−{offer.discountPercent != null ? `${offer.discountPercent}%` : new Intl.NumberFormat(locale, { style: 'currency', currency: offer.currency || 'EUR' }).format(offer.discountAmount ?? 0)} {offer.partnershipName}</small></> : null}</b></div>
       {offer.description && <p>{offer.description}</p>}
       <small>{creditsLabel}{offer.validityDays ? ` · ${offer.validityDays} ${t("days validity")}` : ''} · {billingLabel}{offer.minimumCommitmentMonths ? ` · ${offer.minimumCommitmentMonths} ${t("months minimum commitment")}` : ''}</small>
       {!!offer.perks?.length && <small>{offer.perks.join(' · ')}</small>}

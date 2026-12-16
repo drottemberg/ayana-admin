@@ -1,6 +1,6 @@
 import { apiClient } from '@/lib/api-client'
 
-export type PartnershipDiscount = { productId?: string | null; pricingOptionId?: string | null; percent: number; productName?: string | null; pricingOptionName?: string | null }
+export type PartnershipDiscount = { productId?: string | null; pricingOptionId?: string | null; percent: number | null; amount: number | null; productName?: string | null; pricingOptionName?: string | null }
 export type Partnership = Record<string, unknown> & {
   id: string
   customerId: string
@@ -27,8 +27,8 @@ export type PartnershipInput = {
   isActive: boolean
   locationIds: string[]
   emailRules: string[]
-  productDiscounts: Array<{ productId: string | null; percent: number }>
-  pricingOptionDiscounts: Array<{ pricingOptionId: string | null; percent: number }>
+  productDiscounts: Array<{ productId: string | null; percent: number | null; amount: number | null }>
+  pricingOptionDiscounts: Array<{ pricingOptionId: string | null; percent: number | null; amount: number | null }>
 }
 
 function withCustomer(path: string, customerId: string) {

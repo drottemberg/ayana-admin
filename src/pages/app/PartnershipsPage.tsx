@@ -106,7 +106,7 @@ export default function PartnershipsPage() {
   return <>
     <PageHeader
       title="Offers"
-      subtitle="Manage audience, locations, expiry and percentage discounts."
+      subtitle="Manage audience, locations, expiry and discounts."
       primaryAction={canCreate && (isAdmin || fixedCustomerId) ? createPageHeaderAction('Add offer', openCreate) : undefined}
     />
     <section className="space-y-4 p-4 md:p-6">
@@ -170,8 +170,8 @@ function PartnershipEditor({ customerId, isAdmin, partnership, open, onOpenChang
       isActive: partnership.isActive,
       locationIds: partnership.locationIds,
       emailRules: partnership.emailRules,
-      productDiscounts: partnership.productDiscounts.map((item) => ({ productId: item.productId ?? null, percent: item.percent })),
-      pricingOptionDiscounts: partnership.pricingOptionDiscounts.map((item) => ({ pricingOptionId: item.pricingOptionId ?? null, percent: item.percent })),
+      productDiscounts: partnership.productDiscounts.map((item) => ({ productId: item.productId ?? null, percent: item.percent, amount: item.amount })),
+      pricingOptionDiscounts: partnership.pricingOptionDiscounts.map((item) => ({ pricingOptionId: item.pricingOptionId ?? null, percent: item.percent, amount: item.amount })),
     } : EMPTY_FORM)
     setEmailText((partnership?.emailRules ?? []).join('\n'))
   }, [customerId, isOpen, partnership])
@@ -200,8 +200,8 @@ function PartnershipEditor({ customerId, isAdmin, partnership, open, onOpenChang
 
   const setField = <K extends keyof PartnershipInput>(key: K, value: PartnershipInput[K]) => setForm((current) => ({ ...current, [key]: value }))
   const toggleLocation = (id: string) => setField('locationIds', form.locationIds.includes(id) ? form.locationIds.filter((value) => value !== id) : [...form.locationIds, id])
-  const addProductRule = () => setField('productDiscounts', [...form.productDiscounts, { productId: null, percent: 10 }])
-  const addOptionRule = () => setField('pricingOptionDiscounts', [...form.pricingOptionDiscounts, { pricingOptionId: null, percent: 10 }])
+  const addProductRule = () => setField('productDiscounts', [...form.productDiscounts, { productId: null, percent: 10, amount: null }])
+  const addOptionRule = () => setField('pricingOptionDiscounts', [...form.pricingOptionDiscounts, { pricingOptionId: null, percent: 10, amount: null }])
   const updateProductRule = (index: number, patch: Partial<PartnershipInput['productDiscounts'][number]>) => setField('productDiscounts', form.productDiscounts.map((rule, i) => i === index ? { ...rule, ...patch } : rule))
   const updateOptionRule = (index: number, patch: Partial<PartnershipInput['pricingOptionDiscounts'][number]>) => setField('pricingOptionDiscounts', form.pricingOptionDiscounts.map((rule, i) => i === index ? { ...rule, ...patch } : rule))
 
@@ -213,7 +213,9 @@ function PartnershipEditor({ customerId, isAdmin, partnership, open, onOpenChang
     if (form.audienceScope === 'SPECIFIC' && !emailRules.length) { toast.error('Add at least one email, domain or phone number.'); return }
     if (!form.productDiscounts.length && !form.pricingOptionDiscounts.length) { toast.error('Add at least one discount rule.'); return }
     if (form.locationScope === 'SPECIFIC' && !form.locationIds.length) { toast.error('Select at least one location.'); return }
-    if ([...form.productDiscounts, ...form.pricingOptionDiscounts].some((item) => !Number.isFinite(Number(item.percent)) || item.percent <= 0 || item.percent >= 100)) { toast.error('Each discount must be greater than 0% and less than 100%.'); return }
+    if ([...form.productDiscounts, ...form.pricingOptionDiscounts].some((item) => item.percent == null
+      ? item.amount == null || !Number.isFinite(item.amount) || item.amount <= 0 || Math.abs(Math.round(item.amount * 100) - item.amount * 100) > 1e-8
+      : item.amount != null || !Number.isFinite(item.percent) || item.percent <= 0 || item.percent >= 100)) { toast.error('Enter a valid percentage or fixed amount (two decimals maximum) for every discount.'); return }
     const input: PartnershipInput = { ...form, name: form.name.trim(), emailRules: form.audienceScope === 'ALL' ? [] : emailRules }
     setSaving(true)
     try {
@@ -229,7 +231,7 @@ function PartnershipEditor({ customerId, isAdmin, partnership, open, onOpenChang
     open={isOpen}
     onOpenChange={onOpenChange}
     title={partnership ? 'Edit offer' : 'Add offer'}
-    description="Manage eligibility, locations, and percentage discounts."
+    description="Manage eligibility, locations, and percentage or fixed discounts."
     contentClassName="sm:max-w-2xl"
   >
       <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => void submit(event)}>
@@ -279,21 +281,24 @@ function PartnershipEditor({ customerId, isAdmin, partnership, open, onOpenChang
 function DiscountRules({ title, allLabel, rules, options, targetKey, onAdd, onChange, onRemove, loading }: {
   title: string
   allLabel: string
-  rules: Array<{ productId?: string | null; pricingOptionId?: string | null; percent: number }>
+  rules: Array<{ productId?: string | null; pricingOptionId?: string | null; percent: number | null; amount: number | null }>
   options: Array<{ id: string; name: string }>
   targetKey: 'productId' | 'pricingOptionId'
   onAdd: () => void
-  onChange: (index: number, patch: { productId?: string | null; pricingOptionId?: string | null; percent?: number }) => void
+  onChange: (index: number, patch: { productId?: string | null; pricingOptionId?: string | null; percent?: number | null; amount?: number | null }) => void
   onRemove: (index: number) => void
   loading: boolean
 }) {
   return <div className="grid gap-3 rounded-lg border p-4">
-    <div className="flex items-center justify-between gap-3"><div><strong className="text-sm">{title}</strong><p className="mt-1 text-xs text-muted-foreground">Percentages do not stack; the highest matching discount applies.</p></div><Button type="button" size="sm" variant="outline" onClick={onAdd}>Add rule</Button></div>
-    {rules.map((rule, index) => <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_120px_auto]" key={`${index}-${rule[targetKey] ?? 'all'}`}>
+    <div className="flex items-center justify-between gap-3"><div><strong className="text-sm">{title}</strong><p className="mt-1 text-xs text-muted-foreground">Discounts do not stack; the largest saving applies. A fixed amount is per item and is skipped if it reaches the item price.</p></div><Button type="button" size="sm" variant="outline" onClick={onAdd}>Add rule</Button></div>
+    {rules.map((rule, index) => <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_80px_120px_auto]" key={`${index}-${rule[targetKey] ?? 'all'}`}>
       <select className="h-9 min-w-0 rounded-md border border-input bg-background px-3 text-sm" value={rule[targetKey] ?? '*'} disabled={loading} onChange={(event) => onChange(index, { [targetKey]: event.target.value === '*' ? null : event.target.value })}>
         <option value="*">{allLabel}</option>{options.map((option) => <option key={option.id} value={option.id}>{option.name}</option>)}
       </select>
-      <label className="relative"><Input type="number" min="0.01" max="99.99" step="0.01" value={rule.percent} onChange={(event) => onChange(index, { percent: Number(event.target.value) })} /><span className="pointer-events-none absolute right-3 top-2 text-sm text-muted-foreground">%</span></label>
+      <select aria-label="Discount type" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={rule.amount == null ? 'PERCENT' : 'AMOUNT'} onChange={(event) => onChange(index, event.target.value === 'AMOUNT' ? { percent: null, amount: 1 } : { percent: 10, amount: null })}>
+        <option value="PERCENT">%</option><option value="AMOUNT">€</option>
+      </select>
+      <Input aria-label={rule.amount == null ? 'Discount percentage' : 'Discount amount in euros'} type="number" min="0.01" max={rule.amount == null ? '99.99' : undefined} step="0.01" value={rule.amount == null ? rule.percent ?? '' : rule.amount} onChange={(event) => onChange(index, rule.amount == null ? { percent: Number(event.target.value) } : { amount: Number(event.target.value) })} />
       <Button type="button" variant="ghost" onClick={() => onRemove(index)} aria-label={`Remove ${title.toLowerCase()} rule`}>Remove</Button>
     </div>)}
     {!rules.length ? <p className="text-xs text-muted-foreground">No discount rules for this category.</p> : null}

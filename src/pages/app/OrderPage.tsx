@@ -179,6 +179,7 @@ export default function OrderPage() {
               <p className="font-medium">{item.variantName || [item.productName, item.variantLabel].filter(Boolean).join(' ')}</p>
               <p className="text-sm text-muted-foreground">{item.quantity} × {item.originalUnitPrice != null ? <><s>{formatMoney(item.originalUnitPrice, currency)}</s> <span className="font-medium text-foreground">{formatMoney(item.unitPrice, currency)}</span></> : formatMoney(item.unitPrice, currency)} · VAT {(Number(item.vatRate) * 100).toLocaleString()}%</p>
               {item.discountPercent != null ? <p className="mt-1 text-sm text-green-800">Discount {item.discountPercent}% · {item.partnershipName ? `Partnership: ${item.partnershipName}` : 'Partnership'}</p> : null}
+              {item.discountPercent == null && item.originalUnitPrice != null && item.originalUnitPrice > item.unitPrice ? <p className="mt-1 text-sm text-green-800">Discount −{formatMoney(item.originalUnitPrice - item.unitPrice, currency)} · {item.partnershipName ? `Partnership: ${item.partnershipName}` : 'Offer'}</p> : null}
               {Number(item.manualDiscountAmount ?? 0) > 0 ? <p className="mt-1 text-sm text-green-800">Manual discount {order.manualDiscountPercent}% · −{formatMoney(Number(item.manualDiscountAmount), currency)}</p> : null}
               {item.notes ? <p className="mt-1 text-sm text-muted-foreground">{item.notes}</p> : null}
               {(modifiers[item.id] ?? []).map((modifier) => <div key={modifier.id} className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
