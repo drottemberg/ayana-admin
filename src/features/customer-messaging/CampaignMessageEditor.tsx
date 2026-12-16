@@ -12,12 +12,13 @@ type Props = {
   onChange: (value: string) => void
   maxLength: number
   emailHtml: string
+  emailContentPadding: boolean
   onEmailHtmlChange: (value: string) => void
   hasEmail: boolean
   hasChat: boolean
 }
 
-export function CampaignMessageEditor({ value, onChange, maxLength, emailHtml, onEmailHtmlChange, hasEmail, hasChat }: Props) {
+export function CampaignMessageEditor({ value, onChange, maxLength, emailHtml, emailContentPadding, onEmailHtmlChange, hasEmail, hasChat }: Props) {
   const [linkEditorOpen, setLinkEditorOpen] = useState(false)
   const [linkUrl, setLinkUrl] = useState('')
   const [imageEditorOpen, setImageEditorOpen] = useState(false)
@@ -232,7 +233,7 @@ export function CampaignMessageEditor({ value, onChange, maxLength, emailHtml, o
             <span>Email HTML preview · source preserved ({emailHtml.length}/100000)</span>
             <Button type="button" size="sm" variant="outline" onClick={() => onEmailHtmlChange('')}>Remove email HTML</Button>
           </div>
-          <iframe title="Email HTML preview" sandbox="" referrerPolicy="no-referrer" srcDoc={emailHtml} className="h-72 w-full rounded border border-input bg-white" />
+          <iframe title="Email HTML preview" sandbox="" referrerPolicy="no-referrer" srcDoc={`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:${emailContentPadding ? '40px' : '0'};}@media(max-width:620px){body{padding:${emailContentPadding ? '28px 22px' : '0'};}}</style></head><body>${emailHtml}</body></html>`} className="h-72 w-full rounded border border-input bg-white" />
         </div> : null}
         {hasChat || !emailHtml || !hasEmail ? <div className="max-h-80 overflow-y-auto">
           {emailHtml && hasChat ? <p className="border-t border-input px-3 pt-2 text-xs font-medium">WhatsApp and Telegram message</p> : null}

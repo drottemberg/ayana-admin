@@ -87,6 +87,7 @@ export default function MessagesPage() {
   const [draftId, setDraftId] = useState('')
   const [message, setMessage] = useState('')
   const [emailHtml, setEmailHtml] = useState('')
+  const [emailContentPadding, setEmailContentPadding] = useState(false)
   const [replyButtons, setReplyButtons] = useState<string[]>([])
   const [files, setFiles] = useState<File[]>([])
   const [selectedChannels, setSelectedChannels] = useState<BroadcastChannel[]>(['WHATSAPP', 'TELEGRAM', 'EMAIL'])
@@ -199,6 +200,7 @@ export default function MessagesPage() {
       emailPreheader,
       message,
       emailHtml,
+      emailContentPadding,
       files,
       buttons: replyButtons.map((label) => label.trim()).filter(Boolean).map((label) => ({ label })),
       whatsappTemplate: sendWhatsappTemplate && selectedChannels.includes('WHATSAPP') && whatsappTemplateName.trim()
@@ -230,6 +232,7 @@ export default function MessagesPage() {
       }
       setMessage('')
       setEmailHtml('')
+      setEmailContentPadding(false)
       setCampaignName('')
       setEmailSubject('')
       setEmailPreheader('')
@@ -251,7 +254,7 @@ export default function MessagesPage() {
     onError: (error) => toast.error(error instanceof Error ? error.message : 'Could not send the message.'),
   })
   const sendTestEmailMutation = useMutation({
-    mutationFn: () => sendCustomerBroadcastTestEmailRequest({ customerId, to: testEmail, subject: emailSubject, preheader: emailPreheader, message, emailHtml, files }),
+    mutationFn: () => sendCustomerBroadcastTestEmailRequest({ customerId, to: testEmail, subject: emailSubject, preheader: emailPreheader, message, emailHtml, emailContentPadding, files }),
     onSuccess: ({ to, unsubscribeLinkIncluded }) => toast.success(
       unsubscribeLinkIncluded
         ? `Test email queued for ${to}, with the unsubscribe link.`
@@ -362,6 +365,7 @@ export default function MessagesPage() {
           setTestEmail(data.testEmail ?? '')
           setMessage(draft.message ?? '')
           setEmailHtml(typeof data.emailHtml === 'string' ? data.emailHtml : '')
+          setEmailContentPadding(data.emailContentPadding === true)
           setReplyButtons(data.replyButtons ?? [])
           setFiles(restoredFiles)
           setSendWhatsappTemplate(data.sendWhatsappTemplate ?? false)
@@ -386,6 +390,7 @@ export default function MessagesPage() {
     setDraftSavedAt(null)
     setMessage('')
     setEmailHtml('')
+    setEmailContentPadding(false)
     setCampaignName('')
     setEmailSubject('')
     setEmailPreheader('')
@@ -443,6 +448,7 @@ export default function MessagesPage() {
       testEmail,
       message,
       emailHtml,
+      emailContentPadding,
       replyButtons,
       sendWhatsappTemplate,
       whatsappTemplateName,
@@ -954,9 +960,13 @@ export default function MessagesPage() {
               ) : null}
               <div className="grid gap-1.5 text-sm font-medium">
                 <span>Message</span>
-                <CampaignMessageEditor value={message} onChange={setMessage} maxLength={4096} emailHtml={emailHtml} onEmailHtmlChange={setEmailHtml} hasEmail={selectedChannels.includes('EMAIL')} hasChat={selectedChatCount > 0} />
+                <CampaignMessageEditor value={message} onChange={setMessage} maxLength={4096} emailHtml={emailHtml} emailContentPadding={emailContentPadding} onEmailHtmlChange={setEmailHtml} hasEmail={selectedChannels.includes('EMAIL')} hasChat={selectedChatCount > 0} />
                 <span className="text-right text-xs font-normal text-muted-foreground">{message.length}/4096 text · {emailHtml.length}/100000 HTML</span>
               </div>
+              {emailHtml && selectedChannels.includes('EMAIL') ? <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={emailContentPadding} onChange={(event) => setEmailContentPadding(event.target.checked)} />
+                <span>Add template padding around email HTML</span>
+              </label> : null}
               {selectedChannels.some((channel) => channel === 'WHATSAPP' || channel === 'TELEGRAM') ? (
                 <fieldset className="grid gap-3 rounded-lg border border-border p-3">
                   <legend className="px-1 text-sm font-medium">Reply buttons · WhatsApp and Telegram</legend>
