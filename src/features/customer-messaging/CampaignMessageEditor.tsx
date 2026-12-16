@@ -11,9 +11,13 @@ type Props = {
   value: string
   onChange: (value: string) => void
   maxLength: number
+  emailHtml: string
+  onEmailHtmlChange: (value: string) => void
+  hasEmail: boolean
+  hasChat: boolean
 }
 
-export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
+export function CampaignMessageEditor({ value, onChange, maxLength, emailHtml, onEmailHtmlChange, hasEmail, hasChat }: Props) {
   const [linkEditorOpen, setLinkEditorOpen] = useState(false)
   const [linkUrl, setLinkUrl] = useState('')
   const [imageEditorOpen, setImageEditorOpen] = useState(false)
@@ -133,16 +137,10 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
   }
 
   const applyHtml = () => {
-    try {
-      editor.commands.setContent(htmlSource, { emitUpdate: true })
-      const markdown = editor.getMarkdown()
-      lastEditorMarkdown.current = markdown
-      onChange(markdown)
-      setHtmlError('')
-      setHtmlMode(false)
-    } catch {
-      setHtmlError('Could not read this HTML. Check the markup and try again.')
-    }
+    if (htmlSource.length > 100000) return setHtmlError('HTML must be 100,000 characters or fewer.')
+    onEmailHtmlChange(htmlSource)
+    setHtmlError('')
+    setHtmlMode(false)
   }
 
   return (
@@ -157,7 +155,7 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
             className="h-7 px-2 text-xs"
             aria-label={tool.label}
             aria-pressed={tool.active}
-            disabled={htmlMode}
+            disabled={htmlMode || Boolean(emailHtml && !hasChat)}
             onMouseDown={(event) => {
               event.preventDefault()
               tool.run()
@@ -168,7 +166,7 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
             }}
           >{tool.label}</Button>
         ))}
-        <Button
+        {hasEmail ? <Button
           type="button"
           variant={htmlMode ? 'secondary' : 'ghost'}
           size="sm"
@@ -176,9 +174,9 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
           aria-pressed={htmlMode}
           onClick={() => {
             if (htmlMode) { setHtmlMode(false); setHtmlError('') }
-            else { setLinkEditorOpen(false); setImageEditorOpen(false); setHtmlSource(editor.getHTML()); setHtmlError(''); setHtmlMode(true) }
+            else { setLinkEditorOpen(false); setImageEditorOpen(false); setHtmlSource(emailHtml || editor.getHTML()); setHtmlError(''); setHtmlMode(true) }
           }}
-        >HTML</Button>
+        >HTML</Button> : null}
       </div>
       {linkEditorOpen ? (
         <div className="flex flex-wrap items-center gap-2 border-x border-input bg-background p-2">
@@ -228,10 +226,20 @@ export function CampaignMessageEditor({ value, onChange, maxLength }: Props) {
           <Button type="button" size="sm" variant="outline" onClick={() => { setHtmlMode(false); setHtmlError('') }}>Cancel</Button>
           <Button type="button" size="sm" onClick={applyHtml}>Apply HTML</Button>
         </div>
-      </div> : <div className="max-h-80 overflow-y-auto rounded-b-md border border-input bg-background">
-        <EditorContent editor={editor} />
+      </div> : <div className="rounded-b-md border border-input bg-background">
+        {emailHtml && hasEmail ? <div className="p-2">
+          <div className="mb-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>Email HTML preview · source preserved ({emailHtml.length}/100000)</span>
+            <Button type="button" size="sm" variant="outline" onClick={() => onEmailHtmlChange('')}>Remove email HTML</Button>
+          </div>
+          <iframe title="Email HTML preview" sandbox="" referrerPolicy="no-referrer" srcDoc={emailHtml} className="h-72 w-full rounded border border-input bg-white" />
+        </div> : null}
+        {hasChat || !emailHtml || !hasEmail ? <div className="max-h-80 overflow-y-auto">
+          {emailHtml && hasChat ? <p className="border-t border-input px-3 pt-2 text-xs font-medium">WhatsApp and Telegram message</p> : null}
+          <EditorContent editor={editor} />
+        </div> : null}
       </div>}
-      <p className="mt-1 text-xs font-normal text-muted-foreground">Paste HTML in the HTML tab to import supported formatting. Messages are saved as Markdown for WhatsApp, Telegram and email. Maximum {maxLength} characters.</p>
+      <p className="mt-1 text-xs font-normal text-muted-foreground">{emailHtml && hasEmail ? (hasChat ? 'The rich text above is for WhatsApp and Telegram. The HTML source is sent unchanged to the email renderer.' : 'The HTML source is kept separately from the rich text message.') : `Rich text: maximum ${maxLength} characters. Use HTML for a custom email layout.`}</p>
     </div>
   )
 }

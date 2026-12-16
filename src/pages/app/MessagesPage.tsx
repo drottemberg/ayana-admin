@@ -86,6 +86,7 @@ export default function MessagesPage() {
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null)
   const [draftId, setDraftId] = useState('')
   const [message, setMessage] = useState('')
+  const [emailHtml, setEmailHtml] = useState('')
   const [replyButtons, setReplyButtons] = useState<string[]>([])
   const [files, setFiles] = useState<File[]>([])
   const [selectedChannels, setSelectedChannels] = useState<BroadcastChannel[]>(['WHATSAPP', 'TELEGRAM', 'EMAIL'])
@@ -197,6 +198,7 @@ export default function MessagesPage() {
       emailSubject,
       emailPreheader,
       message,
+      emailHtml,
       files,
       buttons: replyButtons.map((label) => label.trim()).filter(Boolean).map((label) => ({ label })),
       whatsappTemplate: sendWhatsappTemplate && selectedChannels.includes('WHATSAPP') && whatsappTemplateName.trim()
@@ -227,6 +229,7 @@ export default function MessagesPage() {
         toast.success(`Accepted by the notification queue: ${result.channelsAccepted} chat messages and ${result.emailsAccepted} emails.`)
       }
       setMessage('')
+      setEmailHtml('')
       setCampaignName('')
       setEmailSubject('')
       setEmailPreheader('')
@@ -248,7 +251,7 @@ export default function MessagesPage() {
     onError: (error) => toast.error(error instanceof Error ? error.message : 'Could not send the message.'),
   })
   const sendTestEmailMutation = useMutation({
-    mutationFn: () => sendCustomerBroadcastTestEmailRequest({ customerId, to: testEmail, subject: emailSubject, preheader: emailPreheader, message, files }),
+    mutationFn: () => sendCustomerBroadcastTestEmailRequest({ customerId, to: testEmail, subject: emailSubject, preheader: emailPreheader, message, emailHtml, files }),
     onSuccess: ({ to, unsubscribeLinkIncluded }) => toast.success(
       unsubscribeLinkIncluded
         ? `Test email queued for ${to}, with the unsubscribe link.`
@@ -358,6 +361,7 @@ export default function MessagesPage() {
           setEmailPreheader(data.emailPreheader ?? '')
           setTestEmail(data.testEmail ?? '')
           setMessage(draft.message ?? '')
+          setEmailHtml(typeof data.emailHtml === 'string' ? data.emailHtml : '')
           setReplyButtons(data.replyButtons ?? [])
           setFiles(restoredFiles)
           setSendWhatsappTemplate(data.sendWhatsappTemplate ?? false)
@@ -381,6 +385,7 @@ export default function MessagesPage() {
     setDraftId('')
     setDraftSavedAt(null)
     setMessage('')
+    setEmailHtml('')
     setCampaignName('')
     setEmailSubject('')
     setEmailPreheader('')
@@ -437,6 +442,7 @@ export default function MessagesPage() {
       emailPreheader,
       testEmail,
       message,
+      emailHtml,
       replyButtons,
       sendWhatsappTemplate,
       whatsappTemplateName,
@@ -574,8 +580,11 @@ export default function MessagesPage() {
       return toast.error('WhatsApp messages with reply buttons must be 1,024 characters or fewer.')
     }
     if (replyButtons.length && selectedChatCount === 0) return toast.error('Select at least one WhatsApp or Telegram recipient for the reply buttons.')
-    if (!message.trim() && !files.length && !(sendWhatsappTemplate && selectedChannels.includes('WHATSAPP'))) {
+    if (!message.trim() && !emailHtml.trim() && !files.length && !(sendWhatsappTemplate && selectedChannels.includes('WHATSAPP'))) {
       return toast.error('Write a message, attach an image, or choose an approved WhatsApp template.')
+    }
+    if (selectedChatCount > 0 && !message.trim() && !files.length && !(sendWhatsappTemplate && selectedChannels.includes('WHATSAPP') && selectedChatCount === selectedWhatsappRecipients.length)) {
+      return toast.error('Write a separate message for WhatsApp and Telegram recipients.')
     }
     if (files.reduce((total, file) => total + file.size, 0) > 25 * 1024 * 1024) {
       return toast.error('Images must total 25 MB or less.')
@@ -945,8 +954,8 @@ export default function MessagesPage() {
               ) : null}
               <div className="grid gap-1.5 text-sm font-medium">
                 <span>Message</span>
-                <CampaignMessageEditor value={message} onChange={setMessage} maxLength={4096} />
-                <span className="text-right text-xs font-normal text-muted-foreground">{message.length}/4096</span>
+                <CampaignMessageEditor value={message} onChange={setMessage} maxLength={4096} emailHtml={emailHtml} onEmailHtmlChange={setEmailHtml} hasEmail={selectedChannels.includes('EMAIL')} hasChat={selectedChatCount > 0} />
+                <span className="text-right text-xs font-normal text-muted-foreground">{message.length}/4096 text · {emailHtml.length}/100000 HTML</span>
               </div>
               {selectedChannels.some((channel) => channel === 'WHATSAPP' || channel === 'TELEGRAM') ? (
                 <fieldset className="grid gap-3 rounded-lg border border-border p-3">
@@ -1007,12 +1016,12 @@ export default function MessagesPage() {
                   variant="outline"
                   onClick={() => sendTestEmailMutation.mutate()}
                   loading={sendTestEmailMutation.isPending}
-                  disabled={!customerId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmail.trim()) || !emailSubject.trim() || (!message.trim() && !files.length)}
+                  disabled={!customerId || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testEmail.trim()) || !emailSubject.trim() || (!message.trim() && !emailHtml.trim() && !files.length)}
                 >Send test email</Button> : null}
                 <Button
                   onClick={handleSend}
                   loading={sendMutation.isPending}
-                  disabled={!customerId || !selectedRecipients.length || !selectedChannels.length || (!message.trim() && !files.length && !(sendWhatsappTemplate && selectedChannels.includes('WHATSAPP'))) || audienceQuery.isFetching}
+                  disabled={!customerId || !selectedRecipients.length || !selectedChannels.length || (!message.trim() && !emailHtml.trim() && !files.length && !(sendWhatsappTemplate && selectedChannels.includes('WHATSAPP'))) || audienceQuery.isFetching}
                 >
                   Send to {selectedChatCount} chat channels + {selectedEmailCount} emails
                 </Button>

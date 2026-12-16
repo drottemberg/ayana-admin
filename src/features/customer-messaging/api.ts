@@ -273,6 +273,7 @@ export async function sendCustomerBroadcastRequest(input: {
   emailPreheader?: string
   message: string
   files: File[]
+  emailHtml?: string
   buttons?: BroadcastReplyButton[]
   whatsappTemplate?: { name: string; language: string; bodyParameters: string[]; bodyParameterNames?: string[]; headerImage: boolean }
 }): Promise<BroadcastSendResult> {
@@ -290,6 +291,7 @@ export async function sendCustomerBroadcastRequest(input: {
   if (input.emailSubject?.trim()) body.append('emailSubject', input.emailSubject.trim())
   if (input.emailPreheader?.trim()) body.append('emailPreheader', input.emailPreheader.trim())
   body.append('message', input.message)
+  if (input.emailHtml) body.append('emailHtml', input.emailHtml)
   if (input.buttons?.length) body.append('buttons', JSON.stringify(input.buttons))
   if (input.whatsappTemplate) {
     body.append('whatsappTemplateName', input.whatsappTemplate.name)
@@ -312,6 +314,7 @@ export async function sendCustomerBroadcastTestEmailRequest(input: {
   subject: string
   preheader?: string
   message: string
+  emailHtml?: string
   files: File[]
 }): Promise<{ queued: boolean; to: string; unsubscribeLinkIncluded: boolean }> {
   const body = new FormData()
@@ -319,6 +322,7 @@ export async function sendCustomerBroadcastTestEmailRequest(input: {
   body.append('subject', input.subject.trim())
   if (input.preheader?.trim()) body.append('preheader', input.preheader.trim())
   body.append('message', input.message)
+  if (input.emailHtml) body.append('emailHtml', input.emailHtml)
   input.files.forEach((file) => body.append('files', file, file.name))
   return apiClient.post(`/messaging/broadcast/customers/${input.customerId}/test-email`, body)
 }
