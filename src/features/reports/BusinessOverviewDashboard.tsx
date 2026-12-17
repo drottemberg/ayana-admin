@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/page-header'
@@ -62,8 +62,8 @@ function formatChange(current: number, previous: number) {
   return `${change > 0 ? '+' : change < 0 ? '−' : ''}${rounded}%`
 }
 
-function MetricCard({ title, value, comparison, range }: { title: string; value: ReactNode; comparison: ReactNode; range: string }) {
-  return <Card className="gap-3 p-5" size="sm">
+function MetricCard({ title, value, comparison, range, to }: { title: string; value: ReactNode; comparison: ReactNode; range: string; to?: string }) {
+  const card = <Card className={`gap-3 p-5 ${to ? 'h-full transition-colors group-hover:bg-accent/50' : ''}`} size="sm">
     <CardHeader className="gap-1 p-0">
       <CardDescription>{title}</CardDescription>
       <CardTitle className="text-2xl font-semibold tabular-nums">{value}</CardTitle>
@@ -73,6 +73,9 @@ function MetricCard({ title, value, comparison, range }: { title: string; value:
       <div className="text-xs text-muted-foreground">{range}</div>
     </CardContent>
   </Card>
+  return to
+    ? <Link to={to} className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label={`${title}: view ${to === '/orders' ? 'orders' : 'bookings'}`}>{card}</Link>
+    : card
 }
 
 type RevenueTab = 'all' | 'direct' | 'partners'
@@ -107,8 +110,8 @@ function DashboardMetrics({ data, revenueTab }: { data: DashboardOverview; reven
     : <>{`${(currentOccupancy - previousOccupancy) > 0 ? '+' : ''}${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format((currentOccupancy - previousOccupancy) * 100)} pts`} <span className="font-normal text-muted-foreground">vs {data.comparison.label}</span></>
 
   return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    <MetricCard title="Revenue" value={revenueValue} comparison={revenueComparison} range={formatRange(data.current.from, data.current.to)} />
-    <MetricCard title="Bookings" value={formatNumber(data.bookings.current)} comparison={<>{formatChange(data.bookings.current, data.bookings.previous)} <span className="font-normal text-muted-foreground">vs {data.comparison.label}</span></>} range={formatRange(data.current.from, data.current.to)} />
+    <MetricCard title="Revenue" value={revenueValue} comparison={revenueComparison} range={formatRange(data.current.from, data.current.to)} to="/orders" />
+    <MetricCard title="Bookings" value={formatNumber(data.bookings.current)} comparison={<>{formatChange(data.bookings.current, data.bookings.previous)} <span className="font-normal text-muted-foreground">vs {data.comparison.label}</span></>} range={formatRange(data.current.from, data.current.to)} to="/bookings" />
     <MetricCard title="Occupancy" value={occupancyValue} comparison={occupancyComparison} range={`${formatRange(data.current.from, data.current.to)} · ${formatNumber(data.occupancy.current.booked)} / ${formatNumber(data.occupancy.current.capacity)} spots`} />
     <MetricCard title="Active members" value={formatNumber(data.activeMembers.current)} comparison={<>{formatChange(data.activeMembers.current, data.activeMembers.previous)} <span className="font-normal text-muted-foreground">vs {data.comparison.label}</span></>} range={`At the end of ${formatDate(data.current.to)}`} />
   </div>
