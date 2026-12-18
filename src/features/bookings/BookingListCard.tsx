@@ -166,7 +166,7 @@ export function BookingListCard({
   const secondaryDetails = [booking.location.name, showCustomer ? booking.customer.name : null].filter(Boolean).join(' · ')
   const isCancelled = booking.status === 'CANCELLED' || booking.status === 'LATE_CANCELLED'
 
-  return <article className={cn('ayana-one-booking-card flex min-w-0 items-stretch gap-3 sm:gap-4', !sessionDate && 'px-4 py-3.5 sm:px-5', !grouped && (sessionDate ? 'overflow-hidden rounded-2xl border border-border bg-card shadow-sm' : 'rounded-2xl bg-card shadow-sm'), isCancelled && 'opacity-60')}>
+  return <article className={cn('ayana-one-booking-card flex min-w-0 items-stretch gap-3 sm:gap-4', !sessionDate && 'px-4 py-3.5 sm:px-5', !grouped && (sessionDate ? 'overflow-hidden rounded-2xl border border-border bg-card shadow-sm' : 'rounded-2xl bg-card shadow-sm'))}>
     {sessionDate ? <div className="ayana-one-booking-date flex w-[72px] shrink-0 flex-col items-center justify-start gap-0.5 border-r border-border bg-background px-2 pt-3 text-center">
       <span className="text-[10px] font-semibold leading-none tracking-wide text-muted-foreground">{sessionDate.month}</span>
       <span className="text-xl font-bold leading-tight text-foreground">{sessionDate.day}</span>
@@ -202,7 +202,7 @@ export function BookingListCard({
           {actions ? <div className="-mr-2 -mt-2">{actions}</div> : null}
         </div>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-[#a29b96]">
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span>{Number(booking.creditsUsed ?? 0)} credit{Number(booking.creditsUsed ?? 0) === 1 ? '' : 's'} used</span>
         <div className="flex flex-col items-end">
           <time dateTime={booking.createdAt}>{bookingCreatedDateTime(booking.createdAt)}</time>
@@ -263,7 +263,7 @@ export function ClassBookingListCard({
     : <span className="text-sm text-muted-foreground">{NO_VALUE_STR}</span>
 
   if (instructorView) {
-    return <article className={cn('flex min-w-0 items-center justify-between gap-3 px-4 py-3 sm:px-5', !grouped && 'rounded-2xl bg-card shadow-sm', isCancelled && 'opacity-60')}>
+    return <article className={cn('flex min-w-0 items-center justify-between gap-3 px-4 py-3 sm:px-5', !grouped && 'rounded-2xl bg-card shadow-sm')}>
       <div className="flex min-w-0 items-center gap-3">
         <BookingMemberAvatar userId={booking.userId} name={name} status={booking.status} compact />
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -277,7 +277,7 @@ export function ClassBookingListCard({
           {showContractDetails && booking.source === 'DIRECT' && booking.hasCurrentContractBalance ? <CurrentContractPill booking={booking} /> : null}
         </div>
       </div>
-      <div className="ml-[52px] mt-1 flex flex-col text-xs text-[#a29b96]">
+      <div className="ml-[52px] mt-1 flex flex-col text-xs text-muted-foreground">
         <time dateTime={booking.createdAt}>{bookingCreatedDateTime(booking.createdAt)}</time>
         {isCancelled && booking.cancelledAt ? <time dateTime={booking.cancelledAt} className="font-medium text-red-600">{bookingCreatedDateTime(booking.cancelledAt)}</time> : null}
       </div>
@@ -288,7 +288,7 @@ export function ClassBookingListCard({
     </article>
   }
 
-  return <article className={cn('flex min-w-0 items-start gap-3 px-4 py-3.5 sm:gap-4 sm:px-5', !grouped && 'rounded-2xl bg-card shadow-sm', isCancelled && 'opacity-60')}>
+  return <article className={cn('flex min-w-0 items-start gap-3 px-4 py-3.5 sm:gap-4 sm:px-5', !grouped && 'rounded-2xl bg-card shadow-sm')}>
     <BookingMemberAvatar userId={booking.userId} name={name} status={booking.status} />
     <div className="min-w-0 flex-1">
       <div className="flex min-w-0 items-start justify-between gap-3">
@@ -313,7 +313,7 @@ export function ClassBookingListCard({
           </div>
         </div>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-[#a29b96]">
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span>{locationName || NO_VALUE_STR}</span>
         <div className="flex flex-col items-end">
           <time dateTime={booking.createdAt}>{bookingCreatedDateTime(booking.createdAt)}</time>
