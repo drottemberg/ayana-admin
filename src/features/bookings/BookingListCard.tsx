@@ -166,7 +166,7 @@ export function BookingListCard({
   const secondaryDetails = [booking.location.name, showCustomer ? booking.customer.name : null].filter(Boolean).join(' · ')
   const isCancelled = booking.status === 'CANCELLED' || booking.status === 'LATE_CANCELLED'
 
-  return <article className={cn('ayana-one-booking-card flex min-w-0 items-stretch gap-3 sm:gap-4', !sessionDate && 'px-4 py-3.5 sm:px-5', !grouped && (sessionDate ? 'overflow-hidden rounded-2xl border border-border bg-card shadow-sm' : 'rounded-2xl bg-card shadow-sm'), isCancelled && 'opacity-60')}>
+  return <article className={cn('ayana-one-booking-card flex min-w-0 items-stretch gap-3 sm:gap-4', !sessionDate && 'px-4 py-3.5 sm:px-5', !grouped && 'rounded-2xl border border-border bg-card shadow-sm', sessionDate && 'overflow-hidden', isCancelled && 'opacity-60')}>
     {sessionDate ? <div className="ayana-one-booking-date flex w-[72px] shrink-0 flex-col items-center justify-start gap-0.5 border-r border-border bg-background px-2 pt-3 text-center">
       <span className="text-[10px] font-semibold leading-none tracking-wide text-muted-foreground">{sessionDate.month}</span>
       <span className="text-xl font-bold leading-tight text-foreground">{sessionDate.day}</span>
@@ -263,7 +263,7 @@ export function ClassBookingListCard({
     : <span className="text-sm text-muted-foreground">{NO_VALUE_STR}</span>
 
   if (instructorView) {
-    return <article className={cn('flex min-w-0 items-center justify-between gap-3 px-4 py-3 sm:px-5', !grouped && 'rounded-2xl bg-card shadow-sm', isCancelled && 'opacity-60')}>
+    return <article className={cn('flex min-w-0 items-center justify-between gap-3 px-4 py-3 sm:px-5', !grouped && 'rounded-2xl border border-border bg-card shadow-sm', isCancelled && 'opacity-60')}>
       <div className="flex min-w-0 items-center gap-3">
         <BookingMemberAvatar userId={booking.userId} name={name} status={booking.status} compact />
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -288,7 +288,7 @@ export function ClassBookingListCard({
     </article>
   }
 
-  return <article className={cn('flex min-w-0 items-start gap-3 px-4 py-3.5 sm:gap-4 sm:px-5', !grouped && 'rounded-2xl bg-card shadow-sm', isCancelled && 'opacity-60')}>
+  return <article className={cn('flex min-w-0 items-start gap-3 px-4 py-3.5 sm:gap-4 sm:px-5', !grouped && 'rounded-2xl border border-border bg-card shadow-sm', isCancelled && 'opacity-60')}>
     <BookingMemberAvatar userId={booking.userId} name={name} status={booking.status} />
     <div className="min-w-0 flex-1">
       <div className="flex min-w-0 items-start justify-between gap-3">

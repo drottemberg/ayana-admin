@@ -228,7 +228,7 @@
 
 .ayana-one-app .ayana-one-detail-layout .ayana-one-booking-card {
   gap: 18px;
-  border: 0;
+  border: 1px solid var(--border);
   border-radius: 18px;
   background: #faf5f2;
   padding: 16px;
