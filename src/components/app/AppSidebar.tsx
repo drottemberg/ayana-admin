@@ -307,9 +307,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </div>
           </div>
         )}
+        <OrgSwitcher />
       </SidebarHeader>
       <SidebarContent>
-        <OrgSwitcher />
         {hasFeature(Feature.ORDERS) ? (
           <SidebarMenu className="ayana-one-order-menu">
             <SidebarMenuItem>

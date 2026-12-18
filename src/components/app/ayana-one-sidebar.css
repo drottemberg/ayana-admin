@@ -12,6 +12,7 @@
 
 .ayana-one-sidebar [data-sidebar='header'] {
   flex: none;
+  gap: 18px;
   padding: 23px 18px 0;
 }
 
@@ -74,7 +75,7 @@
   color: #fff;
 }
 
-.ayana-one-sidebar [data-sidebar='content'] > [data-sidebar='menu']:not(.ayana-one-order-menu) [data-sidebar='menu-button'] {
+.ayana-one-sidebar [data-sidebar='header'] > [data-sidebar='menu']:not(.ayana-one-order-menu) [data-sidebar='menu-button'] {
   height: 64px;
   gap: 12px;
   border: 1px solid #594039;
@@ -84,19 +85,19 @@
   color: #fff;
 }
 
-.ayana-one-sidebar [data-sidebar='content'] > [data-sidebar='menu']:not(.ayana-one-order-menu) [data-sidebar='menu-button']:hover,
-.ayana-one-sidebar [data-sidebar='content'] > [data-sidebar='menu']:not(.ayana-one-order-menu) [data-sidebar='menu-button'][data-open] {
+.ayana-one-sidebar [data-sidebar='header'] > [data-sidebar='menu']:not(.ayana-one-order-menu) [data-sidebar='menu-button']:hover,
+.ayana-one-sidebar [data-sidebar='header'] > [data-sidebar='menu']:not(.ayana-one-order-menu) [data-sidebar='menu-button'][data-open] {
   background: #49312a;
 }
 
-.ayana-one-sidebar [data-sidebar='content'] > [data-sidebar='menu']:not(.ayana-one-order-menu) [data-sidebar='menu-button'] > div:first-child {
+.ayana-one-sidebar [data-sidebar='header'] > [data-sidebar='menu']:not(.ayana-one-order-menu) [data-sidebar='menu-button'] > div:first-child {
   width: 34px;
   height: 34px;
   border-radius: 11px;
   background: #aa3d1c;
 }
 
-.ayana-one-sidebar [data-sidebar='content'] > [data-sidebar='menu']:not(.ayana-one-order-menu) [data-sidebar='menu-button'] .text-xs {
+.ayana-one-sidebar [data-sidebar='header'] > [data-sidebar='menu']:not(.ayana-one-order-menu) [data-sidebar='menu-button'] .text-xs {
   color: #c5b7b1;
 }
 
@@ -146,11 +147,7 @@
 
 .ayana-one-sidebar [data-sidebar='content'] {
   gap: 0;
-  padding: 18px 18px 12px;
-}
-
-.ayana-one-sidebar [data-sidebar='content'] > [data-sidebar='menu']:first-child {
-  margin-bottom: 18px;
+  padding: 26px 18px 12px;
 }
 
 .ayana-one-sidebar [data-sidebar='group'] {
