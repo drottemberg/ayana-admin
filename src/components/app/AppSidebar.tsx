@@ -307,6 +307,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </div>
           </div>
         )}
+      </SidebarHeader>
+      <SidebarContent>
         <OrgSwitcher />
         {hasFeature(Feature.ORDERS) ? (
           <SidebarMenu className="ayana-one-order-menu">
@@ -323,8 +325,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </SidebarMenuItem>
           </SidebarMenu>
         ) : null}
-      </SidebarHeader>
-      <SidebarContent>
         <NavMain items={data.home} />
         {manageItems.length ? <NavMain label="Manage" items={manageItems} /> : null}
         {toolItems.length ? (
@@ -339,10 +339,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <NavMain label="Settings" items={settingsItems} />
           </>
         ) : null}
+        <SidebarFooter>
+          <NavUser />
+        </SidebarFooter>
       </SidebarContent>
-      <SidebarFooter>
-        <NavUser />
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   )
