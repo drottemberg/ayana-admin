@@ -42,14 +42,6 @@
   background: var(--background);
 }
 
-.ayana-one-app [data-slot='page-header-title'] {
-  color: var(--foreground);
-  font-size: clamp(1.75rem, 2.6vw, 2.5rem);
-  font-weight: 700;
-  line-height: 1.16;
-  letter-spacing: -0.035em;
-}
-
 .ayana-one-app [data-slot='page-header'] p {
   color: var(--muted-foreground);
   font-size: 1rem;
