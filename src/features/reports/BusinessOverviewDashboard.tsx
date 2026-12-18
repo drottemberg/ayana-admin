@@ -222,7 +222,7 @@ export function BusinessOverviewDashboard({ headerAction, headerTitle }: { heade
   }
 
   return <>
-    <PageHeader title={resolvedHeaderTitle} subtitle="Monitor bookings, occupancy, revenue and active members." className="ayana-one-home-header" />
+    <PageHeader title={resolvedHeaderTitle} subtitle={headerTitle ? 'Your studio activity.' : 'Monitor bookings, occupancy, revenue and active members.'} className="ayana-one-home-header" />
     <section className="space-y-5 p-4 md:p-6">{summaryContent}</section>
   </>
 }

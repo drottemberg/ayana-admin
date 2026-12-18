@@ -64,6 +64,12 @@
   order: -1;
 }
 
+.ayana-one-app .ayana-one-home-header .text-h2 {
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
 .ayana-one-app [data-slot='sidebar-inset'] h1,
 .ayana-one-app [data-slot='sidebar-inset'] h2,
 .ayana-one-app [data-slot='sidebar-inset'] h3 {
