@@ -37,6 +37,7 @@ type PageHeaderProps = {
   title: ReactNode
   titleClassName?: string
   subtitle?: ReactNode
+  subtitleFirst?: boolean
   breadcrumbs?: PageHeaderBreadcrumb[]
   backTo?: LinkProps['to']
   leading?: ReactNode
@@ -53,6 +54,7 @@ function PageHeader({
   title,
   titleClassName,
   subtitle,
+  subtitleFirst = false,
   breadcrumbs,
   backTo,
   leading,
@@ -114,8 +116,9 @@ function PageHeader({
 
             <div className="min-w-0 flex-1">
               <div className="grid min-w-0 gap-1">
+                {subtitleFirst && subtitle ? <p className="text-sm font-normal text-muted-foreground">{subtitle}</p> : null}
                 <div className={cn('text-h2 mb-0 truncate font-semibold tracking-tight text-foreground', titleClassName)}>{title}</div>
-                {subtitle ? <p className="text-sm font-normal text-muted-foreground">{subtitle}</p> : null}
+                {!subtitleFirst && subtitle ? <p className="text-sm font-normal text-muted-foreground">{subtitle}</p> : null}
               </div>
 
               {breadcrumbs?.length ? <PageBreadcrumbs items={breadcrumbs} className="mt-2" /> : null}

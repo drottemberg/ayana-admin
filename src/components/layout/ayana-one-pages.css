@@ -55,19 +55,23 @@
   font-size: 1rem;
 }
 
-.ayana-one-app .ayana-one-home-header .grid:has(> .text-h2) {
-  display: flex;
-  flex-direction: column;
-}
-
-.ayana-one-app .ayana-one-home-header .grid:has(> .text-h2) > p {
-  order: -1;
-}
-
 .ayana-one-app .ayana-one-home-header .text-h2 {
-  font-size: clamp(2rem, 3vw, 2.75rem);
+  font-size: 44px;
+  font-weight: 750;
   line-height: 1.12;
   letter-spacing: -0.04em;
+  white-space: normal;
+  overflow: visible;
+}
+
+.ayana-one-app .ayana-one-home-header p {
+  font-size: 18px;
+}
+
+@media (max-width: 640px) {
+  .ayana-one-app .ayana-one-home-header .text-h2 {
+    font-size: 32px;
+  }
 }
 
 .ayana-one-app [data-slot='sidebar-inset'] h1,

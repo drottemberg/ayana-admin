@@ -210,7 +210,7 @@ export function BusinessOverviewDashboard({ headerAction, headerTitle }: { heade
 
   if (isCustomerManagerOrAbove) {
     return <DetailPageLayout
-      header={{ title: resolvedHeaderTitle, subtitle: 'Your studio activity.', commands: headerAction, className: 'ayana-one-home-header' }}
+      header={{ title: resolvedHeaderTitle, subtitle: 'Your studio activity.', subtitleFirst: Boolean(headerTitle), commands: headerAction, className: headerTitle ? 'ayana-one-home-header' : undefined }}
       modules={customerHomeModules}
       aside={null}
     >
@@ -222,7 +222,7 @@ export function BusinessOverviewDashboard({ headerAction, headerTitle }: { heade
   }
 
   return <>
-    <PageHeader title={resolvedHeaderTitle} subtitle={headerTitle ? 'Your studio activity.' : 'Monitor bookings, occupancy, revenue and active members.'} className="ayana-one-home-header" />
+    <PageHeader title={resolvedHeaderTitle} subtitle={headerTitle ? 'Your studio activity.' : 'Monitor bookings, occupancy, revenue and active members.'} subtitleFirst={Boolean(headerTitle)} className={headerTitle ? 'ayana-one-home-header' : undefined} />
     <section className="space-y-5 p-4 md:p-6">{summaryContent}</section>
   </>
 }

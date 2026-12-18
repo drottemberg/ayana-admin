@@ -327,6 +327,7 @@ export default function HomePage() {
       header={{
         title: greeting,
         subtitle: 'Your studio activity.',
+        subtitleFirst: true,
         className: 'ayana-one-home-header',
         commands: <div className="flex items-center gap-2">{accessQr}{showCoachModules
           ? <Button type="button" size="lg" onClick={() => {
