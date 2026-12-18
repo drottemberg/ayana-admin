@@ -37,7 +37,7 @@ export function BookingCardDayGroup({ dateKey, count, children }: { dateKey: str
       <h3 className="text-sm font-semibold text-foreground">{bookingDateGroupLabel(dateKey)}</h3>
       <span className="shrink-0 text-sm text-muted-foreground">{count} {count === 1 ? 'booking' : 'bookings'}</span>
     </header>
-    <div className="overflow-hidden rounded-[26px] bg-card shadow-sm divide-y divide-border/70">{children}</div>
+    <div className="overflow-hidden rounded-[26px] border border-border bg-card shadow-sm divide-y divide-border/70">{children}</div>
   </section>
 }
 
