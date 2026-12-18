@@ -263,12 +263,12 @@ export function DetailPageLayout({
           className={cn('sticky top-[env(safe-area-inset-top)] z-30 border-b bg-background', header.className)}
         />
       ) : null}
-      <section className={cn('grid w-full gap-4 p-4 md:p-6', isStackedLayout || !hasAside ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_400px]', className)}>
+      <section className={cn('ayana-one-detail-layout grid w-full gap-4 p-4 md:p-6', isStackedLayout || !hasAside ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_400px]', className)}>
         <main className="min-w-0 space-y-4">
           {children}
           {modules?.length ? <div data-detail-tab-spacer aria-hidden="true" style={{ height: bottomFillerHeight }} /> : null}
         </main>
-        {hasAside ? <aside className={cn('w-full min-w-0 space-y-4', isStackedLayout ? 'order-first' : 'order-none sticky top-32 self-start')}>{aside}</aside> : null}
+        {hasAside ? <aside className={cn('ayana-one-detail-aside w-full min-w-0 space-y-4', isStackedLayout ? 'order-first' : 'order-none sticky top-32 self-start')}>{aside}</aside> : null}
       </section>
     </>
     </DetailLayoutStackedContext.Provider>
@@ -363,7 +363,7 @@ export function DetailSidePanel({
             icon={section.icon}
             title={section.title}
             actions={section.actions}
-            className="border border-border ring-0"
+            className={cn('ayana-one-detail-side-card border border-border ring-0', sectionIndex > 0 && sectionIndex === sections.length - 1 && 'ayana-one-detail-side-card-soft')}
           >
             {fields}
           </DetailCard>
@@ -563,7 +563,7 @@ export function EmptyRelatedEntityModule({
         ) : null
       }
     >
-      <div className="py-6 text-center text-sm text-muted-foreground">{description}</div>
+      <div className="ayana-one-detail-empty py-6 text-center text-sm text-muted-foreground">{description}</div>
     </DetailCard>
   )
 }

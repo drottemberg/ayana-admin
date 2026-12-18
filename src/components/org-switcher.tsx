@@ -213,7 +213,7 @@ export function OrgSwitcher() {
         <SidebarMenu>
           <SidebarMenuItem>
             <div className="w-full space-y-1 px-1 group-data-[collapsible=icon]:px-0">
-              <span className="px-1 text-[11px] text-muted-foreground group-data-[collapsible=icon]:hidden">Location scope</span>
+              <span className="ayana-one-location-label px-1 text-[11px] group-data-[collapsible=icon]:hidden">Location scope</span>
               {locationsQuery.isLoading ? (
                 <Skeleton className="h-8" />
               ) : (
@@ -226,7 +226,7 @@ export function OrgSwitcher() {
                   <SelectTrigger
                     size="sm"
                     disabled={!canSelectAllLocations && locations.length <= 1}
-                    className="h-8 w-full min-w-0 border-sidebar-border bg-sidebar-accent/50 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+                    className="ayana-one-location-trigger h-8 w-full min-w-0 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
                     aria-label="Location scope"
                   >
                     <HugeiconsIcon icon={Store01Icon} strokeWidth={2} className="size-4 shrink-0" />

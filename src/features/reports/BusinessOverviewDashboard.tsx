@@ -74,7 +74,7 @@ function MetricCard({ title, value, comparison, range, to }: { title: string; va
     </CardContent>
   </Card>
   return to
-    ? <Link to={to} className="group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label={`${title}: view ${to === '/orders' ? 'orders' : 'bookings'}`}>{card}</Link>
+    ? <Link to={to} className="ayana-one-metric-link group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label={`${title}: view ${to === '/orders' ? 'orders' : 'bookings'}`}>{card}</Link>
     : card
 }
 
@@ -117,7 +117,7 @@ function DashboardMetrics({ data, revenueTab }: { data: DashboardOverview; reven
   </div>
 }
 
-export function BusinessOverviewDashboard({ headerAction }: { headerAction?: ReactNode } = {}) {
+export function BusinessOverviewDashboard({ headerAction, headerTitle }: { headerAction?: ReactNode; headerTitle?: string } = {}) {
   const { session } = useConnect()
   const [searchParams, setSearchParams] = useSearchParams()
   const [revenueTab, setRevenueTab] = useState<RevenueTab>('all')
@@ -131,6 +131,7 @@ export function BusinessOverviewDashboard({ headerAction }: { headerAction?: Rea
   const defaultPeriod: DashboardPeriod = mode === 'admin' || membership?.role !== 'MANAGER' ? 'LAST_30_DAYS' : 'TODAY'
   const isCustomerManagerOrAbove = mode === 'customer'
     && ['OWNER', 'ADMIN', 'MANAGER'].includes(membership?.role ?? '')
+  const resolvedHeaderTitle = headerTitle ?? (isCustomerManagerOrAbove ? 'Home' : 'Business overview')
   const canViewPendingBookings = Boolean(isCustomerManagerOrAbove && session?.permissions.bookings?.view)
   const customerHomeModules = useMemo(() => [
     { key: 'summary-report', label: 'Summary Report' },
@@ -209,7 +210,7 @@ export function BusinessOverviewDashboard({ headerAction }: { headerAction?: Rea
 
   if (isCustomerManagerOrAbove) {
     return <DetailPageLayout
-      header={{ title: 'Home', subtitle: 'Your studio activity.', commands: headerAction }}
+      header={{ title: resolvedHeaderTitle, subtitle: 'Your studio activity.', commands: headerAction, className: 'ayana-one-home-header' }}
       modules={customerHomeModules}
       aside={null}
     >
@@ -221,7 +222,7 @@ export function BusinessOverviewDashboard({ headerAction }: { headerAction?: Rea
   }
 
   return <>
-    <PageHeader title="Business overview" subtitle="Monitor bookings, occupancy, revenue and active members." />
+    <PageHeader title={resolvedHeaderTitle} subtitle="Monitor bookings, occupancy, revenue and active members." className="ayana-one-home-header" />
     <section className="space-y-5 p-4 md:p-6">{summaryContent}</section>
   </>
 }

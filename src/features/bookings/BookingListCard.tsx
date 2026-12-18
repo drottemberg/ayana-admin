@@ -166,8 +166,8 @@ export function BookingListCard({
   const secondaryDetails = [booking.location.name, showCustomer ? booking.customer.name : null].filter(Boolean).join(' · ')
   const isCancelled = booking.status === 'CANCELLED' || booking.status === 'LATE_CANCELLED'
 
-  return <article className={cn('flex min-w-0 items-stretch gap-3 sm:gap-4', !sessionDate && 'px-4 py-3.5 sm:px-5', !grouped && (sessionDate ? 'overflow-hidden rounded-2xl border border-border bg-card shadow-sm' : 'rounded-2xl bg-card shadow-sm'), isCancelled && 'opacity-60')}>
-    {sessionDate ? <div className="flex w-[72px] shrink-0 flex-col items-center justify-start gap-0.5 border-r border-border bg-background px-2 pt-3 text-center">
+  return <article className={cn('ayana-one-booking-card flex min-w-0 items-stretch gap-3 sm:gap-4', !sessionDate && 'px-4 py-3.5 sm:px-5', !grouped && (sessionDate ? 'overflow-hidden rounded-2xl border border-border bg-card shadow-sm' : 'rounded-2xl bg-card shadow-sm'), isCancelled && 'opacity-60')}>
+    {sessionDate ? <div className="ayana-one-booking-date flex w-[72px] shrink-0 flex-col items-center justify-start gap-0.5 border-r border-border bg-background px-2 pt-3 text-center">
       <span className="text-[10px] font-semibold leading-none tracking-wide text-muted-foreground">{sessionDate.month}</span>
       <span className="text-xl font-bold leading-tight text-foreground">{sessionDate.day}</span>
       <span className="text-xs leading-none text-muted-foreground">{sessionDate.weekday}</span>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Link } from 'react-router-dom'
@@ -52,6 +52,23 @@ import { BusinessOverviewDashboard } from '@/features/reports/BusinessOverviewDa
 import { HomeAccessQr } from '@/features/devices/HomeAccessQr'
 
 const MODULE_ANCHOR_PREFIX = 'module'
+
+function useHomeGreeting(firstName?: string) {
+  const [hour, setHour] = useState(() => new Date().getHours())
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setHour(new Date().getHours()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const greeting = hour >= 5 && hour < 12
+    ? 'Good morning'
+    : hour >= 12 && hour < 18
+      ? 'Good afternoon'
+      : 'Good night'
+  const name = firstName?.trim()
+  return name ? `${greeting}, ${name}` : greeting
+}
 
 type HomeInviteRow = UserRequest & Record<string, unknown>
 type HomeSessionRow = ClassSession & Record<string, unknown>
@@ -223,6 +240,7 @@ async function loadSessions(state: DataTableState<HomeSessionRow>, filter: (sess
 
 export default function HomePage() {
   const { session } = useConnect()
+  const greeting = useHomeGreeting(session?.user.firstName)
   const queryClient = useQueryClient()
   const [isMyCoachProfileOpen, setIsMyCoachProfileOpen] = useState(false)
   const [claimingSessionId, setClaimingSessionId] = useState<string | null>(null)
@@ -302,13 +320,14 @@ export default function HomePage() {
   const bookingListUrl = customerId ? scopedListUrl('/bookings', customerId, locationId, userId) : '/bookings'
   const accessQr = getAppMode() === 'customer' ? <HomeAccessQr customerId={customerId} userId={userId} /> : null
 
-  if (hasBusinessDashboard) return <BusinessOverviewDashboard headerAction={accessQr} />
+  if (hasBusinessDashboard) return <BusinessOverviewDashboard headerAction={accessQr} headerTitle={greeting} />
 
   return (
     <DetailPageLayout
       header={{
-        title: 'Home',
+        title: greeting,
         subtitle: 'Your studio activity.',
+        className: 'ayana-one-home-header',
         commands: <div className="flex items-center gap-2">{accessQr}{showCoachModules
           ? <Button type="button" size="lg" onClick={() => {
               setIsMyCoachProfileOpen(true)
