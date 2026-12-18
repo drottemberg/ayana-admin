@@ -198,13 +198,13 @@
 }
 
 .ayana-one-sidebar [data-sidebar='content'] .ayana-one-order-button {
-  height: 49px;
-  justify-content: center;
+  height: 44px;
+  justify-content: flex-start;
   gap: 10px;
   border: 0;
   border-radius: 14px;
   background: #a83b1c;
-  padding: 0 12px;
+  padding: 0 10px;
   color: #fff;
   font-size: 16px;
   font-weight: 700;
@@ -222,7 +222,7 @@
 }
 
 .ayana-one-sidebar [data-sidebar='footer'] {
-  margin: 0;
+  margin: 0 18px;
   border-top: 1px solid #463029;
   padding: 12px 0 16px;
 }
@@ -276,7 +276,7 @@
   }
 
   .group[data-collapsible='icon'] .ayana-one-sidebar [data-sidebar='footer'] {
-    margin: 0;
+    margin: 0 7px;
   }
 
   .group[data-collapsible='icon'] .ayana-one-sidebar [data-sidebar='menu-button'] {

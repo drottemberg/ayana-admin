@@ -339,10 +339,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <NavMain label="Settings" items={settingsItems} />
           </>
         ) : null}
-        <SidebarFooter>
-          <NavUser />
-        </SidebarFooter>
       </SidebarContent>
+      <SidebarFooter>
+        <NavUser />
+      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   )
