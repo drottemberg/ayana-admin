@@ -4,6 +4,8 @@ import type { FormEvent, KeyboardEvent, PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import ReactMarkdown from 'react-markdown'
 import { io, type Socket } from 'socket.io-client'
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core'
+import { SpeechRecognition } from '@capgo/capacitor-speech-recognition'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useConnect } from '@/features/app/use-connect'
@@ -98,6 +100,8 @@ export function AssistantChatWidget({ organizationId, locationId }: { organizati
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const voiceRecorderRef = useRef<MediaRecorder | null>(null)
   const voiceStreamRef = useRef<MediaStream | null>(null)
+  const nativeVoiceListenersRef = useRef<PluginListenerHandle[]>([])
+  const nativeVoiceTextRef = useRef('')
   const dragRef = useRef<{
     pointerId: number
     startX: number
@@ -120,6 +124,9 @@ export function AssistantChatWidget({ organizationId, locationId }: { organizati
         voiceRecorderRef.current.stop()
       }
       voiceStreamRef.current?.getTracks().forEach((track) => track.stop())
+      void SpeechRecognition.forceStop().catch(() => undefined)
+      nativeVoiceListenersRef.current.forEach((listener) => { void listener.remove() })
+      nativeVoiceListenersRef.current = []
     }
   }, [])
 
@@ -300,10 +307,55 @@ export function AssistantChatWidget({ organizationId, locationId }: { organizati
 
   const toggleVoice = async () => {
     if (voiceState === 'recording') {
+      if (Capacitor.isNativePlatform()) {
+        setVoiceState('transcribing')
+        try {
+          const beforeStop = await SpeechRecognition.getLastPartialResult().catch(() => ({ available: false, text: '' }))
+          await SpeechRecognition.stop()
+          const afterStop = await SpeechRecognition.getLastPartialResult().catch(() => ({ available: false, text: '' }))
+          const text = nativeVoiceTextRef.current.trim() || afterStop.text?.trim() || beforeStop.text?.trim()
+          if (!text) throw new Error('The recording did not contain recognizable speech.')
+          sendVoiceMessage(text)
+          setError('')
+        } catch (voiceError) {
+          setError(voiceError instanceof Error ? voiceError.message : 'The voice message could not be transcribed.')
+        } finally {
+          nativeVoiceListenersRef.current.forEach((listener) => { void listener.remove() })
+          nativeVoiceListenersRef.current = []
+          setVoiceState('idle')
+        }
+        return
+      }
       if (voiceRecorderRef.current?.state === 'recording') voiceRecorderRef.current.stop()
       return
     }
     if (voiceState !== 'idle' || !connected || !appContext) return
+    if (Capacitor.isNativePlatform()) {
+      try {
+        let permission = await SpeechRecognition.checkPermissions()
+        if (permission.speechRecognition !== 'granted') permission = await SpeechRecognition.requestPermissions()
+        if (permission.speechRecognition !== 'granted') throw new Error('Microphone permission was denied.')
+        const { available } = await SpeechRecognition.available()
+        if (!available) throw new Error('Speech recognition is unavailable on this device.')
+        nativeVoiceTextRef.current = ''
+        nativeVoiceListenersRef.current = [await SpeechRecognition.addListener('partialResults', (result) => {
+          const text = result.accumulatedText?.trim()
+            || [result.accumulated, result.matches?.[0]].filter(Boolean).join(' ').trim()
+          if (text) nativeVoiceTextRef.current = text
+        })]
+        const culture = apiClient.getCulture().slice(0, 2).toLowerCase()
+        const language = ({ fr: 'fr-FR', en: 'en-US', es: 'es-ES', it: 'it-IT' } as Record<string, string>)[culture] ?? 'en-US'
+        await SpeechRecognition.start({ language, maxResults: 1, partialResults: true, addPunctuation: true, preferLegacyRecognizer: true })
+        setError('')
+        setVoiceState('recording')
+      } catch (voiceError) {
+        nativeVoiceListenersRef.current.forEach((listener) => { void listener.remove() })
+        nativeVoiceListenersRef.current = []
+        setError(voiceError instanceof Error ? voiceError.message : 'The recording could not start.')
+        setVoiceState('idle')
+      }
+      return
+    }
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setError('Microphone access requires a supported browser and HTTPS.')
       return
