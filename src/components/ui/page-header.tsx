@@ -117,7 +117,7 @@ function PageHeader({
             <div className="min-w-0 flex-1">
               <div className="grid min-w-0 gap-1">
                 {subtitleFirst && subtitle ? <p className="text-sm font-normal text-muted-foreground">{subtitle}</p> : null}
-                <div className={cn('text-h2 mb-0 truncate font-semibold tracking-tight text-foreground', titleClassName)}>{title}</div>
+                <div data-slot="page-header-title" className={cn('text-h2 mb-0 truncate font-semibold tracking-tight text-foreground', titleClassName)}>{title}</div>
                 {!subtitleFirst && subtitle ? <p className="text-sm font-normal text-muted-foreground">{subtitle}</p> : null}
               </div>
 

@@ -42,7 +42,7 @@
   background: var(--background);
 }
 
-.ayana-one-app [data-slot='page-header'] .text-h2 {
+.ayana-one-app [data-slot='page-header-title'] {
   color: var(--foreground);
   font-size: clamp(1.75rem, 2.6vw, 2.5rem);
   font-weight: 700;
@@ -55,7 +55,7 @@
   font-size: 1rem;
 }
 
-.ayana-one-app .ayana-one-home-header .text-h2 {
+.ayana-one-app .ayana-one-home-header [data-slot='page-header-title'] {
   font-size: 44px;
   font-weight: 750;
   line-height: 1.12;
@@ -69,7 +69,7 @@
 }
 
 @media (max-width: 640px) {
-  .ayana-one-app .ayana-one-home-header .text-h2 {
+  .ayana-one-app .ayana-one-home-header [data-slot='page-header-title'] {
     font-size: 32px;
   }
 }
