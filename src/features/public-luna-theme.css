@@ -1,0 +1,450 @@
+@import url('https://fonts.googleapis.com/css2?family=Caprasimo:wght@400&family=Figtree:wght@400;500;600;700&display=swap');
+
+/* Shared visual language for the two public apps, matching Luna booking and store. */
+body:has(.ayana-booking),
+body:has(.ayana-store) { background: #f5ead8; }
+
+.ayana-booking,
+.ayana-store {
+  --public-bg: #f5ead8;
+  --public-card: #fffaf1;
+  --public-ink: #201e1d;
+  --public-muted: #82796a;
+  --public-border: #dcd3c4;
+  --public-accent: #c67139;
+  --public-accent-dark: #8c491a;
+  --public-sage: #7a8a5e;
+  --public-shadow: 0 1px 2px rgba(46,43,37,.14);
+  background: var(--public-bg);
+  color: var(--public-ink);
+  font-family: 'Figtree', system-ui, sans-serif;
+}
+
+.ayana-booking {
+  --booking-ivory: var(--public-bg);
+  --booking-paper: var(--public-card);
+  --booking-clay: var(--public-accent);
+  --booking-green: var(--public-sage);
+  --booking-green-dark: #3d472b;
+  --booking-espresso: var(--public-ink);
+  --booking-muted: var(--public-muted);
+  --booking-line: var(--public-border);
+}
+
+.ayana-store {
+  --store-ivory: var(--public-bg);
+  --store-paper: var(--public-card);
+  --store-clay: var(--public-accent);
+  --store-terracotta: var(--public-accent);
+  --store-espresso: var(--public-ink);
+  --store-muted: var(--public-muted);
+  --store-line: var(--public-border);
+  --store-sage: var(--public-sage);
+  --store-terminal: #3d472b;
+  max-width: 1020px;
+}
+
+.ayana-booking button:focus-visible,
+.ayana-booking a:focus-visible,
+.ayana-booking input:focus-visible,
+.ayana-store button:focus-visible,
+.ayana-store a:focus-visible,
+.ayana-store input:focus-visible {
+  outline: 2px solid var(--public-accent);
+  outline-offset: 2px;
+}
+
+.booking-topbar,
+.store-topbar {
+  height: 78px;
+  border-bottom: 1px solid rgba(130,121,106,.18);
+  background: var(--public-bg);
+  letter-spacing: normal;
+}
+.booking-topbar img,
+.store-topbar .ayana-logo {
+  width: auto;
+  max-width: 148px;
+  height: 36px;
+  object-fit: contain;
+  object-position: left center;
+}
+.booking-topbar span,
+.booking-eyebrow,
+.store-eyebrow { color: var(--public-accent-dark); letter-spacing: .08em; }
+.booking-language,
+.store-language { border-color: var(--public-border); background: var(--public-card); box-shadow: var(--public-shadow); }
+.booking-language button.active,
+.store-language button.active { background: var(--public-accent); }
+
+.booking-hero,
+.store-hero {
+  margin-top: 16px;
+  border: 1px solid var(--public-border);
+  border-radius: 22px;
+  background: var(--public-card);
+  box-shadow: var(--public-shadow);
+}
+.booking-hero::after { color: #ebddc5; }
+.booking-hero h1,
+.store-hero h1,
+.store-category-home h1,
+.store-category-heading h1,
+.booking-plans-heading h2,
+.booking-day-heading h2,
+.booking-class-products-heading h2,
+.store-sheet h2,
+.store-order-sheet > h2,
+.store-empty h1,
+.store-success h1 {
+  color: var(--public-ink);
+  font-family: 'Caprasimo', system-ui, sans-serif;
+  font-weight: 400;
+  letter-spacing: -.025em;
+  line-height: 1.12;
+}
+.booking-hero h1 em,
+.store-hero h1 em,
+.store-category-home h1 em { color: var(--public-accent-dark); font-style: normal; }
+.booking-hero > p:last-child,
+.store-hero > p:not(.store-eyebrow) { color: var(--public-muted); }
+
+.booking-member,
+.booking-login-card,
+.booking-class-products,
+.booking-plans-heading,
+.booking-offer-standalone,
+.booking-session,
+.store-account-card,
+.store-product,
+.store-category-card {
+  border-color: var(--public-border);
+  border-radius: 19px;
+  background: var(--public-card);
+  box-shadow: var(--public-shadow);
+}
+.booking-section-tabs,
+.booking-session-filters { border-color: var(--public-border); background: var(--public-card); box-shadow: none; }
+.booking-section-tabs button,
+.booking-session-filters button { border-radius: 999px; }
+.booking-section-tabs button.active,
+.booking-session-filters button.active,
+.booking-date-option.active,
+.store-categories button.active {
+  border-color: var(--public-accent);
+  background: var(--public-accent);
+  color: #fff;
+  box-shadow: var(--public-shadow);
+}
+.booking-date-option { border-color: var(--public-border); background: var(--public-card); }
+.booking-day-heading h2 { color: var(--public-accent-dark); }
+.booking-session-title strong,
+.booking-class-product-copy strong,
+.booking-offer strong,
+.store-category-name,
+.product-copy strong,
+.cart-line strong { font-family: 'Figtree', system-ui, sans-serif; font-weight: 700; }
+.store-category-name { font-family: 'Caprasimo', system-ui, sans-serif; font-weight: 400; }
+.store-category-card:has(.store-category-emoji) { background: #f0fae1; }
+.store-category-card:has(.store-category-emoji)::after { display: none; }
+.store-category-card:has(.store-category-emoji) .store-category-name { color: var(--public-ink); text-shadow: none; }
+.store-category-arrow { color: var(--public-accent); background: var(--public-card); }
+.store-categories button { border-color: var(--public-border); background: var(--public-card); }
+.store-product { min-height: 100px; }
+.product-description,
+.sheet-description { font-family: 'Figtree', system-ui, sans-serif; font-style: normal; }
+.booking-sheet,
+.store-sheet { background: var(--public-card); }
+.store-primary,
+.store-sticky-cart,
+.store-login-cta,
+.booking-session-action,
+.booking-offer-buy,
+.booking-purchase-whatsapp { border-radius: 999px; background: var(--public-accent); box-shadow: var(--public-shadow); }
+.store-browse-all { border-color: var(--public-border); }
+
+@media (min-width: 700px) {
+  .ayana-store { padding-right: 24px; padding-left: 24px; }
+  .store-hero { margin-right: 0; margin-left: 0; }
+  .store-categories { margin-right: 0; margin-left: 0; padding-right: 0; padding-left: 0; }
+  .store-products { grid-template-columns: minmax(0, 1fr); }
+  .store-sticky-cart { width: min(calc(100% - 32px), 984px); }
+  .booking-hero { margin-right: 0; margin-left: 0; }
+}
+
+@media (max-width: 699px) {
+  .booking-hero { margin-right: 0; margin-left: 0; }
+  .store-hero { margin-right: 0; margin-left: 0; }
+}
+
+/* Luna screen layout, cards and controls copied for the public booking and store screens. */
+.ayana-booking,.ayana-store {
+  --ca-bg:#f5ead8; --ca-card:#fffaf1; --ca-ink:#201e1d; --ca-muted:#82796a;
+  --ca-border:#dcd3c4; --ca-accent:#c67139; --ca-accent-100:#fff2eb;
+  --ca-accent-800:#643312; --ca-sage-100:#f0fae1; --ca-sage-800:#3d472b; --ca-sage-900:#272e1b;
+  --ca-neutral-200:#eee7db; --ca-neutral-700:#645c50; --ca-neutral-800:#474238;
+  --ca-shadow-sm:0 1px 2px rgba(46,43,37,.14); --ca-shadow-lg:0 12px 32px rgba(46,43,37,.22);
+}
+.ayana-booking.ayana-booking { width:100%; max-width:none; margin:0; padding:0 0 max(30px,env(safe-area-inset-bottom)); }
+.ayana-store.ayana-store { width:100%; max-width:none; margin:0; padding:0 max(18px,calc((100vw - 1020px)/2)) 116px; }
+.luna-public-header,.ayana-store .store-topbar { display:flex; min-height:78px; height:auto; align-items:center; gap:14px; border-bottom:1px solid rgba(130,121,106,.18); padding:10px max(18px,calc((100vw - 1020px)/2)); background:var(--ca-bg); }
+.luna-public-header>img,.ayana-store .store-topbar .ayana-logo { display:block; width:auto; max-width:110px; height:36px; object-fit:contain; object-position:left center; }
+.luna-public-header>div:nth-child(2),.luna-store-heading { min-width:0; }
+.luna-public-header h1,.luna-store-heading h1 { margin:3px 0 0; font:400 clamp(23px,4vw,34px)/1.1 'Caprasimo',system-ui,sans-serif; }
+.ayana-screen-eyebrow { color:var(--ca-accent-800); font-size:12px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; }
+.ayana-credit-badge { margin-left:auto; border-radius:999px; padding:8px 13px; background:var(--ca-sage-100); color:var(--ca-sage-800); font-size:14px; font-weight:700; white-space:nowrap; }
+.luna-public-header>.booking-language { margin-left:auto; }
+.luna-public-header>.ayana-credit-badge+.booking-language { margin-left:0; }
+.ayana-store .store-topbar { position:sticky; top:0; z-index:5; margin:0 calc(-1 * max(18px,calc((100vw - 1020px)/2))); }
+.ayana-store .store-topbar .ayana-logo-link { flex:none; }
+.ayana-store .store-topbar .store-language { margin-left:auto; }
+.luna-store-login { display:grid; width:40px; height:40px; flex:none; place-items:center; border:0; border-radius:50%; background:var(--ca-card); color:var(--ca-ink); box-shadow:var(--ca-shadow-sm); font-size:20px; cursor:pointer; }
+.ayana-store .store-cart-top { min-width:40px; margin-left:0; }
+.luna-public-content { width:min(100%,1020px); margin:0 auto; padding:16px 18px 30px; }
+.luna-booking-account { margin:0 0 12px; }
+.ayana-screen-tabs { display:flex; gap:20px; overflow-x:auto; border-bottom:1px solid rgba(130,121,106,.18); padding:0 max(18px,calc((100vw - 1020px)/2)); scrollbar-width:none; }
+.ayana-screen-tabs::-webkit-scrollbar { display:none; }
+.ayana-screen-tabs>button { display:inline-flex; min-height:40px; align-items:center; justify-content:center; flex:none; border:0; border-bottom:2px solid transparent; padding:0 2px; background:transparent; color:var(--ca-neutral-700); font:600 14px 'Figtree',sans-serif; cursor:pointer; }
+.ayana-screen-tabs>button.is-active { border-bottom-color:var(--ca-accent); color:var(--ca-accent-800); }
+.ayana-planning-controls { display:flex; flex-direction:column; gap:6px; margin-bottom:6px; }
+.ayana-class-filter { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px; width:100%; border:1px solid var(--ca-border); border-radius:999px; padding:3px; background:var(--ca-neutral-200); }
+.ayana-class-filter button { min-height:32px; border:1px solid transparent; border-radius:999px; padding:0 12px; background:transparent; color:var(--ca-neutral-700); font:600 13px 'Figtree',sans-serif; cursor:pointer; }
+.ayana-class-filter button.is-active { border-color:var(--ca-accent); background:var(--ca-accent); color:#fff; box-shadow:0 2px 5px rgba(89,48,28,.16); }
+.ayana-course-filter-row { display:flex; align-items:center; gap:7px; min-width:0; }
+.ayana-filter-heading { display:inline-flex; flex:none; align-items:center; min-height:34px; border-radius:999px; padding:0 11px; background:var(--ca-accent-100); color:var(--ca-accent-800); font-size:13px; font-weight:700; }
+.ayana-course-filter-pill { position:relative; display:flex; align-items:center; min-width:0; max-width:min(320px,55vw); height:34px; border:1px solid var(--ca-border); border-radius:999px; background:var(--ca-card); box-shadow:var(--ca-shadow-sm); }
+.ayana-course-filter-pill select { width:100%; min-width:0; height:100%; appearance:none; border:0; border-radius:inherit; padding:0 13px; background:transparent; color:var(--ca-ink); font:inherit; font-size:13px; cursor:pointer; }
+.ayana-date-strip { display:flex; gap:5px; overflow-x:auto; margin:0 -18px 8px; padding:2px 18px 4px; scrollbar-width:none; }
+.ayana-date-strip::-webkit-scrollbar,.ayana-order-categories::-webkit-scrollbar { display:none; }
+.ayana-date-strip button { display:flex; min-width:49px; min-height:38px; flex-direction:column; align-items:center; justify-content:center; border:1px solid transparent; border-radius:10px; padding:2px 4px; background:var(--ca-card); color:var(--ca-neutral-700); line-height:1.05; cursor:pointer; }
+.ayana-date-strip button.is-active { background:var(--ca-accent); color:#fff; }
+.ayana-date-strip button span { font-size:10px; }
+.ayana-date-strip button strong { font-size:12px; }
+.ayana-public-session-list,.booking-plans-list { display:grid; gap:10px; }
+.ayana-public-session { display:grid; grid-template-columns:76px minmax(0,1fr) auto; align-items:center; gap:14px; border:1px solid rgba(130,121,106,.13); border-radius:22px; padding:15px; background:var(--ca-card); box-shadow:var(--ca-shadow-sm); }
+.ayana-public-session-time { display:flex; min-height:62px; flex-direction:column; align-items:center; justify-content:center; border-right:1px solid var(--ca-border); padding-right:12px; color:var(--ca-muted); font-size:13px; }
+.ayana-public-session-time strong { color:var(--ca-accent-800); font-size:19px; }
+.ayana-session-title-line { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.ayana-session-title-line h2 { margin:0; font:400 20px/1.2 'Caprasimo',system-ui,sans-serif; }
+.ayana-session-title-line>span { border-radius:999px; padding:4px 9px; background:var(--ca-sage-100); color:var(--ca-sage-800); font-size:11px; font-weight:700; }
+.ayana-session-description { margin:5px 0 0; color:var(--ca-neutral-700); font-size:13px; line-height:1.45; }
+.ayana-session-conditions { margin-top:7px; color:var(--ca-neutral-700); font-size:12px; }
+.ayana-session-conditions summary { width:max-content; max-width:100%; color:var(--ca-accent-800); cursor:pointer; }
+.ayana-session-conditions p { margin:6px 0 0; line-height:1.4; }
+.ayana-public-session-action { display:flex; min-width:118px; flex-direction:column; align-items:stretch; gap:5px; text-align:center; }
+.ayana-public-session-action>span,.ayana-public-session-action small { color:var(--ca-muted); font-size:12px; }
+.ayana-session-book-actions { display:grid; gap:5px; }
+.ayana-session-book-actions>button,.ayana-public-offer-purchase>button { min-height:42px; border:0; border-radius:999px; padding:0 15px; background:var(--ca-accent); color:#fff; font-size:13px; font-weight:700; cursor:pointer; }
+.ayana-booking-status { color:var(--ca-sage-800)!important; font-weight:700; }
+.ayana-public-offer { display:grid; grid-template-columns:minmax(0,1fr) minmax(166px,40%); align-items:stretch; gap:16px; border:1px solid rgba(130,121,106,.14); border-radius:22px; padding:20px; background:var(--ca-card); box-shadow:var(--ca-shadow-sm); }
+.ayana-public-offer-details { min-width:0; align-self:center; }
+.ayana-public-offer-details small { display:block; margin-top:6px; }
+.ayana-public-offer-purchase { display:flex; min-width:0; flex-direction:column; align-items:stretch; justify-content:space-between; gap:16px; border-left:1px solid rgba(166,73,36,.16); padding-left:16px; }
+.ayana-public-offer-purchase>.ayana-discount-price { display:flex; max-width:none; flex-direction:column; align-items:flex-end; gap:5px; text-align:right; font-size:21px; }
+.ayana-public-offer-purchase>button { width:min(100%,138px); min-height:40px; align-self:flex-end; background:linear-gradient(110deg,#e66a23,#c95619); }
+.ayana-public-offer h2 { margin:0; font:400 21px/1.2 'Caprasimo',system-ui,sans-serif; }
+.ayana-public-offer p { margin:6px 0; color:var(--ca-neutral-700); font-size:13px; line-height:1.45; }
+.ayana-public-offer small { color:var(--ca-muted); font-size:12px; }
+.ayana-discount-price { display:flex; min-width:0; flex-wrap:wrap; align-items:center; gap:3px 8px; }
+.ayana-discount-price>strong { color:var(--ca-accent-800); font-size:inherit; white-space:nowrap; }
+.ayana-discount-price>del { color:var(--ca-muted); font-size:.85em; white-space:nowrap; }
+.ayana-discount-badge { display:inline-flex; width:fit-content; border-radius:999px; padding:3px 8px; background:var(--ca-sage-100); color:var(--ca-sage-800); font-size:11px; font-weight:700; line-height:1.25; }
+.ayana-store .luna-order-home { padding-top:16px; }
+.ayana-order-heading { margin:4px 0 14px; font:400 clamp(25px,4vw,34px)/1.12 'Caprasimo',system-ui,sans-serif; }
+.ayana-order-category-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.ayana-order-category-card { position:relative; display:flex; min-width:0; min-height:clamp(145px,38vw,220px); align-items:flex-end; overflow:hidden; border:1px solid rgba(130,121,106,.16); border-radius:19px; padding:13px; background:var(--ca-card); color:var(--ca-ink); text-align:left; box-shadow:var(--ca-shadow-sm); cursor:pointer; }
+.ayana-order-category-card.has-image::after { position:absolute; inset:35% 0 0; background:linear-gradient(transparent,rgba(35,25,17,.58)); content:''; }
+.ayana-order-category-card>img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.ayana-order-category-card.has-emoji { background:var(--ca-sage-100); }
+.ayana-order-category-card.has-emoji .ayana-order-category-name { color:var(--ca-ink); text-shadow:none; }
+.ayana-order-category-emoji { position:absolute; inset:0; display:grid; place-items:center; padding-bottom:18px; font-size:clamp(50px,14vw,78px); }
+.ayana-order-category-name { position:relative; z-index:1; max-width:calc(100% - 42px); color:#fff; font:400 clamp(18px,5vw,24px)/1.08 'Caprasimo',system-ui,sans-serif; text-shadow:0 1px 8px rgba(27,18,12,.3); }
+.ayana-order-category-arrow { position:absolute; z-index:1; right:10px; bottom:10px; display:grid; width:35px; height:35px; place-items:center; border-radius:50%; background:var(--ca-card); color:var(--ca-accent); font-size:20px; }
+.ayana-order-browse-all { display:flex; width:100%; min-height:48px; align-items:center; justify-content:center; gap:10px; margin-top:13px; border:1px solid var(--ca-border); border-radius:999px; background:transparent; color:var(--ca-ink); font-weight:700; cursor:pointer; }
+.ayana-order-filter-bar { position:sticky; top:78px; z-index:4; margin:0 calc(-1 * max(18px,calc((100vw - 1020px)/2))); border-bottom:1px solid rgba(130,121,106,.12); background:var(--ca-bg); }
+.ayana-order-categories { display:flex; justify-content:safe center; gap:7px; overflow-x:auto; margin:0; padding:8px 18px; scrollbar-width:none; }
+.ayana-order-categories button { display:inline-flex; min-height:40px; flex:none; align-items:center; border:1px solid var(--ca-border); border-radius:999px; padding:0 16px; background:var(--ca-card); color:var(--ca-ink); font-size:13px; cursor:pointer; }
+.ayana-order-categories button.is-active { border-color:var(--ca-accent); background:var(--ca-accent); color:#fff; box-shadow:var(--ca-shadow-sm); }
+.ayana-product-categories { display:grid; gap:24px; padding-top:16px; }
+.ayana-product-category-section { display:grid; gap:10px; scroll-margin-top:144px; }
+.ayana-product-category-section>h2 { margin:0; font:400 clamp(21px,3vw,28px)/1.2 'Caprasimo',system-ui,sans-serif; }
+.ayana-product-list { display:grid; gap:9px; }
+.ayana-product-card { position:relative; display:grid; grid-template-columns:74px minmax(0,1fr) 42px; min-height:94px; align-items:center; gap:12px; border:1px solid rgba(130,121,106,.12); border-radius:19px; padding:9px; background:var(--ca-card); box-shadow:var(--ca-shadow-sm); cursor:pointer; }
+.ayana-product-card-action { position:absolute; inset:0; z-index:0; width:100%; height:100%; border:0; border-radius:inherit; padding:0; background:transparent; cursor:pointer; }
+.ayana-product-card-action:disabled { cursor:default; }
+.ayana-product-card>*:not(.ayana-product-card-action) { position:relative; z-index:1; pointer-events:none; }
+.ayana-product-card>img,.ayana-product-emoji { display:grid; width:74px; height:74px; place-items:center; border-radius:15px; background:var(--ca-neutral-200); object-fit:cover; font-size:34px; }
+.ayana-product-card>div { min-width:0; }
+.ayana-product-card h3 { margin:0; font:400 17px/1.2 'Caprasimo',system-ui,sans-serif; }
+.ayana-product-card p { display:-webkit-box; overflow:hidden; margin:4px 0; color:var(--ca-muted); font-size:12px; line-height:1.35; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.ayana-product-card strong { color:var(--ca-accent-800); font-size:13px; }
+.ayana-product-card-add { display:grid; width:40px; height:40px; place-items:center; border-radius:50%; background:var(--ca-accent); color:#fff; font-size:23px; }
+.ayana-product-card-action:disabled~.ayana-product-card-add { opacity:.45; }
+.ayana-cart-bar { position:fixed; right:max(14px,calc((100vw - 1000px)/2)); bottom:max(12px,env(safe-area-inset-bottom)); left:max(14px,calc((100vw - 1000px)/2)); z-index:7; display:flex; min-height:56px; align-items:center; justify-content:space-between; gap:12px; border:0; border-radius:999px; padding:0 19px; background:var(--ca-accent); color:#fff; box-shadow:var(--ca-shadow-lg); font-size:14px; font-weight:700; cursor:pointer; }
+.ayana-cart-bar strong { margin-left:auto; white-space:nowrap; }
+.store-overlay,.booking-overlay { z-index:75; align-items:flex-end; justify-content:center; background:rgba(32,30,29,.4); }
+.store-sheet,.booking-sheet { width:min(100%,620px); max-height:min(92dvh,900px); border-radius:28px 28px 0 0; padding:14px 20px max(24px,env(safe-area-inset-bottom)); background:var(--ca-card); box-shadow:var(--ca-shadow-lg); }
+.store-sheet h2,.booking-sheet h2 { font:400 25px/1.2 'Caprasimo',system-ui,sans-serif; }
+.store-sheet .sheet-description { color:var(--ca-muted); font:400 13px/1.45 'Figtree',sans-serif; }
+.ayana-product-sheet-image { width:100%; max-height:190px; border-radius:17px; object-fit:cover; }
+.ayana-product-sheet>h2 { display:flex; justify-content:space-between; gap:12px; margin:12px 42px 12px 0; }
+.ayana-product-sheet>h2 .ayana-discount-price { flex-direction:column; align-items:flex-end; font:700 16px 'Figtree',sans-serif; text-align:right; }
+.ayana-option-group { display:grid; gap:7px; margin:0 0 12px; border:0; border-top:1px solid var(--ca-border); padding:10px 0 0; }
+.ayana-option-group legend { padding:0 6px 0 0; color:var(--ca-neutral-700); font-size:13px; font-weight:700; }
+.ayana-option-group label { display:flex; min-height:42px; align-items:center; gap:9px; border:1px solid var(--ca-border); border-radius:12px; padding:7px 10px; background:#fffdfa; cursor:pointer; }
+.ayana-option-group input { accent-color:var(--ca-accent); }
+.ayana-option-group label span { flex:1; font-size:13px; }
+.ayana-option-group label strong { color:var(--ca-accent-800); font-size:12px; }
+.ayana-option-group label del { color:var(--ca-muted); font-size:11px; }
+.store-grab { margin:0 auto 16px; background:var(--ca-border); }
+.store-sheet .sheet-close,.booking-sheet .booking-close { top:12px; right:14px; background:var(--ca-neutral-200); }
+.store-sheet .option-section { margin:0 0 12px; border-top:1px solid var(--ca-border); padding:10px 0 0; }
+.store-sheet .option-choice { min-height:42px; border-color:var(--ca-border); border-radius:12px; background:#fffdfa; }
+.store-sheet .option-choice.chosen { border-color:var(--ca-accent); background:var(--ca-accent-100); box-shadow:none; }
+.store-sheet .store-primary,.booking-sheet .booking-confirm { border-radius:999px; background:var(--ca-accent); }
+.booking-sheet .booking-cancel { border-radius:999px; background:var(--ca-neutral-200); }
+.store-order-sheet { width:min(100%,680px); }
+.store-order-sheet .cart-lines { display:grid; gap:9px; margin:0 0 12px; }
+.store-order-sheet .cart-line { align-items:center; gap:10px; border:1px solid rgba(130,121,106,.16); border-radius:20px; padding:10px; background:var(--ca-bg); }
+.store-order-sheet .cart-item-icon { display:grid; width:58px; height:58px; flex:none; place-items:center; border-radius:13px; background:var(--ca-neutral-200); font-size:25px; }
+.store-order-sheet .cart-line-info strong { color:var(--ca-ink); font:400 15px/1.2 'Caprasimo',system-ui,sans-serif; }
+.store-order-sheet .cart-line-info b { color:var(--ca-accent-800); font-size:12px; }
+.store-order-sheet .quantity-picker { flex:none; gap:9px; border:1px solid var(--ca-border); border-radius:999px; padding:3px; }
+.store-order-sheet .quantity-picker button { display:grid; width:32px; height:32px; place-items:center; border:0; border-radius:50%; background:var(--ca-accent-100); color:var(--ca-accent-800); }
+.store-order-sheet .cart-note-toggle { color:var(--ca-accent-800); }
+.store-order-sheet .store-step-title { border-top:1px solid rgba(130,121,106,.18); padding-top:14px; color:var(--ca-neutral-700); font-size:11px; }
+.store-order-sheet .store-member-card { border-radius:19px; background:var(--ca-sage-100); color:var(--ca-sage-800); }
+.store-order-sheet .store-payment-card { border-color:var(--ca-border); background:var(--ca-card); }
+.store-order-sheet .store-payment-card.is-active { border-color:var(--ca-accent); background:var(--ca-accent-100); }
+.store-success .success-mark { width:64px; height:64px; background:#e1eecc; color:var(--ca-sage-800); }
+@media (max-width:699px) {
+  .luna-public-header,.ayana-store .store-topbar { gap:8px; padding:10px 14px; }
+  .luna-public-header>img,.ayana-store .store-topbar .ayana-logo { max-width:68px; height:30px; }
+  .luna-public-header h1,.luna-store-heading h1 { font-size:21px; }
+  .ayana-screen-eyebrow { font-size:10px; }
+  .ayana-store .store-topbar { margin:0 -18px; }
+  .ayana-store .store-topbar .store-cart-top { min-width:33px; }
+  .luna-store-login { width:33px; height:33px; }
+  .luna-public-content { padding:16px 14px 30px; }
+  .ayana-screen-tabs { gap:14px; padding:0 14px; }
+  .ayana-screen-tabs>button { white-space:nowrap; }
+  .ayana-date-strip { margin:0 -14px 8px; padding:2px 14px 4px; }
+  .ayana-public-session { grid-template-columns:58px minmax(0,1fr); gap:10px; padding:12px; }
+  .ayana-public-session-time { grid-row:1 / span 2; padding-right:8px; }
+  .ayana-public-session-time strong { font-size:17px; }
+  .ayana-public-session-action { grid-column:2; min-width:0; margin-top:8px; text-align:left; }
+  .ayana-public-session-action>.ayana-session-book-actions>button { width:100%; min-height:39px; padding-inline:8px; font-size:12px; }
+  .ayana-public-offer { grid-template-columns:minmax(0,1fr) minmax(148px,44%); gap:10px; padding:14px; }
+  .ayana-public-offer-purchase { padding-left:10px; }
+  .ayana-order-categories { justify-content:flex-start; padding-inline:18px; }
+  .ayana-order-filter-bar { margin-inline:-18px; }
+  .ayana-product-card { grid-template-columns:64px minmax(0,1fr) 38px; gap:9px; }
+  .ayana-product-card>img,.ayana-product-emoji { width:64px; height:64px; }
+  .ayana-product-card-add { width:38px; height:38px; }
+  .ayana-cart-bar { right:12px; left:12px; }
+}
+@media (max-width:430px) {
+  .luna-public-header,.ayana-store .store-topbar { gap:6px; }
+  .luna-public-header>img,.ayana-store .store-topbar .ayana-logo { max-width:48px; height:28px; }
+  .luna-public-header h1,.luna-store-heading h1 { font-size:18px; }
+  .ayana-store .store-topbar .store-language button,.luna-public-header .booking-language button { min-width:27px; padding-inline:4px; }
+  .luna-store-login { width:31px; height:31px; }
+}
+
+/* Booking uses the native Luna screen layout, with language beside its actions. */
+.ayana-booking .luna-public-header { min-height:78px; justify-content:space-between; padding:10px max(18px,calc((100vw - 1020px)/2)); }
+.ayana-booking .luna-booking-title { min-width:0; flex:1; }
+.ayana-booking .luna-booking-title h1 { margin:3px 0 0; font:400 clamp(23px,4vw,34px)/1.1 'Caprasimo',system-ui,sans-serif; }
+.ayana-booking .luna-partner-logo { width:auto; max-width:110px; height:36px; object-fit:contain; }
+.ayana-booking .luna-account-button,.ayana-booking .luna-close-button { display:grid; width:42px; height:42px; flex:none; place-items:center; border:0; border-radius:50%; cursor:pointer; }
+.ayana-booking .luna-account-button { background:var(--ca-ink); color:#fff; }
+.ayana-booking .luna-close-button { background:var(--ca-card); color:var(--ca-ink); box-shadow:var(--ca-shadow-sm); }
+.ayana-booking .booking-language { flex:none; margin-left:0; border-color:var(--ca-border); background:var(--ca-card); }
+.ayana-booking .luna-public-content { width:min(100%,1020px); margin:0 auto; padding:16px 18px 30px; }
+.ayana-booking .ayana-planning-controls { gap:6px; }
+.ayana-booking .ayana-course-filter-row { gap:7px; }
+.ayana-booking .ayana-filter-heading { gap:6px; }
+.ayana-booking .ayana-course-filter-pill { max-width:min(320px,55vw); }
+.ayana-booking .ayana-course-filter-pill select { padding-right:31px; }
+.ayana-booking .ayana-course-filter-pill>svg { position:absolute; right:10px; pointer-events:none; color:var(--ca-accent-800); }
+.ayana-booking .ayana-course-filter-reset { display:grid; width:34px; height:34px; flex:none; place-items:center; border:0; border-radius:50%; background:transparent; color:var(--ca-accent-800); cursor:pointer; }
+.ayana-booking .ayana-course-filter-reset:hover { background:var(--ca-accent-100); }
+.ayana-booking .ayana-date-strip { margin-bottom:8px; }
+.ayana-booking .ayana-public-session { grid-template-columns:76px minmax(0,1fr) auto; align-items:center; }
+.ayana-booking .ayana-session-meta { margin:5px 0 0; color:var(--ca-neutral-700); font-size:13px; }
+.ayana-booking .ayana-coach-details { display:flex; align-items:center; gap:9px; min-width:0; margin-top:6px; }
+.ayana-booking .ayana-coach-details-copy { display:grid; min-width:0; gap:2px; }
+.ayana-booking .ayana-coach-name-line { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.ayana-booking .ayana-coach-name { color:var(--ca-ink); font-size:13px; font-weight:600; }
+.ayana-booking .ayana-coach-duration { color:var(--ca-neutral-700); font-size:12px; }
+.ayana-booking .ayana-coach-avatar { display:grid; width:38px; height:38px; flex:0 0 38px; place-items:center; border:1px solid rgba(130,121,106,.18); border-radius:50%; object-fit:cover; }
+.ayana-booking .ayana-coach-avatar-fallback { font-size:12px; font-weight:700; }
+.ayana-booking .ayana-coach-language-flags { display:inline-flex; gap:3px; white-space:nowrap; }
+.ayana-booking .ayana-coach-language-flags>span { font-size:14px; }
+.ayana-booking .ayana-session-facts { display:flex; flex-direction:column; gap:5px; }
+.ayana-booking .ayana-session-facts>span { display:inline-flex; align-items:center; gap:7px; color:var(--ca-muted); font-size:12px; white-space:nowrap; }
+.ayana-booking .ayana-session-facts svg { color:var(--ca-accent-800); }
+.ayana-booking .ayana-session-book-actions.has-wellpass { gap:5px; }
+.ayana-booking .ayana-session-book-actions>.ayana-wellpass-action { background:var(--ca-sage-800); }
+.ayana-booking .ayana-session-book-actions>.ayana-wellpass-action:hover { background:#272e1b; }
+.ayana-booking .ayana-session-conditions { margin-top:7px; }
+.ayana-booking .ayana-session-conditions ul { margin:6px 0 0; padding-left:18px; }
+.ayana-booking .ayana-public-offer { margin:0; }
+
+/* Same sign-in drawer as the Luna client app. */
+:is(.ayana-booking,.ayana-store) .luna-auth-backdrop { z-index:90; align-items:flex-end; padding:0; }
+:is(.ayana-booking,.ayana-store) :is(.booking-sheet,.store-sheet).ayana-login-sheet { width:min(100%,420px); max-height:calc(100dvh - 24px); border-radius:28px 28px 0 0; padding:14px 24px max(28px,env(safe-area-inset-bottom)); text-align:left; }
+:is(.ayana-booking,.ayana-store) .ayana-login-sheet .ayana-grab { width:36px; height:4px; margin:0 auto 18px; border-radius:4px; background:var(--ca-border); }
+:is(.ayana-booking,.ayana-store) .ayana-login-sheet .ayana-mark { display:block; width:34px; height:34px; margin:0 auto 8px; object-fit:contain; }
+:is(.ayana-booking,.ayana-store) .ayana-login-sheet h2 { max-width:none; margin:0 28px 18px; padding:0; text-align:center; font:400 24px/1.2 'Caprasimo',system-ui,sans-serif; }
+:is(.ayana-booking,.ayana-store) .ayana-login-subtitle { max-width:300px; margin:0 auto 16px; color:var(--ca-neutral-700); text-align:center; font-size:14.5px; line-height:1.45; }
+:is(.ayana-booking,.ayana-store) .ayana-auth-actions { display:grid; gap:9px; }
+:is(.ayana-booking,.ayana-store) .ayana-auth-actions button { display:flex; min-height:46px; align-items:center; justify-content:space-between; border:1.5px solid var(--ca-border); border-radius:999px; padding:0 16px; background:var(--ca-card); color:var(--ca-ink); font:600 14px 'Figtree',sans-serif; cursor:pointer; }
+:is(.ayana-booking,.ayana-store) .ayana-auth-actions button:hover { border-color:var(--ca-accent); background:var(--ca-accent-100); }
+:is(.ayana-booking,.ayana-store) .ayana-divider { display:flex; align-items:center; gap:10px; margin:18px 0; color:var(--ca-muted); font-size:10px; font-weight:700; letter-spacing:.07em; }
+:is(.ayana-booking,.ayana-store) .ayana-divider::before,:is(.ayana-booking,.ayana-store) .ayana-divider::after { height:1px; flex:1; background:var(--ca-border); content:''; }
+:is(.ayana-booking,.ayana-store) .ayana-login-sheet form label { display:block; margin-bottom:6px; color:var(--ca-neutral-700); font-size:12px; font-weight:700; }
+:is(.ayana-booking,.ayana-store) .ayana-login-sheet form input:not([type='checkbox']) { width:100%; height:46px; border:1.5px solid var(--ca-border); border-radius:999px; padding:0 15px; background:#fff; color:var(--ca-ink); font:400 15px 'Figtree',sans-serif; }
+:is(.ayana-booking,.ayana-store) .ayana-login-sheet .ayana-code-input { height:54px!important; border:2px solid var(--ca-border)!important; border-radius:16px!important; background:var(--ca-card)!important; text-align:center!important; font:600 23px 'Figtree',sans-serif!important; letter-spacing:.5em; }
+:is(.ayana-booking,.ayana-store) .ayana-code-step { text-align:center; }
+:is(.ayana-booking,.ayana-store) .ayana-code-step h3 { margin:4px 0 5px; font:400 20px/1.25 'Caprasimo',system-ui,sans-serif; }
+:is(.ayana-booking,.ayana-store) .ayana-code-step>p { margin:0 auto 14px; color:var(--ca-neutral-700); font-size:14px; line-height:1.45; }
+:is(.ayana-booking,.ayana-store) .ayana-code-links { display:flex; justify-content:space-between; gap:12px; margin-top:12px; }
+:is(.ayana-booking,.ayana-store) .ayana-code-links button { border:0; padding:4px 0; background:transparent; color:var(--ca-accent-800); font-size:13px; font-weight:600; }
+:is(.ayana-booking,.ayana-store) .ayana-login-profile-fields { display:grid; gap:8px; margin-top:12px; }
+:is(.ayana-booking,.ayana-store) .ayana-login-profile-fields>p { margin:0 0 3px; color:var(--ca-neutral-700); font-size:13px; line-height:1.4; }
+:is(.ayana-booking,.ayana-store) .ayana-send-link { width:100%; min-height:46px; margin-top:10px; border:0; border-radius:999px; background:var(--ca-ink); color:#fff; font:600 14px 'Figtree',sans-serif; cursor:pointer; }
+:is(.ayana-booking,.ayana-store) .ayana-login-method-link { display:block; margin:12px auto 0; border:0; background:none; color:var(--ca-accent-800); font:600 14px 'Figtree',sans-serif; text-decoration:underline; cursor:pointer; }
+:is(.ayana-booking,.ayana-store) .ayana-login-error { margin:10px 0 0; color:#a33e23; font-size:12px; }
+:is(.ayana-booking,.ayana-store) .ayana-login-sheet .ayana-sheet-close { position:absolute; top:12px; right:12px; display:grid; width:38px; height:38px; place-items:center; border:0; border-radius:50%; background:var(--ca-neutral-200); color:var(--ca-ink); cursor:pointer; }
+.ayana-booking .luna-wellpass-backdrop { z-index:90; align-items:flex-end; padding:0; }
+.ayana-booking .booking-sheet.ayana-wellpass-sheet { display:flex; width:min(100%,620px); max-height:min(92dvh,900px); flex-direction:column; overflow:auto; overscroll-behavior:contain; border-radius:28px 28px 0 0; padding:14px 20px max(24px,env(safe-area-inset-bottom)); background:var(--ca-card); box-shadow:var(--ca-shadow-lg); animation:ayana-wellpass-up .24s cubic-bezier(.2,.8,.2,1); }
+.ayana-booking .ayana-wellpass-sheet .ayana-grab { width:36px; height:4px; flex:none; margin:0 auto 18px; border-radius:4px; background:var(--ca-border); }
+.ayana-booking .ayana-wellpass-sheet h2 { max-width:none; margin:2px 42px 12px 0; font:400 25px/1.2 'Caprasimo',system-ui,sans-serif; }
+.ayana-booking .ayana-wellpass-sheet .ayana-sheet-close { position:absolute; top:12px; right:12px; display:grid; width:38px; height:38px; place-items:center; border:0; border-radius:50%; background:var(--ca-neutral-200); color:var(--ca-ink); cursor:pointer; }
+.ayana-booking .ayana-wellpass-sheet .ayana-booking-recap { display:grid; flex:none; gap:7px; margin-bottom:12px; border:1px solid var(--ca-border); border-radius:17px; padding:14px; background:#fffdfa; color:var(--ca-neutral-700); font-size:13px; line-height:1.45; }
+.ayana-booking .ayana-wellpass-sheet .ayana-booking-recap>strong { color:var(--ca-ink); font:400 19px/1.2 'Caprasimo',system-ui,sans-serif; }
+.ayana-booking .ayana-wellpass-sheet .ayana-error { width:min(100%,680px); margin:0 auto 10px; border-radius:12px; padding:10px 12px; background:var(--ca-accent-100); color:var(--ca-accent-800); font-size:13px; }
+.ayana-booking .ayana-wellpass-fields { display:grid; flex:none; gap:10px; margin:4px 0 8px; }
+.ayana-booking .ayana-wellpass-fields label { display:grid; gap:5px; color:var(--ca-neutral-700); font-size:12px; font-weight:700; }
+.ayana-booking .ayana-wellpass-fields input { min-height:44px; border:1px solid var(--ca-border); border-radius:13px; padding:9px 12px; background:#fffdfa; color:var(--ca-ink); font:400 15px 'Figtree',sans-serif; }
+.ayana-booking .ayana-wellpass-sheet .ayana-booking-confirm-actions { display:flex; flex:none; gap:9px; margin-top:8px; }
+.ayana-booking .ayana-booking-confirm-actions button { min-height:48px; flex:1; margin-top:0; border-radius:999px; padding:0 18px; font:700 14px 'Figtree',sans-serif; cursor:pointer; }
+.ayana-booking .ayana-booking-confirm-actions .ayana-secondary-action { border:1px solid var(--ca-border); background:transparent; color:var(--ca-neutral-800); }
+.ayana-booking .ayana-booking-confirm-actions .ayana-wellpass-confirm { border:0; background:var(--ca-sage-800); color:#fff; }
+.ayana-booking .ayana-booking-confirm-actions .ayana-wellpass-confirm:hover { background:var(--ca-sage-900); }
+.ayana-booking .ayana-booking-confirm-actions button:disabled { opacity:.5; cursor:default; }
+@keyframes ayana-wellpass-up { from { transform:translateY(24px); opacity:.7; } to { transform:translateY(0); opacity:1; } }
+@media (max-width:620px) {
+  .ayana-booking .booking-sheet.ayana-wellpass-sheet { width:100%; max-height:94dvh; border-radius:26px 26px 0 0; padding-inline:16px; }
+  .ayana-booking .luna-public-header { min-height:76px; gap:9px; padding:11px 15px; }
+  .ayana-booking .luna-booking-title h1 { font-size:27px; }
+  .ayana-booking .luna-partner-logo { max-width:48px; height:28px; }
+  .ayana-booking .luna-public-content { padding:12px 14px 24px; }
+  .ayana-booking .ayana-course-filter-pill { max-width:calc(100vw - 165px); }
+  .ayana-booking .ayana-public-session { grid-template-columns:58px minmax(0,1fr); gap:10px; padding:12px; }
+  .ayana-booking .ayana-public-session-time { grid-row:1 / span 2; padding-right:8px; }
+  .ayana-booking .ayana-public-session-action { grid-column:2; margin-top:8px; }
+  .ayana-booking .ayana-public-session-action>.ayana-session-book-actions { width:100%; }
+  .ayana-booking .ayana-public-session-action>.ayana-session-book-actions>button { width:100%; }
+}

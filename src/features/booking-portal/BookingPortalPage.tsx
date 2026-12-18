@@ -3,12 +3,12 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { BrowserRouter, Route, Routes, useParams, useSearchParams } from 'react-router-dom'
-import ayanaLogo from '@/assets/logo.png'
 import { PhoneInput } from '@/components/ui/phone-input'
 import { validatePhone } from '@/lib/phone'
 import { createPublicAccessLink, type PublicAccessChannel } from '@/lib/public-access'
 import './i18n'
 import './booking-portal.css'
+import '../public-luna-theme.css'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api'
 
@@ -50,7 +50,7 @@ type ClassProductOffer = {
 }
 
 type Schedule = {
-  customer: { name: string; slug: string }
+  customer: { name: string; slug: string; logoUrl?: string | null; logoIconUrl?: string | null }
   location: {
     name: string
     slug: string
@@ -172,6 +172,17 @@ function responseMessage(payload: { message?: string | string[] }, fallback: str
   return Array.isArray(payload.message) ? payload.message.join(' ') : payload.message || fallback
 }
 
+function scheduleDates(timezone?: string) {
+  const parts = new Intl.DateTimeFormat('en', { timeZone: timezone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())
+  const today = Object.fromEntries(parts.map((part) => [part.type, part.value]))
+  const start = new Date(`${today.year}-${today.month}-${today.day}T12:00:00Z`)
+  return Array.from({ length: 22 }, (_, index) => {
+    const date = new Date(start)
+    date.setUTCDate(start.getUTCDate() + index)
+    return date.toISOString().slice(0, 10)
+  })
+}
+
 const coachLanguageFlags: Record<string, string> = {
   ar: '🇸🇦', bg: '🇧🇬', bn: '🇧🇩', ca: '🏴', cs: '🇨🇿', da: '🇩🇰', de: '🇩🇪', el: '🇬🇷', en: '🇬🇧',
   es: '🇪🇸', et: '🇪🇪', fa: '🇮🇷', fi: '🇫🇮', fr: '🇫🇷', he: '🇮🇱', hi: '🇮🇳', hr: '🇭🇷', hu: '🇭🇺',
@@ -196,20 +207,20 @@ function BookingCoach({ name, languages, imageUrl, duration }: { name?: string |
   const [imageFailed, setImageFailed] = useState(false)
   const firstName = name?.trim().split(/\s+/).filter(Boolean)[0] ?? name
   const codes = [...new Set((languages ?? []).map((code) => code.trim().toLowerCase()).filter(Boolean))]
-  if (!name) return <div className="booking-session-duration">{duration} min</div>
+  if (!name) return <p className="ayana-session-meta">{duration} min</p>
   let hash = 0
   for (const character of (firstName ?? name).toLocaleLowerCase()) hash = (hash * 31 + character.charCodeAt(0)) | 0
   const avatar = coachAvatarPalette[Math.abs(hash) % coachAvatarPalette.length]
-  return <div className="booking-session-coach">
+  return <div className="ayana-coach-details">
     {imageUrl && !imageFailed
-      ? <img className="booking-session-coach-avatar" src={imageUrl} alt="" aria-hidden="true" onError={() => setImageFailed(true)} />
-      : <span className="booking-session-coach-avatar booking-session-coach-initials" style={{ backgroundColor: avatar.background, color: avatar.color }} aria-hidden="true">{coachInitials(name)}</span>}
-    <div className="booking-session-coach-copy">
-      <div className="booking-session-coach-name">
-        <span>{firstName}</span>
-        {codes.map((code) => <span key={code} className="booking-session-coach-flag" title={code.toUpperCase()}>{coachLanguageFlags[code] ?? '🌐'}</span>)}
+      ? <img className="ayana-coach-avatar" src={imageUrl} alt="" aria-hidden="true" onError={() => setImageFailed(true)} />
+      : <span className="ayana-coach-avatar ayana-coach-avatar-fallback" style={{ backgroundColor: avatar.background, color: avatar.color }} aria-hidden="true">{coachInitials(name)}</span>}
+    <div className="ayana-coach-details-copy">
+      <div className="ayana-coach-name-line">
+        <span className="ayana-coach-name">{firstName}</span>
+        <span className="ayana-coach-language-flags">{codes.map((code) => <span key={code} title={code.toUpperCase()}>{coachLanguageFlags[code] ?? '🌐'}</span>)}</span>
       </div>
-      <span className="booking-session-duration">{duration} min</span>
+      <span className="ayana-coach-duration">{duration} min</span>
     </div>
   </div>
 }
@@ -268,7 +279,7 @@ function BookingPortalRoute() {
     return value === 'morning' || value === 'midday' || value === 'evening' ? value : 'all'
   })
   const [selectedDate, setSelectedDate] = useState(() => searchParams.get('date') ?? '')
-  const [sessionLayout, setSessionLayout] = useState<'list' | 'grid'>(() => searchParams.get('layout') === 'grid' ? 'grid' : 'list')
+  const [sessionLayout] = useState<'list' | 'grid'>(() => searchParams.get('layout') === 'grid' ? 'grid' : 'list')
   const [activeSection, setActiveSection] = useState<'planning' | 'offers'>(() => searchParams.get('section') === 'offers' ? 'offers' : 'planning')
   const [cancellationQuote, setCancellationQuote] = useState<CancellationQuote | null>(null)
   const [quoteLoading, setQuoteLoading] = useState(false)
@@ -297,6 +308,8 @@ function BookingPortalRoute() {
   const [accessPhone, setAccessPhone] = useState('')
   const [accessFieldErrors, setAccessFieldErrors] = useState<Partial<Record<'firstName' | 'lastName' | 'phone', string>>>({})
   const [accessCode, setAccessCode] = useState('')
+  const [accessPasswordMode, setAccessPasswordMode] = useState(false)
+  const [accessPassword, setAccessPassword] = useState('')
   const [emailAccessLoading, setEmailAccessLoading] = useState(false)
   const [emailVerificationOpen, setEmailVerificationOpen] = useState(false)
   const [emailVerificationEmail, setEmailVerificationEmail] = useState('')
@@ -529,7 +542,7 @@ function BookingPortalRoute() {
     if (sessionFilter !== 'booked') return sessions
     return member ? sessions.filter((session) => booked.has(session.id)) : []
   }, [schedule, member, sessionFilter, booked])
-  const sessionDates = useMemo(() => [...new Set(memberSessions.map((session) => session.localDate))].sort(), [memberSessions])
+  const sessionDates = useMemo(() => scheduleDates(schedule?.location.timezone), [schedule?.location.timezone])
   const classNames = useMemo(() => [...new Set(memberSessions.map((session) => session.name))].sort((a, b) => a.localeCompare(b)), [memberSessions])
   const visibleSessions = useMemo(() => memberSessions.filter((session) => {
     if (classFilter !== 'all' && session.name !== classFilter) return false
@@ -546,31 +559,10 @@ function BookingPortalRoute() {
       return groups
     }, {})
   }, [visibleSessions])
-  const selectedDateIndex = sessionDates.indexOf(selectedDate)
-  const dateWindowStart = Math.max(0, Math.min(selectedDateIndex - 3, sessionDates.length - 7))
-  const dateWindow = sessionDates.slice(dateWindowStart, dateWindowStart + 7)
   const selectedDateSessions = sessionsByDate[selectedDate] ?? []
-  const refreshScheduleForDate = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const response = await apiFetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}`, { cache: 'no-store' })
-      const payload = await response.json().catch(() => ({})) as Schedule & { message?: string | string[] }
-      if (!response.ok) throw new Error(responseMessage(payload, t("This schedule could not be found.")))
-      setSchedule(payload)
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("Could not load the schedule."))
-    } finally {
-      setLoading(false)
-    }
-  }
+  const displayedSessions = sessionFilter === 'booked' ? visibleSessions : selectedDateSessions
   const selectDate = (date: string) => {
     setSelectedDate(date)
-    void refreshScheduleForDate()
-  }
-  const moveSelectedDate = (offset: number) => {
-    const nextIndex = Math.max(0, Math.min(sessionDates.length - 1, selectedDateIndex + offset))
-    if (sessionDates[nextIndex]) selectDate(sessionDates[nextIndex])
   }
   const selectedClassBalance = selected && member ? member.classCreditBalances?.[selected.classTypeId] : undefined
   const needsCredits = Boolean(selected && member && selectedAction === 'book' && !selectedClassBalance?.unlimited && (forcedOfferFlow || (selectedClassBalance?.credits ?? 0) < selected.creditCost))
@@ -602,20 +594,33 @@ function BookingPortalRoute() {
     setAccessPhone('')
     setAccessFieldErrors({})
     setAccessCode('')
+    setAccessPasswordMode(false)
+    setAccessPassword('')
     setAccessModal({ view: 'choose', state, email: '' })
   }
-  const backInAccessFlow = () => {
-    if (emailAccessLoading) return
-    setAccessError('')
-    setAccessCode('')
-    setAccessModal((current) => current?.view === 'code'
-      ? { ...current, view: 'email', verificationId: undefined }
-      : current?.view === 'email'
-        ? { ...current, view: 'choose', verificationId: undefined }
-        : null)
-  }
-  const requestEmailAccessCode = async (event: FormEvent<HTMLFormElement>) => {
+  const loginWithPassword = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!accessModal) return
+    setEmailAccessLoading(true)
+    setAccessError('')
+    try {
+      const response = await apiFetch(`${API_URL}/public-access/email/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ customerSlug, locationSlug, destination: 'BOOKING', email: accessEmail.trim(), password: accessPassword, language, state: accessModal.state }),
+      })
+      const payload = await response.json().catch(() => ({})) as { url?: string; message?: string | string[] }
+      if (response.status === 401) throw new Error(t("Invalid email or password."))
+      if (!response.ok || !payload.url) throw new Error(responseMessage(payload, t("Invalid email or password.")))
+      window.location.assign(payload.url)
+    } catch (reason) {
+      setAccessError(reason instanceof Error ? reason.message : t("Invalid email or password."))
+    } finally {
+      setEmailAccessLoading(false)
+    }
+  }
+  const requestEmailAccessCode = async (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault()
     if (!accessModal) return
     if (accessProfileRequired) {
       const errors: Partial<Record<'firstName' | 'lastName' | 'phone', string>> = {}
@@ -659,6 +664,7 @@ function BookingPortalRoute() {
         return
       }
       if (!payload.verificationId) throw new Error(responseMessage(payload, t("Could not send the code.")))
+      setAccessCode('')
       setAccessModal({ ...accessModal, view: 'code', email: accessEmail.trim(), verificationId: payload.verificationId })
     } catch (reason) {
       setAccessError(reason instanceof Error ? reason.message : (t("Could not send the code.")))
@@ -853,6 +859,12 @@ function BookingPortalRoute() {
       layout: sessionLayout,
       resumeSession: session.id,
     })
+  }
+
+  const openWellpassBooking = (session: ClassSession) => {
+    openBooking(session)
+    setAccessModal(null)
+    setEgymPanelOpen(true)
   }
 
   const openCancellation = async (session: ClassSession, bookingId: string) => {
@@ -1290,107 +1302,55 @@ function BookingPortalRoute() {
     const billingLabel = offer.billingInterval && offer.billingInterval !== 'ONCE'
       ? `${t("Billed")} ${offer.billingInterval.toLowerCase()}`
       : (t("One-time payment"))
+    const openOffer = () => {
+      setOfferCheckoutError('')
+      setOfferEmailBelongsToAnotherAccount(false)
+      if (!member) {
+        openAccessModal({ ...accessState(selected ? 'session' : 'page'), section: 'offers', resumeOffer: offer.id }, guestEmail.trim())
+        return
+      }
+      setOfferToPurchase(offer)
+    }
+    if (standalone) return <article className="ayana-public-offer" key={offer.id}>
+      <div className="ayana-public-offer-details"><h2>{offer.name}</h2>{offer.description && <p>{offer.description}</p>}<small>{creditsLabel}{offer.validityDays ? ` · ${offer.validityDays} ${t("days validity")}` : ''} · {billingLabel}{offer.minimumCommitmentMonths ? ` · ${offer.minimumCommitmentMonths} ${t("months minimum commitment")}` : ''}</small>{!!offer.perks?.length && <small>{offer.perks.join(' · ')}</small>}</div>
+      <div className="ayana-public-offer-purchase"><span className="ayana-discount-price"><strong>{price}</strong>{originalPrice && <><del>{originalPrice}</del><span className="ayana-discount-badge">−{offer.discountPercent != null ? `${offer.discountPercent}%` : new Intl.NumberFormat(locale, { style: 'currency', currency: offer.currency || 'EUR' }).format(offer.discountAmount ?? 0)} {offer.partnershipName}</span></>}</span><button type="button" onClick={openOffer}>{t("Buy")}</button></div>
+    </article>
     return <article className={`booking-offer${standalone ? ' booking-offer-standalone' : ''}`} key={offer.id}>
       <div><strong>{offer.name}</strong><b><span>{price}</span>{originalPrice ? <><del>{originalPrice}</del><small className="booking-partnership-discount">−{offer.discountPercent != null ? `${offer.discountPercent}%` : new Intl.NumberFormat(locale, { style: 'currency', currency: offer.currency || 'EUR' }).format(offer.discountAmount ?? 0)} {offer.partnershipName}</small></> : null}</b></div>
       {offer.description && <p>{offer.description}</p>}
       <small>{creditsLabel}{offer.validityDays ? ` · ${offer.validityDays} ${t("days validity")}` : ''} · {billingLabel}{offer.minimumCommitmentMonths ? ` · ${offer.minimumCommitmentMonths} ${t("months minimum commitment")}` : ''}</small>
       {!!offer.perks?.length && <small>{offer.perks.join(' · ')}</small>}
-      <button type="button" className="booking-offer-buy" onClick={() => {
-        setOfferCheckoutError('')
-        setOfferEmailBelongsToAnotherAccount(false)
-        if (!member) {
-          openAccessModal({ ...accessState(selected ? 'session' : 'page'), section: 'offers', resumeOffer: offer.id }, guestEmail.trim())
-          return
-        }
-        setOfferToPurchase(offer)
-      }}>{t("Buy")}<span>→</span></button>
+      <button type="button" className="booking-offer-buy" onClick={openOffer}>{t("Buy")}<span>→</span></button>
     </article>
   }
 
-  const refreshPlanning = async () => {
-    setSchedule(null)
-    setLoading(true)
-    setError('')
-    try {
-      const response = await apiFetch(`${API_URL}/public-booking/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}`, { cache: 'no-store' })
-      const payload = await response.json().catch(() => ({})) as Schedule & { message?: string | string[] }
-      if (!response.ok) throw new Error(responseMessage(payload, t("Could not load the schedule.")))
-      setSchedule(payload)
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t("Could not load the schedule."))
-    } finally {
-      setLoading(false)
-    }
-  }
-
   return <main className="ayana-booking">
-    <header className="booking-topbar"><img src={ayanaLogo} alt="Ayana Feelness Club" /><span>{t("SCHEDULE & BOOKING")}</span><div className="booking-language" role="group" aria-label={t("Language")}><button type="button" aria-pressed={language === 'fr'} className={language === 'fr' ? 'active' : ''} onClick={() => changeLanguage('fr')}>FR</button><button type="button" aria-pressed={language === 'en'} className={language === 'en' ? 'active' : ''} onClick={() => changeLanguage('en')}>EN</button></div></header>
+    <header className="luna-public-header"><div className="luna-booking-title"><span className="ayana-screen-eyebrow">{schedule?.location.name || t("Schedule")}</span><h1>{activeSection === 'offers' ? t("Prices & memberships") : t("Schedule")}</h1></div>{schedule?.customer.logoUrl && <img className="luna-partner-logo" src={schedule.customer.logoUrl} alt={schedule.customer.name} />}{member && <span className="ayana-credit-badge">{member.hasUnlimitedContract ? t("unlimited") : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(member.creditBalance)} ${t("credits")}`}</span>}{!member && <button type="button" className="luna-account-button" onClick={() => openAccessModal(accessState())} aria-label={t("Sign in")} title={t("Sign in")}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg></button>}{member && <button type="button" className="luna-account-button" onClick={logout} aria-label={t("Log out")} title={t("Log out")}>↪</button>}<div className="booking-language" role="group" aria-label={t("Language")}><button type="button" aria-pressed={language === 'fr'} className={language === 'fr' ? 'active' : ''} onClick={() => changeLanguage('fr')}>FR</button><button type="button" aria-pressed={language === 'en'} className={language === 'en' ? 'active' : ''} onClick={() => changeLanguage('en')}>EN</button></div><button type="button" className="luna-close-button" aria-label={t("Close")} onClick={() => { if (document.referrer) window.location.assign(document.referrer); else window.location.assign('https://ayana.club') }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button></header>
     {loading ? <div className="booking-loading"><span className="booking-spinner" />{t("Loading schedule…")}</div> : error ? <section className="booking-empty"><p className="booking-eyebrow">AYANA FEELNESS CLUB</p><h1>{t("Schedule unavailable")}</h1><p>{error}</p></section> : <>
-      <section className="booking-hero">
-        <p className="booking-eyebrow">{schedule?.location.name}</p>
-        <h1>{activeSection === 'offers' ? (t("Our plans")) : (t("Class schedule"))}<br /><em>{schedule?.location.name}</em></h1>
-        <p>{activeSection === 'offers'
-          ? (t("Choose a pack or membership to book classes."))
-          : (t("Choose your class and book in just a few taps."))}</p>
-        <div className="booking-hero-pillars" aria-label={t("The Ayana experience")}>
-          <div><span aria-hidden="true">♧</span><p>Reformer<br />Pilates</p></div>
-          <div><span aria-hidden="true">☕</span><p>Coffee<br />Matcha</p></div>
-          <div><span aria-hidden="true">✧</span><p>Wellness<br />Lifestyle</p></div>
-        </div>
-      </section>
-
-      {member
-        ? <section className="booking-member">
-          <div className="booking-member-identity"><span className="booking-avatar">{(member.identity.firstName?.[0] ?? member.identity.lastName?.[0] ?? 'A').toUpperCase()}</span><div><span>{t("Signed in")}</span><strong>{[member.identity.firstName, member.identity.lastName].filter(Boolean).join(' ')}</strong></div></div>
-          <div className="booking-member-actions"><div className="booking-balance"><b>{member.hasUnlimitedContract ? '∞' : new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(member.creditBalance)}</b><span>{member.hasUnlimitedContract ? (t("unlimited")) : (t("credits"))}</span></div><button type="button" className="booking-member-plans" onClick={() => { setActiveSection('offers'); setOffersReloadKey((value) => value + 1) }}><span aria-hidden="true">▤</span>{t("Packs & memberships")}<b>→</b></button><button type="button" className="booking-logout" onClick={logout} aria-label={t("Log out")} title={t("Log out")}>↪</button></div>
-        </section>
-        : activeSection !== 'offers' && sessionFilter !== 'booked' && <section className="booking-login-card"><div><strong>{t("Sign in to your Ayana account")}</strong><span>{t("Return to the schedule with your bookings and credits.")}</span></div><div>{renderAccessButtons(accessState(), 'booking-whatsapp-cta')}{accessError && <p className="booking-error" role="alert">{accessError}</p>}</div></section>}
-      {notice && <div className="booking-notice" role="status">{notice}</div>}
-
-      <nav className="booking-section-tabs" role="tablist" aria-label={t("Schedule and plans")}>
-      <button type="button" role="tab" aria-selected={activeSection === 'planning'} className={activeSection === 'planning' ? 'active' : ''} onClick={() => { setActiveSection('planning'); setOffersReloadKey((value) => value + 1); void refreshPlanning() }}><span aria-hidden="true">▣</span>{t("Schedule")}</button>
-      <button type="button" role="tab" aria-selected={activeSection === 'offers'} className={activeSection === 'offers' ? 'active' : ''} onClick={() => { setActiveSection('offers'); setOffersReloadKey((value) => value + 1) }}><span aria-hidden="true">◇</span>{t("Packs & memberships")}</button>
+      <nav className="ayana-screen-tabs" role="tablist" aria-label={t("Schedule and plans")}>
+        <button type="button" role="tab" aria-selected={activeSection === 'planning'} className={activeSection === 'planning' ? 'is-active' : ''} onClick={() => setActiveSection('planning')}>{t("Schedule")}</button>
+        <button type="button" role="tab" aria-selected={activeSection === 'offers'} className={activeSection === 'offers' ? 'is-active' : ''} onClick={() => { setActiveSection('offers'); setOffersReloadKey((value) => value + 1) }}>{t("Prices & memberships")}</button>
       </nav>
+      <div className="luna-public-content">
+      {notice && <div className="booking-notice" role="status">{notice}</div>}
 
       {activeSection === 'planning' && <>
         <section className="booking-calendar-controls" aria-label={t("Choose a date and filter classes")}>
-          <div className="booking-date-carousel">
-            <button type="button" className="booking-date-arrow" aria-label={t("Previous days")} disabled={!selectedDateIndex || selectedDateIndex < 0} onClick={() => moveSelectedDate(-1)}>‹</button>
-            <div className="booking-date-strip">
-              {dateWindow.map((date) => {
+          <div className="ayana-planning-controls">
+            <div className="ayana-class-filter" role="group" aria-label={t("Show classes or my bookings")}><button type="button" className={sessionFilter === 'all' ? 'is-active' : ''} aria-pressed={sessionFilter === 'all'} onClick={() => setSessionFilter('all')}>{t("All classes")}</button><button type="button" className={sessionFilter === 'booked' ? 'is-active' : ''} aria-pressed={sessionFilter === 'booked'} onClick={() => setSessionFilter('booked')}>{t("My classes")}</button></div>
+            <div className="ayana-course-filter-row"><span className="ayana-filter-heading"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h8M15 6h6M3 18h6M13 18h8" /><path d="M13 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4z" /><path d="M11 16a2 2 0 1 1 0 4 2 2 0 0 1 0-4z" /></svg>{t("Filters")}</span><label className="ayana-course-filter-pill"><select value={classFilter} onChange={(event) => setClassFilter(event.target.value)} aria-label={t("Class type")}><option value="all">{t("All class types")}</option>{classNames.map((name) => <option value={name} key={name}>{name}</option>)}</select><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></label><button type="button" className="ayana-course-filter-reset" onClick={() => { setClassFilter('all'); setTimeFilter('all') }} aria-label={t("Reset filters")} title={t("Reset filters")}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2" /></svg></button></div>
+          </div>
+          {sessionFilter === 'all' && <div className="ayana-date-strip">
+              {sessionDates.map((date) => {
                 const parts = formatDateParts(date)
-                return <button type="button" key={date} className={`booking-date-option${date === selectedDate ? ' active' : ''}`} aria-pressed={date === selectedDate} onClick={() => selectDate(date)}>
+                return <button type="button" key={date} className={date === selectedDate ? 'is-active' : ''} aria-pressed={date === selectedDate} onClick={() => selectDate(date)}>
                   <span>{parts.weekday}</span><strong>{parts.day}</strong>
                 </button>
               })}
-            </div>
-            <button type="button" className="booking-date-arrow" aria-label={t("Next days")} disabled={selectedDateIndex < 0 || selectedDateIndex >= sessionDates.length - 1} onClick={() => moveSelectedDate(1)}>›</button>
-          </div>
-
-          <div className="booking-filterbar">
-            <label className="booking-filter-select booking-filter-bookings"><span aria-hidden="true">☷</span><select value={sessionFilter} onChange={(event) => setSessionFilter(event.target.value as 'all' | 'booked')} aria-label={t("Show classes or my bookings")}>
-              <option value="all">{t("All classes")}</option>
-              <option value="booked">{t("My classes")}</option>
-            </select><span className="booking-select-chevron">⌄</span></label>
-            <label className="booking-filter-select"><select value={classFilter} onChange={(event) => setClassFilter(event.target.value)} aria-label={t("Class type")}>
-              <option value="all">{t("All class types")}</option>
-              {classNames.map((name) => <option value={name} key={name}>{name}</option>)}
-            </select><span className="booking-select-chevron">⌄</span></label>
-            <label className="booking-filter-select"><select value={timeFilter} onChange={(event) => setTimeFilter(event.target.value as typeof timeFilter)} aria-label={t("Time of day")}>
-              <option value="all">{t("All times")}</option>
-              <option value="morning">{t("Morning")}</option>
-              <option value="midday">{t("Midday / afternoon")}</option>
-              <option value="evening">{t("Evening")}</option>
-            </select><span className="booking-select-chevron">⌄</span></label>
-            <div className="booking-layout-switch" role="group" aria-label={t("Class layout")}>
-              <button type="button" className={sessionLayout === 'grid' ? 'active' : ''} aria-label={t("Grid view")} aria-pressed={sessionLayout === 'grid'} onClick={() => setSessionLayout('grid')}>▦</button>
-              <button type="button" className={sessionLayout === 'list' ? 'active' : ''} aria-label={t("List view")} aria-pressed={sessionLayout === 'list'} onClick={() => setSessionLayout('list')}>☷</button>
-            </div>
-          </div>
+          </div>}
         </section>
 
-        <div className="booking-day-heading"><h2>{selectedDate ? formatDate(selectedDate) : (t("Upcoming classes"))}</h2><span>{selectedDateSessions.length} {t("classes available")}</span></div>
-        {selectedDateSessions.length === 0 ? <section className="booking-empty booking-day-empty">
+        {displayedSessions.length === 0 ? <section className="booking-empty booking-day-empty">
           {!member && sessionFilter === 'booked' ? <>
             <h2>{t("Sign in to see your classes")}</h2>
             <p>{t("Find your bookings here and manage them directly from the schedule.")}</p>
@@ -1400,8 +1360,8 @@ function BookingPortalRoute() {
             <p>{t("Choose another day or change the filters.")}</p>
             {sessionFilter === 'booked' && <button type="button" className="booking-empty-action" onClick={() => setSessionFilter('all')}>{t("View all classes")}</button>}
           </>}
-        </section> : <div className={`booking-session-list booking-session-list-${sessionLayout}`}>
-          {selectedDateSessions.map((session) => {
+        </section> : <div className="ayana-public-session-list">
+          {displayedSessions.map((session) => {
             const alreadyBooked = booked.has(session.id)
             const booking = member?.bookings.find((item) => item.sessionId === session.id)
             const availabilityLabel = alreadyBooked
@@ -1411,28 +1371,27 @@ function BookingPortalRoute() {
                 : session.availableSpots <= 3
                   ? (t("{{value0}} {{value1}}", { value0: session.availableSpots, value1: (session.availableSpots === 1 ? t("spot left") : t("spots left")) }))
                   : null
-            return <article className="booking-session" key={session.id}>
-              <div className="booking-session-time"><strong>{session.localStartTime}</strong><span>{session.localEndTime}</span></div>
-              <div className="booking-session-copy">
-                <div className="booking-session-title"><h3>{session.name}</h3>{session.category && <span>{session.category}</span>}</div>
+            return <article className="ayana-public-session" key={session.id}>
+              <div className="ayana-public-session-time"><strong>{session.localStartTime}</strong><span>{session.localEndTime}</span>{sessionFilter === 'booked' && <span>{formatDate(session.localDate)}</span>}</div>
+              <div className="ayana-public-session-main">
+                <div className="ayana-session-title-line"><h2>{session.name}</h2>{session.category && <span>{session.category}</span>}</div>
                 <BookingCoach name={session.coachName} languages={session.coachLanguages} imageUrl={session.coachImageUrl} duration={session.duration} />
-                {session.description && <details className="booking-session-terms">
+                {session.description && <details className="ayana-session-conditions">
                   <summary>Description</summary>
-                  <p className="booking-session-description">{session.description}</p>
+                  <p className="ayana-session-description">{session.description}</p>
                 </details>}
-                {session.conditions && <details className="booking-session-terms">
+                {session.conditions && <details className="ayana-session-conditions">
                   <summary>Conditions</summary>
-                  <p className="booking-conditions"><span aria-hidden="true">♧</span>{session.conditions}</p>
+                  <p><span aria-hidden="true">♧</span>{session.conditions}</p>
                 </details>}
-                {schedule?.location.cancellationPolicy && <details className="booking-session-terms">
+                {schedule?.location.cancellationPolicy && <details className="ayana-session-conditions">
                   <summary>{t("Cancellation conditions")}</summary>
                   <ul>{reservationTerms(session, schedule.location.cancellationPolicy, t).map((term) => <li key={term}>{term}</li>)}</ul>
                 </details>}
               </div>
-              <div className="booking-session-actions">
-                {availabilityLabel && <span className={`booking-spots${!alreadyBooked && (session.isWaitlist || session.availableSpots <= 0) ? ' booking-spots-full' : !alreadyBooked ? ' booking-spots-low' : ''}`}>{alreadyBooked ? '✓ ' : (session.isWaitlist || session.availableSpots <= 0) ? '• ' : '♙ '}{availabilityLabel}</span>}
-                <button type="button" className={`booking-session-action${alreadyBooked ? ' booking-manage-action' : ''}`} onClick={() => alreadyBooked && booking ? void openCancellation(session, booking.bookingId) : openBooking(session)}>{alreadyBooked ? (t("Manage / cancel")) : session.isWaitlist || session.availableSpots <= 0 ? (t("Join waitlist")) : (t("Book"))}<span>→</span></button>
-                <small>{session.creditCost} {t("credit")}{session.creditCost === 1 ? '' : 's'}</small>
+              <div className={`ayana-public-session-action${alreadyBooked ? ' has-booking' : ''}`}>
+                {alreadyBooked && availabilityLabel ? <span className="ayana-booking-status">{availabilityLabel}</span> : <div className="ayana-session-facts"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM2 10h20" /></svg>{session.creditCost} {t("credit")}{session.creditCost === 1 ? '' : 's'}</span>{availabilityLabel && <span>{availabilityLabel}</span>}</div>}
+                <div className={`ayana-session-book-actions${session.egymAvailable && !session.isWaitlist && !alreadyBooked ? ' has-wellpass' : ''}`}><button type="button" onClick={() => alreadyBooked && booking ? void openCancellation(session, booking.bookingId) : openBooking(session)}>{alreadyBooked ? (t("Manage / cancel")) : session.isWaitlist || session.availableSpots <= 0 ? (t("Join waitlist")) : (t("Book"))}</button>{session.egymAvailable && !session.isWaitlist && !alreadyBooked && <button type="button" className="ayana-wellpass-action" onClick={() => openWellpassBooking(session)}>EGYM / Wellpass</button>}</div>
               </div>
             </article>
           })}
@@ -1440,17 +1399,12 @@ function BookingPortalRoute() {
       </>}
 
       {activeSection === 'offers' && <section className="booking-plans">
-        <header className="booking-plans-heading">
-          <p className="booking-eyebrow">{t("STUDIO PLANS")}</p>
-          <h2>{t("Packs & memberships")}</h2>
-          <p>{t("Choose a plan for classes at this studio. Your credits will be added to your Ayana account.")}</p>
-        </header>
         {offersLoading && <div className="booking-loading booking-plans-loading"><span className="booking-spinner" />{t("Loading plans…")}</div>}
         {!offersLoading && offers.length === 0 && !offersError && <div className="booking-empty booking-plans-empty"><h2>{t("No plans available")}</h2><p>{t("Plans available to purchase will appear here.")}</p></div>}
         {offersError && <div className="booking-error" role="alert">{offersError}</div>}
         {offers.length > 0 && <div className="booking-plans-list">{offers.map((offer) => renderPricingOffer(offer, true))}</div>}
       </section>}
-      <footer className="booking-footer">{t("AYANA FEELNESS CLUB · ONLINE BOOKING")}</footer>
+      </div>
     </>}
 
     {offerToPurchase && !accessModal && <div className="booking-overlay booking-flow-overlay" role="presentation" onClick={() => !purchasingOfferId && setOfferToPurchase(null)}><section className="booking-sheet booking-flow-panel booking-purchase-sheet" role="dialog" aria-modal="true" aria-labelledby="booking-purchase-title" onClick={(event) => event.stopPropagation()}>
@@ -1499,7 +1453,7 @@ function BookingPortalRoute() {
       </section>
     </div>}
 
-    {selected && member && !offerToPurchase && !accessModal && <div className="booking-overlay booking-flow-overlay" role="presentation" onClick={() => !submitting && setSelected(null)}><section className="booking-sheet booking-flow-panel" role="dialog" aria-modal="true" aria-labelledby="booking-confirm-title" onClick={(event) => event.stopPropagation()}>
+    {selected && member && !egymPanelOpen && !offerToPurchase && !accessModal && <div className="booking-overlay booking-flow-overlay" role="presentation" onClick={() => !submitting && setSelected(null)}><section className="booking-sheet booking-flow-panel" role="dialog" aria-modal="true" aria-labelledby="booking-confirm-title" onClick={(event) => event.stopPropagation()}>
       <div className="booking-flow-nav"><button type="button" disabled={submitting} onClick={() => setSelected(null)}><span aria-hidden="true">←</span>{t("Back to schedule")}</button><button type="button" aria-label={t("Close")} disabled={submitting} onClick={() => setSelected(null)}>×</button></div>
       <button type="button" className="booking-close" aria-label={t("Close")} disabled={submitting} onClick={() => setSelected(null)}>×</button>
       <p className="booking-eyebrow">{bookingUpsell ? (t("BOOKING CONFIRMED")) : selectedAction === 'cancel' ? (t("CANCELLATION POLICY")) : (t("BOOKING SUMMARY"))}</p>
@@ -1534,7 +1488,7 @@ function BookingPortalRoute() {
             })}
           </div>
         </section>
-      </> : !member ? <div className="booking-auth-hint"><p>{t("Sign in to book this class.")}</p>{renderAccessButtons(accessState('session'), 'booking-whatsapp-cta')}{accessError && <div className="booking-error" role="alert">{accessError}</div>}</div>
+      </> : !member && !egymPanelOpen ? <div className="booking-auth-hint"><p>{t("Sign in to book this class.")}</p>{renderAccessButtons(accessState('session'), 'booking-whatsapp-cta')}{accessError && <div className="booking-error" role="alert">{accessError}</div>}</div>
         : selectedAction === 'cancel' ? <div className="booking-cancellation-policy">
           {quoteLoading ? <p>{t("Checking cancellation policy…")}</p> : cancellationQuote ? <>
             {cancellationQuote.isLate
@@ -1562,19 +1516,23 @@ function BookingPortalRoute() {
           setBookingError('')
           setEgymError('')
         }}>{egymPanelOpen ? (t("Close Wellpass")) : (t("Reserve with Wellpass"))}<span>{egymPanelOpen ? '−' : '→'}</span></button>
-        {egymPanelOpen && <div className="booking-egym-fields">
-          <label className="booking-first-name"><span>{t("Wellpass code")}</span><input autoComplete="off" required value={egymCode} onChange={(event) => setEgymCode(event.target.value)} placeholder={t("Enter your code")} /></label>
-          {!member && <>
-            <label className="booking-first-name"><span>{t("First name")}</span><input autoComplete="given-name" required maxLength={80} value={guestFirstName} onChange={(event) => updateGuestDraft('firstName', event.target.value)} /></label>
-            <label className="booking-first-name"><span>{t("Last name")}</span><input autoComplete="family-name" required maxLength={80} value={guestLastName} onChange={(event) => updateGuestDraft('lastName', event.target.value)} /></label>
-          </>}
-          {(!member || !member.identity.email?.trim()) && <label className="booking-first-name"><span>{t("Email")}</span><input type="email" autoComplete="email" required maxLength={254} value={member ? egymEmail : guestEmail} onChange={(event) => member ? setEgymEmail(event.target.value) : updateGuestDraft('email', event.target.value)} placeholder={t("name@example.com")} /></label>}
-          {egymError && <div className="booking-error" role="alert">{egymError}</div>}
-          <button type="button" className="booking-egym-submit" disabled={submitting} onClick={() => void confirmEgymBooking()}>{submitting ? (t("Checking…")) : (t("Confirm with Wellpass"))}<span>→</span></button>
-        </div>}
       </section>}
       {bookingError && <div className="booking-error" role="alert">{bookingError}</div>}
       <div className={`booking-sheet-actions${bookingUpsell ? ' booking-sheet-actions-done' : ''}`}>{bookingUpsell ? <button type="button" className="booking-confirm" onClick={() => { setBookingUpsell(null); setSelected(null) }}>{t("Done")}</button> : <><button type="button" className="booking-cancel" disabled={submitting} onClick={() => setSelected(null)}>{selectedAction === 'cancel' ? (t("Keep booking")) : (t("Close"))}</button>{member && selectedAction === 'cancel' && cancellationQuote?.canCancel && <button type="button" className="booking-confirm booking-danger" disabled={submitting || quoteLoading} onClick={() => void cancelBooking()}>{submitting ? (t("Cancelling…")) : (t("Confirm cancellation"))}</button>}{member && selectedAction === 'book' && <button type="button" className="booking-confirm" disabled={submitting || needsCredits || (!member.identity.firstName?.trim() && !firstNameDraft.trim())} onClick={() => void createBooking()}>{submitting ? (t("Booking…")) : (t("Confirm booking"))}</button>}</>}</div>
+    </section></div>}
+
+    {selected && egymPanelOpen && !offerToPurchase && !accessModal && <div className="booking-overlay luna-wellpass-backdrop" role="presentation" onClick={() => { if (!submitting) { setEgymPanelOpen(false); setSelected(null) } }}><section className="booking-sheet ayana-wellpass-sheet" role="dialog" aria-modal="true" aria-labelledby="booking-wellpass-title" onClick={(event) => event.stopPropagation()}>
+      <button type="button" className="booking-close ayana-sheet-close" aria-label={t("Close")} disabled={submitting} onClick={() => { setEgymPanelOpen(false); setSelected(null) }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg></button><div className="ayana-grab" aria-hidden="true" />
+      <h2 id="booking-wellpass-title">{t("Reserve with Wellpass")}</h2>
+      <div className="ayana-booking-recap"><strong>{selected.name}</strong><span>{formatDate(selected.localDate)} · {selected.localStartTime}–{selected.localEndTime}</span>{schedule?.location.name && <span>{schedule.location.name}</span>}</div>
+      <div className="ayana-wellpass-fields">
+        <label>{t("Wellpass code")}<input autoComplete="off" value={egymCode} onChange={(event) => setEgymCode(event.target.value)} /></label>
+        {(!member?.identity.email?.trim()) && <label>{t("Email")}<input type="email" autoComplete="email" maxLength={254} value={member ? egymEmail : guestEmail} onChange={(event) => member ? setEgymEmail(event.target.value) : updateGuestDraft('email', event.target.value)} /></label>}
+        {!member && <><label>{t("First name")}<input autoComplete="given-name" maxLength={80} value={guestFirstName} onChange={(event) => updateGuestDraft('firstName', event.target.value)} /></label><label>{t("Last name")}<input autoComplete="family-name" maxLength={80} value={guestLastName} onChange={(event) => updateGuestDraft('lastName', event.target.value)} /></label></>}
+        {member && !member.identity.firstName?.trim() && <label>{t("First name")}<input autoComplete="given-name" maxLength={80} value={firstNameDraft} onChange={(event) => setFirstNameDraft(event.target.value)} /></label>}
+      </div>
+      {egymError && <div className="ayana-error" role="alert">{egymError}</div>}
+      <div className="ayana-booking-confirm-actions"><button type="button" className="ayana-secondary-action" disabled={submitting} onClick={() => { setEgymPanelOpen(false); setSelected(null) }}>{t("Close")}</button><button type="button" className="ayana-primary-action ayana-wellpass-confirm" disabled={submitting} onClick={() => void confirmEgymBooking()}>{submitting ? t("Checking…") : t("Confirm with Wellpass")}</button></div>
     </section></div>}
 
     {bookingConfirmation && <div className="booking-overlay booking-flow-overlay" role="presentation" onClick={() => setBookingConfirmation(null)}><section className="booking-sheet booking-flow-panel booking-success-sheet" role="dialog" aria-modal="true" aria-labelledby="booking-success-title" onClick={(event) => event.stopPropagation()}>
@@ -1593,52 +1551,28 @@ function BookingPortalRoute() {
       <button type="button" className="booking-confirm booking-success-done" onClick={() => setBookingConfirmation(null)}>{t("Back to schedule")}</button>
     </section></div>}
 
-    {accessModal && <div className="booking-overlay booking-flow-overlay" role="presentation" onClick={() => !emailAccessLoading && setAccessModal(null)}><section className="booking-sheet booking-flow-panel booking-access-sheet" role="dialog" aria-modal="true" aria-labelledby="booking-access-title" onClick={(event) => event.stopPropagation()}>
-      <div className="booking-flow-nav"><button type="button" disabled={emailAccessLoading} onClick={backInAccessFlow}><span aria-hidden="true">←</span>{accessModal.view === 'choose' ? (t("Back")) : (t("Previous"))}</button><button type="button" aria-label={t("Close")} disabled={emailAccessLoading} onClick={() => setAccessModal(null)}>×</button></div>
-      <button type="button" className="booking-close" aria-label={t("Close")} disabled={emailAccessLoading} onClick={() => setAccessModal(null)}>×</button>
-      <p className="booking-eyebrow">AYANA</p>
-      <h2 id="booking-access-title">{accessModal.view === 'choose' ? (t("Sign in to your Ayana account")) : accessModal.view === 'email' ? (t("Sign in with email")) : (t("Check your email"))}</h2>
-      {accessModal.view === 'choose' ? <div className="booking-access-methods">
-        <button type="button" className="booking-access-method booking-access-email" onClick={() => { setAccessError(''); setAccessModal({ ...accessModal, view: 'email' }) }}>{t("Continue with email")}<span>→</span></button>
-        {schedule?.location.whatsappNumber && <button type="button" className="booking-access-method booking-access-whatsapp" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('WHATSAPP', accessModal.state)}>{accessLoading === 'WHATSAPP' ? (t("Preparing…")) : (t("Continue with WhatsApp"))}<span>↗</span></button>}
-        {schedule?.location.telegramBotUsername && <button type="button" className="booking-access-method booking-access-telegram" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('TELEGRAM', accessModal.state)}>{accessLoading === 'TELEGRAM' ? (t("Preparing…")) : (t("Continue with Telegram"))}<span>↗</span></button>}
-      </div> : accessModal.view === 'email' ? <form className="booking-access-form" onSubmit={(event) => void requestEmailAccessCode(event)}>
-        <p>{t("Enter your email address. If you already have an account, you’ll be signed in. Otherwise, we’ll create your Ayana account after verification.")}</p>
-        <label className="booking-first-name">{t("Email")}<input type="email" autoComplete="email" autoFocus required maxLength={254} value={accessEmail} onChange={(event) => {
-          setAccessEmail(event.target.value)
-          if (accessProfileRequired) {
-            setAccessProfileRequired(false)
-            setAccessFirstName('')
-            setAccessLastName('')
-            setAccessPhone('')
-            setAccessFieldErrors({})
-          }
-        }} placeholder={t("name@example.com")} /></label>
-        {accessProfileRequired && <>
-          <p>{t("Complete your details to create your Ayana account.")}</p>
-          <label className="booking-first-name">{t("First name")}<input aria-invalid={Boolean(accessFieldErrors.firstName)} autoComplete="given-name" maxLength={80} value={accessFirstName} onChange={(event) => { setAccessFirstName(event.target.value); setAccessFieldErrors((current) => ({ ...current, firstName: undefined })) }} placeholder={t("First name")} />{accessFieldErrors.firstName && <span className="booking-field-error" role="alert">{accessFieldErrors.firstName}</span>}</label>
-          <label className="booking-first-name">{t("Last name")}<input aria-invalid={Boolean(accessFieldErrors.lastName)} autoComplete="family-name" maxLength={80} value={accessLastName} onChange={(event) => { setAccessLastName(event.target.value); setAccessFieldErrors((current) => ({ ...current, lastName: undefined })) }} placeholder={t("Last name")} />{accessFieldErrors.lastName && <span className="booking-field-error" role="alert">{accessFieldErrors.lastName}</span>}</label>
-          <div className="booking-purchase-field"><PhoneInput label={t("Phone number")} value={accessPhone} placeholder={t("Phone number__numero-de-telephone")} nativeCountrySelector compactCountrySelector controlLayout="wide-number" onValueChange={(value) => { setAccessPhone(value); setAccessFieldErrors((current) => ({ ...current, phone: undefined })) }} />{accessFieldErrors.phone && <span className="booking-field-error" role="alert">{accessFieldErrors.phone}</span>}</div>
-        </>}
-        <button type="submit" className="booking-confirm" disabled={emailAccessLoading}>{emailAccessLoading ? (t("Sending…")) : (t("Send me a code"))}</button>
-        <button type="button" className="booking-cancel" disabled={emailAccessLoading} onClick={() => { setAccessError(''); setAccessModal({ ...accessModal, view: 'choose' }) }}>{t("Back to sign-in options")}</button>
-      </form> : <form className="booking-access-form" onSubmit={(event) => void verifyEmailAccessCode(event)}>
-        <p>{t("Enter the 6-digit code sent to {{value0}}.", { value0: accessModal.email })}</p>
-        <label className="booking-first-name">{t("Verification code")}<input inputMode="numeric" autoComplete="one-time-code" autoFocus required minLength={6} maxLength={6} pattern="[0-9]{6}" value={accessCode} onChange={(event) => setAccessCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" /></label>
-        <button type="submit" className="booking-confirm" disabled={emailAccessLoading || accessCode.length !== 6}>{emailAccessLoading ? (t("Verifying…")) : (t("Verify and open schedule"))}</button>
-        <button type="button" className="booking-cancel" disabled={emailAccessLoading} onClick={() => {
-          setAccessError('')
-          setAccessCode('')
-          setAccessEmail('')
-          setAccessProfileRequired(false)
-          setAccessFirstName('')
-          setAccessLastName('')
-          setAccessPhone('')
-          setAccessFieldErrors({})
-          setAccessModal({ ...accessModal, view: 'email', email: '', verificationId: undefined })
-        }}>{t("Use a different email")}</button>
-      </form>}
-      {accessError && <div className="booking-error" role="alert">{accessError}</div>}
+    {accessModal && <div className="booking-overlay luna-auth-backdrop" role="presentation" onClick={() => !emailAccessLoading && setAccessModal(null)}><section className="booking-sheet ayana-login-sheet" role="dialog" aria-modal="true" aria-labelledby="booking-access-title" onClick={(event) => event.stopPropagation()}>
+      <button type="button" className="booking-close ayana-sheet-close" aria-label={t("Close")} disabled={emailAccessLoading} onClick={() => setAccessModal(null)}>×</button>
+      <div className="ayana-grab" aria-hidden="true" />{schedule?.customer.logoIconUrl && <img className="ayana-mark" src={schedule.customer.logoIconUrl} alt={schedule.customer.name} />}
+      <h2 id="booking-access-title">{t("Sign in or sign up")}</h2><p className="ayana-login-subtitle">{t("Book classes, manage bookings and order coffee ahead.")}</p>
+      {accessModal.view === 'code' ? <form className="ayana-code-step" onSubmit={(event) => void verifyEmailAccessCode(event)}>
+        <h3>{t("Check your email")}</h3><p>{t("Enter the 6-digit code sent to {{value0}}.", { value0: accessModal.email })}<br />{t("Check your spam folder")}</p>
+        <label htmlFor="booking-login-code">{t("Verification code")}</label><input id="booking-login-code" className="ayana-code-input" inputMode="numeric" autoComplete="one-time-code" autoFocus required minLength={6} maxLength={6} pattern="[0-9]{6}" value={accessCode} onChange={(event) => setAccessCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" />
+        <button type="submit" className="ayana-send-link" disabled={emailAccessLoading || accessCode.length !== 6}>{emailAccessLoading ? t("Verifying…") : t("Sign in")}</button>
+        {accessError && <p className="ayana-login-error" role="alert">{accessError}</p>}
+        <div className="ayana-code-links"><button type="button" disabled={emailAccessLoading} onClick={() => { setAccessPasswordMode(true); setAccessModal({ ...accessModal, view: 'email' }) }}>{t("Enter my password")}</button><button type="button" disabled={emailAccessLoading} onClick={() => void requestEmailAccessCode()}>{t("Resend code")}</button><button type="button" disabled={emailAccessLoading} onClick={() => { setAccessCode(''); setAccessModal({ ...accessModal, view: 'email', verificationId: undefined }) }}>{t("Use a different email")}</button></div>
+      </form> : <>
+        <div className="ayana-auth-actions">{schedule?.location.whatsappNumber && <button type="button" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('WHATSAPP', accessModal.state)}>{t("Continue with WhatsApp")}<span>↗</span></button>}{schedule?.location.telegramBotUsername && <button type="button" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('TELEGRAM', accessModal.state)}>{t("Continue with Telegram")}<span>↗</span></button>}</div>
+        <div className="ayana-divider"><span>{t("Or by email")}</span></div>
+        <form className="luna-auth-form" onSubmit={(event) => void (accessPasswordMode ? loginWithPassword(event) : requestEmailAccessCode(event))}>
+          <label htmlFor="booking-login-email">{t("Email address")}</label><input id="booking-login-email" type="email" autoComplete="email" autoFocus required maxLength={254} value={accessEmail} onChange={(event) => { setAccessEmail(event.target.value); if (accessProfileRequired) { setAccessProfileRequired(false); setAccessFirstName(''); setAccessLastName(''); setAccessPhone(''); setAccessFieldErrors({}) } }} />
+          {accessProfileRequired && <div className="ayana-login-profile-fields"><p>{t("Complete your details to create your Ayana account.")}</p><label htmlFor="booking-login-first-name">{t("First name")}</label><input id="booking-login-first-name" aria-invalid={Boolean(accessFieldErrors.firstName)} autoComplete="given-name" value={accessFirstName} onChange={(event) => setAccessFirstName(event.target.value)} />{accessFieldErrors.firstName && <p className="ayana-login-error">{accessFieldErrors.firstName}</p>}<label htmlFor="booking-login-last-name">{t("Last name")}</label><input id="booking-login-last-name" aria-invalid={Boolean(accessFieldErrors.lastName)} autoComplete="family-name" value={accessLastName} onChange={(event) => setAccessLastName(event.target.value)} />{accessFieldErrors.lastName && <p className="ayana-login-error">{accessFieldErrors.lastName}</p>}<PhoneInput label={t("Phone number")} value={accessPhone} placeholder={t("Phone number__numero-de-telephone")} nativeCountrySelector compactCountrySelector controlLayout="wide-number" onValueChange={setAccessPhone} />{accessFieldErrors.phone && <p className="ayana-login-error">{accessFieldErrors.phone}</p>}</div>}
+          {accessPasswordMode && <><label htmlFor="booking-login-password">{t("Password")}</label><input id="booking-login-password" type="password" autoComplete="current-password" required minLength={6} value={accessPassword} onChange={(event) => setAccessPassword(event.target.value)} /></>}
+          <button type="submit" className="ayana-send-link" disabled={emailAccessLoading}>{accessPasswordMode ? t("Sign in") : (emailAccessLoading ? t("Sending…") : t("Send code"))}</button>
+          {!accessProfileRequired && <button className="ayana-login-method-link" type="button" disabled={emailAccessLoading} onClick={() => { setAccessPasswordMode(!accessPasswordMode); setAccessPassword(''); setAccessError('') }}>{accessPasswordMode ? t("Receive a code") : t("Enter my password")}</button>}
+          {accessError && <p className="ayana-login-error" role="alert">{accessError}</p>}
+        </form>
+      </>}
     </section></div>}
     {emailVerificationOpen && <div className="booking-overlay booking-flow-overlay" role="presentation" onClick={() => !emailVerificationLoading && setEmailVerificationOpen(false)}><section className="booking-sheet booking-flow-panel booking-access-sheet" role="dialog" aria-modal="true" aria-labelledby="booking-email-verification-title" onClick={(event) => event.stopPropagation()}>
       <div className="booking-flow-nav"><button type="button" disabled={emailVerificationLoading} onClick={() => setEmailVerificationOpen(false)}><span aria-hidden="true">←</span>{t('Back to schedule')}</button><button type="button" aria-label={t('Close')} disabled={emailVerificationLoading} onClick={() => setEmailVerificationOpen(false)}>×</button></div>

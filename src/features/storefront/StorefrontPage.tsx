@@ -1,10 +1,10 @@
 import { apiFetch } from '../../lib/api-fetch'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import ayanaLogo from '@/assets/logo.png'
 import { PhoneInput } from '@/components/ui/phone-input'
 import { createPublicAccessLink, type PublicAccessChannel } from '@/lib/public-access'
 import './storefront.css'
+import '../public-luna-theme.css'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api'
 const CART_KEY = 'ayana-storefront-cart'
@@ -15,7 +15,7 @@ type Variant = { id: string; label: string; price: number; originalPrice?: numbe
 type Product = { id: string; name: string; description?: string | null; categoryId?: string; category: string; imageUrl?: string | null; discountPercent?: number; partnershipName?: string; variants: Variant[]; modifierGroups: ModifierGroup[] }
 type StoreCategory = { id: string; name: string; imageUrl?: string | null; productCount: number }
 type PrefillChoice = { product: Product; variant?: Variant; options: Record<string, string[]>; quantity: number; missingOption: boolean }
-type Catalog = { customer: { name: string; slug: string }; location: { name: string; slug: string; whatsappNumber?: string | null; telegramBotUsername?: string | null }; currency: string; acceptsProductOrders?: boolean; paymentMethods?: { online: boolean; terminal: boolean }; categories?: StoreCategory[]; products: Product[] }
+type Catalog = { customer: { name: string; slug: string; logoUrl?: string | null; logoIconUrl?: string | null }; location: { name: string; slug: string; whatsappNumber?: string | null; telegramBotUsername?: string | null }; currency: string; acceptsProductOrders?: boolean; paymentMethods?: { online: boolean; terminal: boolean }; categories?: StoreCategory[]; products: Product[] }
 type CartLine = { key: string; productId: string; name: string; variantId: string; variantLabel: string; unitPrice: number; quantity: number; modifierIds: string[]; modifierNames: string[]; modifierTotal: number }
 type Identity = { token?: string; firstName?: string; lastName?: string; email?: string; phone?: string }
 type StorefrontLanguage = 'fr' | 'en'
@@ -192,18 +192,8 @@ function StorefrontRoute() {
     setAccessModal(null)
     setAccessError('')
   }
-  const backInAccessFlow = () => {
-    if (emailAccessLoading) return
-    setAccessError('')
-    setAccessCode('')
-    setAccessModal((current) => current?.view === 'code'
-      ? { ...current, view: 'email', verificationId: undefined }
-      : current?.view === 'email'
-        ? { ...current, view: 'choose', verificationId: undefined }
-        : null)
-  }
-  const requestEmailAccessCode = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const requestEmailAccessCode = async (event?: React.FormEvent<HTMLFormElement>) => {
+    event?.preventDefault()
     if (!accessModal) return
     setEmailAccessLoading(true)
     setAccessError('')
@@ -222,6 +212,7 @@ function StorefrontRoute() {
       })
       const payload = await response.json().catch(() => ({})) as { verificationId?: string; message?: string | string[] }
       if (!response.ok || !payload.verificationId) throw new Error(Array.isArray(payload.message) ? payload.message.join(' ') : payload.message || tr('Impossible d’envoyer le code.', 'Could not send the code.'))
+      setAccessCode('')
       setAccessModal({ ...accessModal, view: 'code', email: accessEmail.trim(), verificationId: payload.verificationId })
     } catch (reason) {
       setAccessError(reason instanceof Error ? reason.message : tr('Impossible d’envoyer le code.', 'Could not send the code.'))
@@ -258,26 +249,10 @@ function StorefrontRoute() {
   const stripeEmailLocked = accessModal?.state.returnToSuccess === true && Boolean(successContact.email.trim())
   const renderAccessModal = () => {
     if (!accessModal) return null
-    return <div className="store-overlay store-access-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !emailAccessLoading && !accessLoading) setAccessModal(null) }}><section className="store-sheet store-access-sheet" role="dialog" aria-modal="true" aria-labelledby="store-access-title">
-      <div className="store-access-nav"><button type="button" disabled={emailAccessLoading || Boolean(accessLoading)} onClick={backInAccessFlow}><span aria-hidden="true">←</span>{accessModal.view === 'choose' ? tr('Retour', 'Back') : tr('Précédent', 'Previous')}</button><button type="button" aria-label={tr('Fermer', 'Close')} disabled={emailAccessLoading || Boolean(accessLoading)} onClick={() => setAccessModal(null)}>×</button></div>
-      <p className="store-eyebrow">AYANA</p>
-      <h2 id="store-access-title">{accessModal.view === 'choose' ? tr('Connecte-toi à ton compte Ayana', 'Sign in to your Ayana account') : accessModal.view === 'email' ? tr('Connexion par e-mail', 'Sign in with email') : tr('Vérifie ton e-mail', 'Check your email')}</h2>
-      {accessModal.view === 'choose' ? <div className="store-access-methods">
-        <button type="button" className="store-access-email" onClick={() => { setAccessError(''); setAccessModal({ ...accessModal, view: 'email' }) }}>{tr('Continuer avec e-mail', 'Continue with email')}<span>→</span></button>
-        {catalog?.location.whatsappNumber && <button type="button" className="store-access-whatsapp" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('WHATSAPP')}>{accessLoading === 'WHATSAPP' ? tr('Préparation…', 'Preparing…') : tr('Continuer avec WhatsApp', 'Continue with WhatsApp')}<span>↗</span></button>}
-        {catalog?.location.telegramBotUsername && <button type="button" className="store-access-telegram" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('TELEGRAM')}>{accessLoading === 'TELEGRAM' ? tr('Préparation…', 'Preparing…') : tr('Continuer avec Telegram', 'Continue with Telegram')}<span>↗</span></button>}
-        {catalog && !catalog.location.whatsappNumber && !catalog.location.telegramBotUsername && <small>{tr('Seule la connexion par e-mail est disponible pour cette boutique.', 'Only email sign-in is available for this shop.')}</small>}
-      </div> : accessModal.view === 'email' ? <form className="store-access-form" onSubmit={(event) => void requestEmailAccessCode(event)}>
-        <p>{stripeEmailLocked ? tr('On utilise l’adresse e-mail de ton paiement Stripe pour te connecter.', 'We’ll use the email address from your Stripe payment to sign you in.') : tr('Saisis ton adresse e-mail. Si tu as déjà un compte, tu seras connecté·e. Sinon, ton compte Ayana sera créé après vérification.', 'Enter your email address. If you already have an account, you’ll be signed in. Otherwise, your Ayana account will be created after verification.')}</p>
-        <label>{tr('E-mail', 'Email')}<input type="email" autoComplete="email" autoFocus={!stripeEmailLocked} readOnly={stripeEmailLocked} required maxLength={254} value={accessEmail} onChange={(event) => setAccessEmail(event.target.value)} placeholder="adresse@exemple.com" /></label>
-        <button type="submit" className="store-primary" disabled={emailAccessLoading}>{emailAccessLoading ? tr('Envoi…', 'Sending…') : tr('Recevoir un code', 'Send me a code')}<span>→</span></button>
-      </form> : <form className="store-access-form" onSubmit={(event) => void verifyEmailAccessCode(event)}>
-        <p>{tr(`Saisis le code à 6 chiffres envoyé à ${accessModal.email}.`, `Enter the 6-digit code sent to ${accessModal.email}.`)}</p>
-        <label>{tr('Code de vérification', 'Verification code')}<input inputMode="numeric" autoComplete="one-time-code" autoFocus required minLength={6} maxLength={6} pattern="[0-9]{6}" value={accessCode} onChange={(event) => setAccessCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" /></label>
-        <button type="submit" className="store-primary" disabled={emailAccessLoading || accessCode.length !== 6}>{emailAccessLoading ? tr('Vérification…', 'Verifying…') : tr('Valider et continuer', 'Verify and continue')}<span>→</span></button>
-        <button type="button" className="store-access-secondary" disabled={emailAccessLoading} onClick={() => { setAccessError(''); setAccessCode(''); setAccessModal({ ...accessModal, view: 'email', verificationId: undefined }) }}>{tr('Changer d’adresse e-mail', 'Use a different email')}</button>
-      </form>}
-      {accessError && <p className="store-form-error" role="alert">{accessError}</p>}
+    return <div className="store-overlay luna-auth-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !emailAccessLoading && !accessLoading) setAccessModal(null) }}><section className="store-sheet ayana-login-sheet" role="dialog" aria-modal="true" aria-labelledby="store-access-title">
+      <button type="button" className="sheet-close ayana-sheet-close" aria-label={tr('Fermer', 'Close')} disabled={emailAccessLoading || Boolean(accessLoading)} onClick={() => setAccessModal(null)}>×</button><div className="ayana-grab" aria-hidden="true" />{catalog?.customer.logoIconUrl && <img className="ayana-mark" src={catalog.customer.logoIconUrl} alt="" />}
+      <h2 id="store-access-title">{isFrench ? `Connecte-toi à ton compte ${catalog?.customer.name ?? ''}` : `Sign in to your ${catalog?.customer.name ?? ''} account`}</h2><p className="ayana-login-subtitle">{tr('Retrouve ton compte et tes commandes', 'Access your account and orders')}</p>
+      {accessModal.view === 'code' ? <form className="ayana-code-step" onSubmit={(event) => void verifyEmailAccessCode(event)}><h3>{tr('Vérifie ton e-mail', 'Check your email')}</h3><p>{tr(`Saisis le code à 6 chiffres envoyé à ${accessModal.email}.`, `Enter the 6-digit code sent to ${accessModal.email}.`)}<br />{tr('Vérifie aussi tes indésirables.', 'Check your spam folder too.')}</p><label htmlFor="store-login-code">{tr('Code de vérification', 'Verification code')}</label><input id="store-login-code" className="ayana-code-input" inputMode="numeric" autoComplete="one-time-code" autoFocus required minLength={6} maxLength={6} pattern="[0-9]{6}" value={accessCode} onChange={(event) => setAccessCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" /><button type="submit" className="ayana-send-link" disabled={emailAccessLoading || accessCode.length !== 6}>{emailAccessLoading ? tr('Vérification…', 'Verifying…') : tr('Se connecter', 'Sign in')}</button>{accessError && <p className="ayana-login-error" role="alert">{accessError}</p>}<div className="ayana-code-links"><button type="button" disabled={emailAccessLoading} onClick={() => void requestEmailAccessCode()}>{tr('Renvoyer le code', 'Resend code')}</button><button type="button" disabled={emailAccessLoading} onClick={() => { setAccessCode(''); setAccessModal({ ...accessModal, view: 'email', verificationId: undefined }) }}>{tr('Changer d’adresse e-mail', 'Use a different email')}</button></div></form> : <><div className="ayana-auth-actions">{catalog?.location.whatsappNumber && <button type="button" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('WHATSAPP')}>{tr('Continuer avec WhatsApp', 'Continue with WhatsApp')}<span>↗</span></button>}{catalog?.location.telegramBotUsername && <button type="button" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('TELEGRAM')}>{tr('Continuer avec Telegram', 'Continue with Telegram')}<span>↗</span></button>}</div><div className="ayana-divider"><span>{tr('OU PAR E-MAIL', 'OR BY EMAIL')}</span></div><form className="luna-auth-form" onSubmit={(event) => void requestEmailAccessCode(event)}><label htmlFor="store-login-email">{tr('E-mail', 'Email')}</label><input id="store-login-email" type="email" autoComplete="email" autoFocus={!stripeEmailLocked} readOnly={stripeEmailLocked} required maxLength={254} value={accessEmail} onChange={(event) => setAccessEmail(event.target.value)} placeholder="adresse@exemple.com" /><button type="submit" className="ayana-send-link" disabled={emailAccessLoading}>{emailAccessLoading ? tr('Envoi…', 'Sending…') : tr('Recevoir un code', 'Send me a code')}</button>{accessError && <p className="ayana-login-error" role="alert">{accessError}</p>}</form></>}
     </section></div>
   }
 
@@ -452,7 +427,12 @@ function StorefrontRoute() {
     })
   }, [catalog])
   const categories = useMemo(() => ['Tout', ...new Set(categoryCards.map((item) => item.name))], [categoryCards])
-  const visibleProducts = useMemo(() => catalog?.products.filter((product) => category === 'Tout' || product.category === category) ?? [], [catalog, category])
+  useEffect(() => {
+    if (!showCategoryListing) return
+    const target = category === 'Tout' ? document.querySelector<HTMLElement>('.ayana-product-category-section') : document.getElementById(`store-category-${encodeURIComponent(category)}`)
+    const frame = requestAnimationFrame(() => target?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    return () => cancelAnimationFrame(frame)
+  }, [category, showCategoryListing, catalog])
   const selectedVariant = selectedProduct?.variants.find((variant) => variant.id === variantId)
   const selectedModifierIds = Object.values(selectedOptions).flat()
   const selectedModifierOptions = selectedProduct?.modifierGroups.flatMap((group) => group.options.filter((option) => selectedModifierIds.includes(option.id))) ?? []
@@ -819,7 +799,7 @@ function StorefrontRoute() {
   }
 
   if (location.pathname.endsWith('/success')) {
-    return <main className="ayana-store"><header className="store-topbar"><img className="ayana-logo" src={ayanaLogo} alt="Ayana Feelness Club" /><LanguageSelector language={language} onChange={changeLanguage} /></header><section className="store-success"><div className="success-mark">✓</div><p className="store-eyebrow">{tr('Commande Ayana', 'Ayana order')}</p><h1>{tr('Merci pour ta commande !', 'Thank you for your order!')}</h1><p>{whatsappReturnUrl ? tr('Ton paiement est confirmé. Tu retournes sur WhatsApp pour retrouver ta conversation avec Ayana.', 'Your payment is confirmed. You are returning to WhatsApp to continue your conversation with Ayana.') : tr('Ton paiement est confirmé.', 'Your payment is confirmed.')}</p>{orderCode && <strong className="success-code">{orderCode}</strong>}
+    return <main className="ayana-store"><header className="store-topbar">{catalog?.customer.logoUrl && <img className="ayana-logo" src={catalog.customer.logoUrl} alt={catalog.customer.name} />}<LanguageSelector language={language} onChange={changeLanguage} /></header><section className="store-success"><div className="success-mark">✓</div><p className="store-eyebrow">{tr('Commande', 'Order')}</p><h1>{tr('Merci pour ta commande !', 'Thank you for your order!')}</h1><p>{whatsappReturnUrl ? tr('Ton paiement est confirmé. Tu retournes sur WhatsApp pour retrouver ta conversation.', 'Your payment is confirmed. You are returning to WhatsApp to continue your conversation.') : tr('Ton paiement est confirmé.', 'Your payment is confirmed.')}</p>{orderCode && <strong className="success-code">{orderCode}</strong>}
       {successOrderId && successSessionId && !identity.token && <section className="success-follow-card">
         <h2>{tr('Suivre ta commande', 'Follow your order')}</h2>
         <p>{tr('Retrouve ta commande avec ton compte Ayana.', 'Find your order with your Ayana account.')}</p>
@@ -845,69 +825,67 @@ function StorefrontRoute() {
   }
 
   if (loading) return <main className="ayana-store"><div className="store-loading"><span className="store-spinner" />{tr('Ouverture de la boutique…', 'Opening the shop…')}</div></main>
-  if (error || !catalog) return <main className="ayana-store"><header className="store-topbar"><img className="ayana-logo" src={ayanaLogo} alt="Ayana Feelness Club" /><LanguageSelector language={language} onChange={changeLanguage} /></header><section className="store-empty"><h1>{tr('Boutique indisponible', 'Shop unavailable')}</h1><p>{error || tr('Cette boutique ne peut pas être affichée pour le moment.', 'This shop is currently unavailable.')}</p></section></main>
+  if (error || !catalog) return <main className="ayana-store"><header className="store-topbar">{catalog?.customer.logoUrl && <img className="ayana-logo" src={catalog.customer.logoUrl} alt={catalog.customer.name} />}<LanguageSelector language={language} onChange={changeLanguage} /></header><section className="store-empty"><h1>{tr('Boutique indisponible', 'Shop unavailable')}</h1><p>{error || tr('Cette boutique ne peut pas être affichée pour le moment.', 'This shop is currently unavailable.')}</p></section></main>
 
   return (
     <main className="ayana-store">
       <header className="store-topbar">
         {showCategoryListing && <button className="store-back" type="button" onClick={() => { setCategory('Tout'); setShowCategoryListing(false) }} aria-label={tr('Retour aux catégories', 'Back to categories')}>←</button>}
-        <button className="ayana-logo-link" type="button" onClick={() => { setCategory('Tout'); setShowCategoryListing(false) }} aria-label={tr('Accueil boutique', 'Shop home')}><img className="ayana-logo" src={ayanaLogo} alt="Ayana Feelness Club" /></button>
+        {catalog.customer.logoUrl && <button className="ayana-logo-link" type="button" onClick={() => { setCategory('Tout'); setShowCategoryListing(false) }} aria-label={tr('Accueil boutique', 'Shop home')}><img className="ayana-logo" src={catalog.customer.logoUrl} alt={catalog.customer.name} /></button>}
+        <div className="luna-store-heading"><span className="ayana-screen-eyebrow">{catalog.location.name}</span><h1>{tr('Boutique', 'Store')}</h1></div>
         <LanguageSelector language={language} onChange={changeLanguage} />
+        {!identity.token ? <button type="button" className="luna-store-login" onClick={() => openAccessModal({})} aria-label={tr('Se connecter', 'Sign in')} title={tr('Se connecter', 'Sign in')}>♙</button> : <button type="button" className="luna-store-login" onClick={logoutFromStore} aria-label={tr('Se déconnecter', 'Sign out')} title={tr('Se déconnecter', 'Sign out')}>↪</button>}
         {catalog.acceptsProductOrders !== false && <button className="store-cart-top" onClick={() => setCartOpen(true)} aria-label={`${tr('Ouvrir le panier', 'Open cart')}, ${totalCount}`}>🛒 <b>{totalCount}</b></button>}
       </header>
-      <section className="store-account-card" aria-label={tr('Compte Ayana', 'Ayana account')}>
-        {identity.token ? <>
-          <div><span>{tr('Connecté·e', 'Signed in')}</span><strong>{[identity.firstName, identity.lastName].filter(Boolean).join(' ') || identity.email || identity.phone || tr('Compte Ayana', 'Ayana account')}</strong></div>
-          <button type="button" className="store-account-logout" onClick={logoutFromStore} aria-label={tr('Se déconnecter', 'Sign out')} title={tr('Se déconnecter', 'Sign out')}>↪</button>
-        </> : <div className="store-account-login"><span>{tr('Retrouve ton compte et tes commandes', 'Access your Ayana account and orders')}</span><button type="button" className="store-login-cta" onClick={() => openAccessModal({})}>{tr('Se connecter', 'Sign in')} <span>→</span></button></div>}
-      </section>
       {catalog.acceptsProductOrders === false && <div className="store-notice" role="status">{tr('La boutique ne prend pas de commandes à emporter pour le moment. Réessaie un peu plus tard.', 'The shop is not taking pickup orders right now. Please try again later.')}</div>}
       {checkoutError && !checkoutOpen && <div className="store-notice">{checkoutError}</div>}
-      {!showCategoryListing ? <section className="store-category-home">
-        <p className="store-eyebrow">{catalog.location.name}</p>
-        <h1>{isFrench ? <>Qu’est-ce qui te<br /><em>ferait envie&nbsp;?</em></> : <>What are you<br /><em>craving?</em></>}</h1>
-        <p className="store-home-description"></p>
-        <div className="store-category-grid">
-          {categoryCards.map((item, index) => {
+      {!showCategoryListing ? <section className="luna-order-home">
+        <h1 className="ayana-order-heading">{isFrench ? 'Qu’est-ce qui te ferait envie ?' : 'What are you craving?'}</h1>
+        <div className="ayana-order-category-grid">
+          {categoryCards.map((item) => {
             const imageUrl = item.imageUrl || catalog.products.find((product) =>
               (product.categoryId === item.id || product.category === item.name) && product.imageUrl,
             )?.imageUrl
-            return <button className={`store-category-card category-card-${index % 4}`} type="button" key={item.id} onClick={() => { setCategory(item.name); setShowCategoryListing(true) }}>
-              {imageUrl ? <img className="store-category-photo" src={imageUrl} alt="" loading="lazy" /> : <span className="store-category-emoji" aria-hidden="true">{categoryEmoji(item.name)}</span>}
-              <span className="store-category-name">{item.name}</span><span className="store-category-arrow" aria-hidden="true">→</span>
+            return <button className={`ayana-order-category-card ${imageUrl ? 'has-image' : 'has-emoji'}`} type="button" key={item.id} onClick={() => { setCategory(item.name); setShowCategoryListing(true) }}>
+              {imageUrl ? <img src={imageUrl} alt="" loading="lazy" /> : <span className="ayana-order-category-emoji" aria-hidden="true">{categoryEmoji(item.name)}</span>}
+              <span className="ayana-order-category-name">{item.name}</span><span className="ayana-order-category-arrow" aria-hidden="true">→</span>
             </button>
           })}
         </div>
-        <button className="store-browse-all" type="button" onClick={() => { setCategory('Tout'); setShowCategoryListing(true) }}>{tr('Tout voir', 'Browse everything')} <span>→</span></button>
+        <button className="ayana-order-browse-all" type="button" onClick={() => { setCategory('Tout'); setShowCategoryListing(true) }}>{tr('Tout voir', 'Browse everything')} <span>→</span></button>
       </section> : <>
-      <section className="store-category-heading"><p className="store-eyebrow">{catalog.location.name}</p><h1>{category === 'Tout' ? tr('Tout le menu', 'Browse everything') : category}</h1></section>
-      <nav className="store-categories" aria-label={tr('Catégories', 'Categories')}>
-        {categories.map((item) => <button key={item} className={category === item ? 'active' : ''} onClick={() => { setCategory(item); setShowCategoryListing(true) }}>{item === 'Tout' ? tr('Tout', 'All') : item}</button>)}
-      </nav>
-      <section className="store-products">
-        {visibleProducts.map((product, index) => {
+      <div className="ayana-order-filter-bar"><nav className="ayana-order-categories" aria-label={tr('Catégories', 'Categories')}>
+        {categories.map((item) => <button key={item} className={category === item ? 'is-active' : ''} onClick={() => { setCategory(item); setShowCategoryListing(true) }}>{item === 'Tout' ? tr('Tout', 'All') : item}</button>)}
+      </nav></div>
+      <div className="ayana-product-categories">
+      {categoryCards.map((item) => <section className="ayana-product-category-section" id={`store-category-${encodeURIComponent(item.name)}`} key={item.id}>
+      <h2>{item.name}</h2><div className="ayana-product-list">
+        {catalog.products.filter((product) => product.categoryId === item.id || product.category === item.name).map((product) => {
           const availablePrices = product.variants.filter((variant) => variant.available).map((variant) => variant.price)
           const startPrice = availablePrices.length ? Math.min(...availablePrices) : Number.POSITIVE_INFINITY
           const hasPriceChoices = product.variants.filter((variant) => variant.available).length > 1 || product.modifierGroups.some((group) => group.options.some((option) => option.price !== 0))
-          return <button className="store-product" key={product.id} disabled={catalog.acceptsProductOrders === false} onClick={() => openProduct(product)}>
-            <span className={`product-art art-${index % 4} ${product.imageUrl ? 'product-art-has-image' : 'product-art-no-image'}`}>{product.imageUrl ? <img src={product.imageUrl} alt="" loading="lazy" /> : <span className="product-fallback-emoji" aria-hidden="true">{productEmoji(product.category, product.name)}</span>}</span>
-            <span className="product-copy"><span className="product-category">{product.category}</span><strong>{product.name}</strong>{product.description && <span className="product-description">{product.description}</span>}{product.discountPercent ? <small className="store-partnership-discount">−{product.discountPercent}% {product.partnershipName}</small> : null}<span className="product-buy">{Number.isFinite(startPrice) ? <>{hasPriceChoices ? `${tr('À partir de', 'From')} ` : ''}{money(startPrice, currency, language)}{product.variants.some((variant) => variant.originalPrice != null) ? <del>{money(Math.min(...product.variants.filter((variant) => variant.available).map((variant) => variant.originalPrice ?? variant.price)), currency, language)}</del> : null}</> : tr('Indisponible', 'Unavailable')} <b aria-hidden="true">＋</b></span></span>
-          </button>
+          return <article className="ayana-product-card" key={product.id}>
+            <button type="button" className="ayana-product-card-action" aria-label={`${tr('Ajouter au panier', 'Add to cart')} ${product.name}`} disabled={catalog.acceptsProductOrders === false || !Number.isFinite(startPrice)} onClick={() => openProduct(product)} />
+            {product.imageUrl ? <img src={product.imageUrl} alt="" loading="lazy" /> : <span className="ayana-product-emoji" aria-hidden="true">{productEmoji(product.category, product.name)}</span>}
+            <div><h3>{product.name}</h3>{product.description && <p>{product.description}</p>}{product.discountPercent ? <span className="ayana-discount-badge">−{product.discountPercent}% {product.partnershipName}</span> : null}<span className="ayana-discount-price"><strong>{Number.isFinite(startPrice) ? <>{hasPriceChoices ? `${tr('À partir de', 'From')} ` : ''}{money(startPrice, currency, language)}</> : tr('Indisponible', 'Unavailable')}</strong>{Number.isFinite(startPrice) && product.variants.some((variant) => variant.available && variant.originalPrice != null) ? <del>{money(Math.min(...product.variants.filter((variant) => variant.available).map((variant) => variant.originalPrice ?? variant.price)), currency, language)}</del> : null}</span></div>
+            <span className="ayana-product-card-add" aria-hidden="true">+</span>
+          </article>
         })}
-        {!visibleProducts.length && <div className="store-empty"><h2>{tr('Aucun article disponible', 'No items available')}</h2><p>{tr('La sélection de cette catégorie arrive bientôt.', 'Items in this category will be available soon.')}</p></div>}
-      </section>
-      <footer className="store-footer"><span>AYANA FEELNESS CLUB</span><span>{catalog.location.name}</span></footer>
+      </div></section>)}
+      {!catalog.products.length && <div className="store-empty"><h2>{tr('Aucun article disponible', 'No items available')}</h2><p>{tr('La sélection de cette catégorie arrive bientôt.', 'Items in this category will be available soon.')}</p></div>}
+      </div>
       </>}
 
-      {catalog.acceptsProductOrders !== false && totalCount > 0 && <button className="store-sticky-cart" onClick={() => setCartOpen(true)}><span>{tr('Voir mon panier', 'View cart')} · {totalCount} {tr(totalCount > 1 ? 'articles' : 'article', totalCount > 1 ? 'items' : 'item')}</span><b>{money(total, currency, language)}　→</b></button>}
+      {catalog.acceptsProductOrders !== false && totalCount > 0 && <button className="ayana-cart-bar" onClick={() => setCartOpen(true)}><span>{tr('Voir mon panier', 'View cart')} · {totalCount} {tr(totalCount > 1 ? 'articles' : 'article', totalCount > 1 ? 'items' : 'item')}</span><strong>{money(total, currency, language)}</strong><span>→</span></button>}
 
-      {selectedProduct && <div className="store-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeProduct() }}><section className="store-sheet" role="dialog" aria-modal="true" aria-label={selectedProduct.name}>
+      {selectedProduct && <div className="store-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) closeProduct() }}><section className="store-sheet ayana-product-sheet" role="dialog" aria-modal="true" aria-label={selectedProduct.name}>
         <button className="sheet-close" onClick={closeProduct} aria-label={tr('Fermer', 'Close')}>×</button>
-        <div className={`product-sheet-photo ${selectedProduct.imageUrl ? 'product-sheet-photo-has-image' : 'product-sheet-photo-no-image'}`}>{selectedProduct.imageUrl ? <img src={selectedProduct.imageUrl} alt="" /> : <span aria-hidden="true">{productEmoji(selectedProduct.category, selectedProduct.name)}</span>}</div>
-        <p className="store-eyebrow">{selectedProduct.category}</p><h2>{selectedProduct.name}</h2>{selectedProduct.description && <p className="sheet-description">{selectedProduct.description}</p>}
+        <div className="store-grab" aria-hidden="true" />
+        {selectedProduct.imageUrl && <img className="ayana-product-sheet-image" src={selectedProduct.imageUrl} alt="" />}
+        <h2>{selectedProduct.name}<span className="ayana-discount-price"><strong>{money(selectedUnitPrice, currency, language)}</strong>{selectedVariant?.originalPrice != null && selectedVariant.originalPrice > selectedVariant.price && <del>{money(selectedVariant.originalPrice, currency, language)}</del>}</span></h2>{selectedProduct.description && <p className="sheet-description">{selectedProduct.description}</p>}
         <label className="product-quantity-field">{tr('Quantité', 'Quantity')}<input type="number" min={1} max={50} step={1} value={selectedProductQuantity} onChange={(event) => setSelectedProductQuantity(Math.max(1, Math.min(50, Math.floor(Number(event.target.value) || 1))))} /></label>
-        {selectedProduct.variants.length > 1 && <fieldset className="option-section"><legend>{tr('Choisis ton format', 'Choose a size')}</legend>{selectedProduct.variants.map((variant) => <button type="button" key={variant.id} disabled={!variant.available} onClick={() => setVariantId(variant.id)} className={`option-choice ${variantId === variant.id ? 'chosen' : ''}`}><span>{variant.label}</span><b>{variant.available ? <>{money(variant.price, currency, language)}{variant.originalPrice != null ? <del>{money(variant.originalPrice, currency, language)}</del> : null}</> : tr('Épuisé', 'Sold out')}</b></button>)}</fieldset>}
-        {selectedProduct.modifierGroups.map((group) => <fieldset className="option-section" key={group.id}><legend>{group.name}{group.required || group.minSelect > 0 ? <small> · {tr('obligatoire', 'required')}</small> : <small> · {tr('au choix', 'optional')}</small>}</legend>{group.options.map((option) => <button type="button" key={option.id} className={`option-choice ${(selectedOptions[group.id] ?? []).includes(option.id) ? 'chosen' : ''}`} onClick={() => toggleOption(group, option)}><span>{option.name}</span><b>{option.price > 0 ? `+ ${money(option.price, currency, language)}` : option.price < 0 ? `− ${money(Math.abs(option.price), currency, language)}` : tr('Inclus', 'Included')}</b></button>)}</fieldset>)}
+        {selectedProduct.variants.length > 1 && <fieldset className="ayana-option-group"><legend>{tr('Choisis ton format', 'Choose a size')}</legend>{selectedProduct.variants.map((variant) => <label key={variant.id}><input type="radio" name="product-variant" checked={variantId === variant.id} disabled={!variant.available} onChange={() => setVariantId(variant.id)} /><span>{variant.label}</span><strong>{variant.available ? money(variant.price, currency, language) : tr('Épuisé', 'Sold out')}</strong>{variant.originalPrice != null && <del>{money(variant.originalPrice, currency, language)}</del>}</label>)}</fieldset>}
+        {selectedProduct.modifierGroups.map((group) => <fieldset className="ayana-option-group" key={group.id}><legend>{group.name}{group.required || group.minSelect > 0 ? ' *' : ''}</legend>{group.options.map((option) => <label key={option.id}><input type={group.maxSelect === 1 && group.minSelect > 0 ? 'radio' : 'checkbox'} name={group.id} checked={(selectedOptions[group.id] ?? []).includes(option.id)} onChange={() => toggleOption(group, option)} /><span>{option.name}</span><strong>{option.price > 0 ? `+ ${money(option.price, currency, language)}` : option.price < 0 ? `− ${money(Math.abs(option.price), currency, language)}` : ''}</strong></label>)}</fieldset>)}
         {optionError && <p className="store-form-error">{optionError}</p>}{selectedUnitPrice < 0 && <p className="store-form-error">{tr('Les options ne peuvent pas réduire le prix sous 0 €.', 'Options cannot reduce the price below zero.')}</p>}<button className="store-primary product-sheet-primary" disabled={!selectedVariant?.available || selectedUnitPrice < 0} onClick={addSelectedProduct}><span>{tr(editingCartKey ? 'Enregistrer les modifications' : 'Ajouter au panier', editingCartKey ? 'Save changes' : 'Add to cart')}</span><b>{money(selectedUnitPrice * selectedProductQuantity, currency, language)}</b></button>
         {isPrefillSelection && <button type="button" className="store-text-button prefill-skip" onClick={skipPrefillChoice}>{tr('Ignorer cet article', 'Skip this item')}</button>}
       </section></div>}

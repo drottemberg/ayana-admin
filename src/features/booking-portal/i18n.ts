@@ -27,6 +27,9 @@ if (!i18n.isInitialized) {
     interpolation: { escapeValue: false },
     returnNull: false,
   })
+} else {
+  i18n.addResourceBundle('en', 'bookingPortal', en, true, true)
+  i18n.addResourceBundle('fr', 'bookingPortal', fr, true, true)
 }
 
 export default i18n
