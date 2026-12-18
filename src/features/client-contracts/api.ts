@@ -95,6 +95,10 @@ export async function updateClientContractExpirationRequest(id: string, validUnt
   return apiClient.patch<ClientContract>(`/client-contracts/${id}/expiration`, { validUntil })
 }
 
+export async function updateClientContractRenewalCreditsRequest(id: string, creditsPerPeriod: number) {
+  return apiClient.patch<ClientContract>(`/client-contracts/${id}/renewal-credits`, { creditsPerPeriod })
+}
+
 export async function updateCreditMovementExpirationRequest(id: string, expiresAt: string | null) {
   return apiClient.patch<ClientContractCreditMovement>(`/client-contracts/credits/movements/${id}/expiration`, { expiresAt })
 }

@@ -43,6 +43,10 @@ export const ClientContractService = {
       label: 'Edit expiration date',
       onClick: () => { void Drawer.show(DrawerId.CreditExpiration, { kind: 'contract', contract }) },
     })
+    if (canManage && contract.creditsPerPeriod !== null) actions.push({
+      label: 'Edit renewal credits',
+      onClick: () => { void Drawer.show(DrawerId.CreditExpiration, { kind: 'renewal', contract }) },
+    })
     if (canManage && creditActions?.onGrant && contract.status === 'ACTIVE' && contract.creditsRemaining !== null) {
       actions.push({ label: 'Grant credits', onClick: () => creditActions.onGrant!(contract) })
     }

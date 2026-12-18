@@ -59,6 +59,11 @@ export function getClientContractColumns(options: { showCustomer?: boolean; show
       cell: ({ row }) => row.original.creditsRemaining === null ? 'Unlimited' : row.original.creditsRemaining,
     },
     {
+      accessorKey: 'creditsPerPeriod',
+      header: 'Credits per period',
+      cell: ({ row }) => row.original.creditsPerPeriod ?? NO_VALUE_STR,
+    },
+    {
       accessorKey: 'creditsUsedThisPeriod',
       header: 'Credits used',
       cell: ({ row }) => row.original.creditsRemaining === null ? '—' : row.original.creditsUsedThisPeriod,

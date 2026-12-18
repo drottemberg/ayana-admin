@@ -17,6 +17,7 @@ export type ClientContract = {
   pricingOptionId: string | null
   status: ClientContractStatus
   creditsRemaining: number | null
+  creditsPerPeriod: number | null
   creditsUsedThisPeriod: number
   periodStart?: string | null
   periodEnd?: string | null
