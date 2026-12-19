@@ -13,6 +13,7 @@ import { readSelectedOrgId } from '@/features/organizations/storage'
 import { useAuth } from '@/providers/use-auth'
 import { apiClient } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
+import { useIsMobile } from '@/hooks/use-mobile'
 
 type ChatButton = { id: string; label: string }
 type ChatAttachment = { id: string; name: string; mimeType: string; size: number }
@@ -79,6 +80,7 @@ function readChatPosition(): FloatingPosition {
 }
 
 export function AssistantChatWidget({ organizationId, locationId }: { organizationId?: string; locationId?: string } = {}) {
+  const isMobile = useIsMobile()
   const { token, logout } = useAuth()
   const { session } = useConnect()
   const [open, setOpen] = useState(false)
@@ -516,12 +518,14 @@ export function AssistantChatWidget({ organizationId, locationId }: { organizati
       {open ? (
         <section
           aria-label="Ayana assistant chat"
-          className="pointer-events-auto fixed flex flex-col overflow-hidden rounded-2xl border bg-background shadow-2xl"
+          className={cn('pointer-events-auto fixed flex flex-col overflow-hidden border bg-background', isMobile ? 'rounded-none' : 'rounded-2xl shadow-2xl')}
           role="dialog"
-          aria-modal="false"
-          style={{ left: panelPosition.left, top: panelPosition.top, width: panelPosition.width, height: panelPosition.height }}
+          aria-modal={isMobile}
+          style={isMobile
+            ? { inset: 0, width: '100%', height: '100dvh' }
+            : { left: panelPosition.left, top: panelPosition.top, width: panelPosition.width, height: panelPosition.height }}
         >
-          <header className="flex items-center justify-between border-b px-4 py-3">
+          <header className={cn('flex items-center justify-between border-b px-4 py-3', isMobile && 'pt-[calc(0.75rem+env(safe-area-inset-top))]')}>
             <div className="min-w-0">
               <h2 className="font-semibold">Ayana assistant</h2>
               <p className="text-xs text-muted-foreground">
@@ -644,7 +648,7 @@ export function AssistantChatWidget({ organizationId, locationId }: { organizati
             <div ref={bottomRef} />
           </div>
 
-          <form className="border-t p-3" onSubmit={onSubmit}>
+          <form className={cn('border-t p-3', isMobile && 'pb-[calc(0.75rem+env(safe-area-inset-bottom))]')} onSubmit={onSubmit}>
             {draftAttachments.length ? (
               <div className="mb-2 flex flex-wrap gap-1.5">
                 {draftAttachments.map((attachment) => (
@@ -745,7 +749,7 @@ export function AssistantChatWidget({ organizationId, locationId }: { organizati
         </section>
       ) : null}
 
-      <Button
+      {(!open || !isMobile) && <Button
         size="icon-lg"
         className="pointer-events-auto fixed size-14 touch-none rounded-full shadow-lg cursor-grab active:cursor-grabbing"
         aria-label={open ? 'Close assistant chat' : 'Open assistant chat'}
@@ -767,7 +771,7 @@ export function AssistantChatWidget({ organizationId, locationId }: { organizati
         }}
       >
         {open ? <CloseIcon /> : <ChatIcon />}
-      </Button>
+      </Button>}
     </div>
   )
 
