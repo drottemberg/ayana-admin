@@ -43,6 +43,7 @@ export function Egym2SetupDrawer({
   const [payoutTtc, setPayoutTtc] = useState('')
   const [vatRatePercent, setVatRatePercent] = useState('')
   const [notifyManagers, setNotifyManagers] = useState(false)
+  const [autoAcceptPending, setAutoAcceptPending] = useState(false)
   const [savingNotifications, setSavingNotifications] = useState(false)
 
   useEffect(() => {
@@ -60,6 +61,7 @@ export function Egym2SetupDrawer({
       setPayoutTtc(currentSetup.partnerRevenuePerBookingTtc == null ? '' : String(currentSetup.partnerRevenuePerBookingTtc))
       setVatRatePercent(currentSetup.partnerVatRatePercent == null ? '' : String(currentSetup.partnerVatRatePercent))
       setNotifyManagers(currentSetup.notifyManagersOnPendingApproval === true)
+      setAutoAcceptPending(currentSetup.autoAcceptPendingBookings === true)
       setLocations(allLocations)
       setGyms(availableGyms)
       setRows(currentSetup.venueMappings.map((mapping) => ({
@@ -79,15 +81,16 @@ export function Egym2SetupDrawer({
 
   const updateRow = (index: number, patch: Partial<MappingRow>) => setRows((current) => current.map((row, i) => i === index ? { ...row, ...patch } : row))
   const addRow = () => setRows((current) => [...current, { locationId: '', externalVenueId: '', network: 'FR_BE' }])
-  const updateNotifications = async (enabled: boolean) => {
+  const updateNotifications = async (settings: { notifyManagersOnPendingApproval?: boolean; autoAcceptPendingBookings?: boolean }) => {
     if (!integration || savingNotifications) return
     setSavingNotifications(true)
     try {
-      const saved = await saveEgym2NotificationSettingsRequest(customerId, integration.id, enabled)
+      const saved = await saveEgym2NotificationSettingsRequest(customerId, integration.id, settings)
       setSetup(saved)
-      setNotifyManagers(enabled)
-      toast.success('EGYM notification setting saved.')
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not save notification setting.') }
+      setNotifyManagers(saved.notifyManagersOnPendingApproval === true)
+      setAutoAcceptPending(saved.autoAcceptPendingBookings === true)
+      toast.success('EGYM approval settings saved.')
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not save approval settings.') }
     finally { setSavingNotifications(false) }
   }
   const saveAndPreview = async () => {
@@ -127,10 +130,16 @@ export function Egym2SetupDrawer({
     {({ containerRef }) => <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
         {loading ? <p className="text-sm text-muted-foreground">Loading EGYM gyms and current mappings…</p> : null}
-        {!loading ? <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
-          <input type="checkbox" checked={notifyManagers} disabled={savingNotifications} onChange={(event) => void updateNotifications(event.target.checked)} className="mt-0.5" />
-          <span><strong>Notify managers and above about reservations awaiting approval</strong><span className="mt-1 block text-muted-foreground">Send a notification when a new EGYM request needs a decision. Notifications are sent only once per request.</span></span>
-        </label> : null}
+        {!loading ? <div className="space-y-3">
+          <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
+            <input type="checkbox" checked={autoAcceptPending} disabled={savingNotifications} onChange={(event) => void updateNotifications({ autoAcceptPendingBookings: event.target.checked })} className="mt-0.5" />
+            <span><strong>Automatically accept pending EGYM bookings</strong><span className="mt-1 block text-muted-foreground">Accept each pending request in the EGYM portal during sync. If EGYM rejects the action, the request stays pending and is retried on the next sync.</span></span>
+          </label>
+          <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">
+            <input type="checkbox" checked={notifyManagers} disabled={savingNotifications} onChange={(event) => void updateNotifications({ notifyManagersOnPendingApproval: event.target.checked })} className="mt-0.5" />
+            <span><strong>Notify managers and above about reservations awaiting approval</strong><span className="mt-1 block text-muted-foreground">Notify when a new request needs a decision. With automatic acceptance enabled, notify only if EGYM does not accept a new request.</span></span>
+          </label>
+        </div> : null}
         {!preview ? <>
           <section className="grid gap-3 rounded-lg border p-4 md:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-medium">Wellpass revenue per confirmed reservation (TTC)<Input type="number" min="0.01" step="0.01" value={payoutTtc} onChange={(event) => setPayoutTtc(event.target.value)} placeholder="e.g. 8.00" /></label>
