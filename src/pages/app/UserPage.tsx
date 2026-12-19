@@ -265,7 +265,9 @@ function getUserDetailSections(
         { label: 'ID', value: user?.id ?? NO_VALUE_STR },
         { label: 'First name', value: user?.firstName ?? NO_VALUE_STR },
         { label: 'Last name', value: user?.lastName ?? NO_VALUE_STR },
-        { label: 'Email', value: user?.email ?? NO_VALUE_STR },
+        { label: 'Email', value: user?.email
+          ? <a href={`mailto:${user.email}`} className="break-all underline-offset-2 hover:underline focus-visible:underline">{user.email}</a>
+          : NO_VALUE_STR },
         { label: 'Email verified', value: user?.email ? (user.emailVerifiedAt ? 'Yes' : 'No') : 'No email' },
         { label: 'Email invalid', value: user?.email ? (user.invalidEmail ? 'Yes' : 'No') : 'No email' },
         ...(user?.invalidAt ? [{ label: 'Email invalid since', value: formatDateTime(user.invalidAt, NO_VALUE_STR) }] : []),
