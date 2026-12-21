@@ -6,13 +6,16 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { SelectInputAsync } from '@/components/ui/select-input'
+import Download01Icon from '@hugeicons/core-free-icons/Download01Icon'
+import EyeIcon from '@hugeicons/core-free-icons/EyeIcon'
+import { HugeiconsIcon } from '@hugeicons/react'
 import { getCustomersListRequest } from '@/features/customers/api'
 import { customersQueryKeys } from '@/features/customers/query-keys'
 import { useConnect } from '@/features/app/use-connect'
 import { getAppMode } from '@/features/app/app-mode'
 import type { Customer } from '@/types/customer'
 import {
-  approveCoachPayroll, emailCoachPayroll, getCoachInvoice, getCoachPayroll, listCoachPayroll,
+  approveCoachPayroll, emailCoachPayroll, emailCoachPayrollCorrection, getCoachInvoice, getCoachPayroll, listCoachPayroll,
   payCoachPayroll, recalculateCoachPayroll, reconcileCoachInvoice, reopenCoachPayroll, uploadCoachInvoice,
   type PayrollDetail, type PayrollList, type PayrollRow,
 } from '@/features/coach-payroll/api'
@@ -97,6 +100,21 @@ export default function CoachPayrollPage() {
       link.click()
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
     })
+  }
+  const viewInvoice = async () => {
+    if (!coachId) return
+    const tab = window.open('', '_blank')
+    setBusy(true); setError('')
+    try {
+      const blob = await getCoachInvoice(customerId, period, coachId)
+      const objectUrl = URL.createObjectURL(blob)
+      if (tab) tab.location.href = objectUrl
+      else window.location.href = objectUrl
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 300_000)
+    } catch (caught) {
+      tab?.close()
+      setError(caught instanceof Error ? caught.message : 'Could not open invoice.')
+    } finally { setBusy(false) }
   }
   const exportCsv = () => {
     if (!data) return
@@ -185,12 +203,12 @@ export default function CoachPayrollPage() {
                 <label className="block cursor-pointer rounded-lg bg-primary px-3 py-2 text-center text-sm font-medium text-primary-foreground hover:opacity-90">{busy ? 'Working…' : detail.hasInvoice ? 'Replace invoice' : 'Upload invoice'}<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.xls,application/pdf,image/png,image/jpeg,image/webp" className="hidden" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; if (file) void run(() => uploadCoachInvoice(customerId, period, coachId, file)); event.target.value = '' }} /></label>
                 {detail.hasInvoice && <button disabled={busy} onClick={() => void run(() => reconcileCoachInvoice(customerId, period, coachId))} className="w-full rounded-lg border border-white/30 px-3 py-2 text-sm">Run reconciliation again</button>}
                 {detail.extractionStatus === 'READY' && <><textarea aria-label="Approval note" value={note} onChange={(event) => setNote(event.target.value)} placeholder={detail.difference || detail.reconciliation.unmatched.length || detail.reconciliation.unmatchedSessions.length || detail.reconciliation.reviewMatches ? 'Review note required for this difference' : 'Approval note (optional)'} className="min-h-20 w-full rounded-lg bg-white p-2 text-sm text-foreground" /><button disabled={busy || detail.unpricedSessionCount > 0 || Boolean((detail.difference || detail.reconciliation.unmatched.length || detail.reconciliation.unmatchedSessions.length || detail.reconciliation.reviewMatches) && !note.trim())} onClick={() => void run(() => approveCoachPayroll(customerId, period, coachId, note))} className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">Approve {euro(detail.calculatedAmount, detail.currency)}</button></>}
-                {detail.email && detail.hasInvoice && <a className="block rounded-lg border border-white/30 px-3 py-2 text-center text-sm" href={`mailto:${encodeURIComponent(detail.email)}?subject=${encodeURIComponent(`Invoice correction · ${monthName(period)}`)}&body=${encodeURIComponent(`Hello ${detail.coachName},\n\nCould you review your invoice for ${monthName(period)}? Our calculated total is ${euro(detail.calculatedAmount, detail.currency)} and the invoice total is ${detail.invoiceAmount == null ? 'unavailable' : euro(detail.invoiceAmount, detail.currency)}.\n\nThank you.`)}`}>Ask coach to correct</a>}
+                {detail.email && detail.hasInvoice && <button disabled={busy || detail.invoiceAmount == null} className="w-full rounded-lg border border-white/30 px-3 py-2 text-center text-sm disabled:opacity-50" onClick={() => void run(() => emailCoachPayrollCorrection(customerId, period, coachId))}>Ask coach to correct by email</button>}
               </div>}
               {detail.status === 'APPROVED' && <div className="mt-4 space-y-2"><label className="block text-xs">Payment reference<input value={reference} onChange={(event) => setReference(event.target.value)} className="mt-1 w-full rounded-lg bg-white p-2 text-sm text-foreground" /></label><label className="block text-xs">Paid on<input type="date" value={paidAt} onChange={(event) => setPaidAt(event.target.value)} className="mt-1 w-full rounded-lg bg-white p-2 text-sm text-foreground" /></label><button disabled={busy || !reference.trim()} onClick={() => void run(() => payCoachPayroll(customerId, period, coachId, reference, paidAt))} className="w-full rounded-lg bg-primary p-2 text-sm font-medium text-primary-foreground disabled:opacity-50">Record payment</button><button disabled={busy} onClick={() => void run(() => reopenCoachPayroll(customerId, period, coachId))} className="w-full rounded-lg border border-white/30 p-2 text-sm">Reopen approval</button></div>}
               {detail.status === 'PAID' && <p className="mt-4 text-sm">Paid {detail.paidAt ? new Date(detail.paidAt).toLocaleDateString('en-GB') : ''} · {detail.paymentReference}</p>}
             </section>
-            {detail.hasInvoice && <section className="rounded-2xl border bg-card p-4"><div className="flex justify-between gap-2"><h2 className="font-semibold">Invoice</h2><button onClick={() => void downloadInvoice()} className="text-sm text-primary hover:underline">View PDF</button></div><p className="mt-2 break-all text-sm">{detail.invoiceFileName}</p><p className="text-xs text-muted-foreground">{detail.invoiceNumber ? `#${detail.invoiceNumber}` : 'Invoice number not found'}</p><p className="mt-3 text-right font-semibold">{detail.invoiceAmount == null ? '—' : euro(detail.invoiceAmount, detail.invoiceCurrency || detail.currency)}</p>{detail.invoiceLines.length > 0 && <div className="mt-3 max-h-72 overflow-auto border-t pt-2 text-xs">{detail.invoiceLines.map((line, index) => <div key={index} className="flex justify-between gap-2 border-b py-1"><span>{line.date || 'No date'} · {line.description}</span><b className="shrink-0">{euro(line.amount, detail.currency)}</b></div>)}</div>}</section>}
+            {detail.hasInvoice && <section className="rounded-2xl border bg-card p-4"><div className="flex justify-between gap-2"><h2 className="font-semibold">Invoice</h2><div className="flex items-center gap-2">{/\.(pdf|png|jpe?g|webp)$/i.test(detail.invoiceFileName || '') && <button disabled={busy} onClick={() => void viewInvoice()} className="rounded-md p-1 text-primary hover:bg-muted" aria-label="View invoice" title="View invoice"><HugeiconsIcon icon={EyeIcon} className="size-4" /></button>}<button disabled={busy} onClick={() => void downloadInvoice()} className="rounded-md p-1 text-primary hover:bg-muted" aria-label="Download invoice" title="Download invoice"><HugeiconsIcon icon={Download01Icon} className="size-4" /></button></div></div><p className="mt-2 break-all text-sm">{detail.invoiceFileName}</p><p className="text-xs text-muted-foreground">{detail.invoiceNumber ? `#${detail.invoiceNumber}` : 'Invoice number not found'}</p><p className="mt-3 text-right font-semibold">{detail.invoiceAmount == null ? '—' : euro(detail.invoiceAmount, detail.invoiceCurrency || detail.currency)}</p>{detail.invoiceLines.length > 0 && <div className="mt-3 max-h-72 overflow-auto border-t pt-2 text-xs">{detail.invoiceLines.map((line, index) => <div key={index} className="flex justify-between gap-2 border-b py-1"><span>{line.date || 'No date'} · {line.description}</span><b className="shrink-0">{euro(line.amount, detail.currency)}</b></div>)}</div>}</section>}
             {detail.actions.length > 0 && <section className="rounded-2xl border bg-card p-4"><h2 className="font-semibold">History</h2><div className="mt-3 space-y-2 text-sm">{detail.actions.map((action) => <div key={action.id} className="border-t pt-2"><div className="flex justify-between gap-2"><strong>{action.kind === 'APPROVED' ? 'Approved' : action.kind === 'PAID' ? 'Payment recorded' : 'Reopened'}</strong><span className="text-muted-foreground">{new Date(action.createdAt).toLocaleString('en-GB')}</span></div>{action.note && <p className="mt-1 text-muted-foreground">{action.note}</p>}</div>)}</div></section>}
           </div>
         </div>

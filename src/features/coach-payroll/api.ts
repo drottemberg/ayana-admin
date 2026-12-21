@@ -52,6 +52,7 @@ export const listCoachPayroll = (customerId: string, period: string) => apiClien
 export const recalculateCoachPayroll = (customerId: string, period: string) => apiClient.post<PayrollList>('/coach-payroll/recalculate', {}, params(customerId, period))
 export const getCoachPayroll = (customerId: string, period: string, coachId: string) => apiClient.get<PayrollDetail>(url(coachId), params(customerId, period))
 export const emailCoachPayroll = (customerId: string, period: string, coachId: string) => apiClient.post<{ sent: boolean; email: string }>(`${url(coachId)}/email`, {}, params(customerId, period))
+export const emailCoachPayrollCorrection = (customerId: string, period: string, coachId: string) => apiClient.post<{ sent: boolean; email: string }>(`${url(coachId)}/email-correction`, {}, params(customerId, period))
 export const uploadCoachInvoice = (customerId: string, period: string, coachId: string, file: File) => {
   const data = new FormData()
   data.append('file', file)
