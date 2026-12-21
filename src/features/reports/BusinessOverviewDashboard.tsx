@@ -12,6 +12,7 @@ import { DetailCard } from '@/components/app/DetailCard'
 import { DetailPageLayout } from '@/components/app/detail-page-layout'
 import { EntityIcon } from '@/components/app/entity-icons'
 import { PendingBookingsModule } from '@/features/bookings/PendingBookingsModule'
+import { usePendingBookingsCount } from '@/features/bookings/use-pending-bookings-count'
 import { getAppMode } from '@/features/app/app-mode'
 import { useConnect } from '@/features/app/use-connect'
 import { getDashboardOverviewRequest, type DashboardOverview, type DashboardPeriod } from '@/features/reports/api'
@@ -196,14 +197,15 @@ export function BusinessOverviewDashboard({ headerAction, headerTitle }: { heade
     && ['OWNER', 'ADMIN', 'MANAGER'].includes(membership?.role ?? '')
   const resolvedHeaderTitle = headerTitle ?? (isCustomerManagerOrAbove ? 'Home' : 'Business overview')
   const canViewPendingBookings = Boolean(isCustomerManagerOrAbove && session?.permissions.bookings?.view)
-  const customerHomeModules = useMemo(() => [
-    { key: 'summary-report', label: 'Summary Report' },
-    ...(canViewPendingBookings ? [{ key: 'pending-bookings', label: 'Pending Bookings' }] : []),
-  ], [canViewPendingBookings])
   const locationScope = session?.currentOrganization?.id
     ? readSelectedLocationScope(session.currentOrganization.id)
     : null
   const pendingLocationId = locationScope && locationScope !== ALL_LOCATIONS_SCOPE ? locationScope : undefined
+  const pendingBookingsCount = usePendingBookingsCount(customerContextId, pendingLocationId, canViewPendingBookings)
+  const customerHomeModules = useMemo(() => [
+    { key: 'summary-report', label: 'Summary Report' },
+    ...(canViewPendingBookings ? [{ key: 'pending-bookings', label: 'Pending Bookings', count: pendingBookingsCount.data }] : []),
+  ], [canViewPendingBookings, pendingBookingsCount.data])
   const requestedPeriod = searchParams.get('period')
   const period = isDashboardPeriod(requestedPeriod)
     ? requestedPeriod

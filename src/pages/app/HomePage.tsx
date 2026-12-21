@@ -29,6 +29,7 @@ import { coachesQueryKeys } from '@/features/coaches/query-keys'
 import { claimCoachSession } from '@/features/coaches/claim-coach-session'
 import { bookingsQueryKeys } from '@/features/bookings/query-keys'
 import { PendingBookingsModule } from '@/features/bookings/PendingBookingsModule'
+import { usePendingBookingsCount } from '@/features/bookings/use-pending-bookings-count'
 import { BookingCardDayGroup, BookingListCard, bookingCreatedDateKey } from '@/features/bookings/BookingListCard'
 import { getBookingsRequest } from '@/features/bookings/api'
 import { classSessionsQueryKeys } from '@/features/classes/query-keys'
@@ -288,6 +289,7 @@ export default function HomePage() {
   const canViewSessions = Boolean(isCoach && session?.permissions.classSessions?.view)
   const canViewFrontDeskSessions = Boolean(isFrontDesk && session?.permissions.classSessions?.view)
   const canViewFrontDeskPendingBookings = Boolean(isFrontDesk && session?.permissions.bookings?.view)
+  const pendingBookingsCount = usePendingBookingsCount(customerId, locationId, canViewFrontDeskPendingBookings)
   const canViewBookings = Boolean(isCoach && session?.permissions.bookings?.view)
   const showCoachModules = Boolean(customerId && userId && isCoach)
   const myCoachProfile = useQuery({
@@ -301,7 +303,7 @@ export default function HomePage() {
 
   const modules = useMemo(() => [
     ...(hasPendingInvites ? [{ key: 'received-invites', label: 'Received invites' }] : []),
-    ...(canViewFrontDeskPendingBookings ? [{ key: 'pending-bookings', label: 'Pending Bookings' }] : []),
+    ...(canViewFrontDeskPendingBookings ? [{ key: 'pending-bookings', label: 'Pending Bookings', count: pendingBookingsCount.data }] : []),
     ...(canViewFrontDeskSessions ? [{ key: 'upcoming-sessions', label: 'Upcoming sessions' }] : []),
     ...(canViewSessions ? [
       { key: 'day-planning', label: 'Day planning' },
@@ -309,7 +311,7 @@ export default function HomePage() {
       { key: 'sessions-to-claim', label: 'Sessions to claim' },
     ] : []),
     ...(canViewBookings ? [{ key: 'last-bookings', label: 'Last bookings' }] : []),
-  ], [canViewBookings, canViewSessions, canViewFrontDeskSessions, canViewFrontDeskPendingBookings, hasPendingInvites])
+  ], [canViewBookings, canViewSessions, canViewFrontDeskSessions, canViewFrontDeskPendingBookings, hasPendingInvites, pendingBookingsCount.data])
 
   const hasBusinessDashboard = getAppMode() === 'admin'
     || membership?.role === CustomerRole.OWNER
