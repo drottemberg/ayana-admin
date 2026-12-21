@@ -33,6 +33,7 @@ export type PayrollRow = {
   extractionStatus: 'PENDING' | 'READY' | 'FAILED' | null
   extractionError: string | null
   invoiceCurrency: string | null
+  invoiceAnalysis: { summary: string; findings: string[] } | null
   status: 'OPEN' | 'APPROVED' | 'PAID'
   approvedAt: string | null
   paidAt: string | null
