@@ -417,11 +417,15 @@ export default function ClassSessionPage() {
       { label: 'Ends', value: formatDate(classSession?.endTime, classSession?.timezone) },
       { label: 'Capacity', value: classSession ? `${classSession.bookedCount} / ${classSession.capacity}` : NO_VALUE_STR },
       { label: 'Coach', value: classSession?.coachName || classSession?.coachId
-        ? classSession?.coachName || 'Instructor'
+        ? classSession.coachId
+          ? <Link to={`/users/${encodeURIComponent(classSession.coachId)}`} className="underline-offset-2 hover:underline">{classSession.coachName || 'Instructor'}</Link>
+          : classSession.coachName
         : canClaimSession
           ? <Button type="button" size="sm" variant="outline" disabled={isClaimingSession} onClick={() => { void claimSession() }}>{isClaimingSession ? 'Claiming…' : 'Claim'}</Button>
           : NO_VALUE_STR },
-      { label: 'Schedule', value: classSession?.scheduleId ?? NO_VALUE_STR },
+      { label: 'Schedule', value: classSession?.scheduleId && classSession.classTypeId
+        ? <Link to={`/classes/${encodeURIComponent(classSession.classTypeId)}?locationId=${encodeURIComponent(resolvedLocationId)}#module-schedules`} className="underline-offset-2 hover:underline">{classSession.scheduleId}</Link>
+        : NO_VALUE_STR },
       { label: 'Location', value: resolvedLocationId ? <Link to={`/locations/${resolvedLocationId}`} className="underline-offset-2 hover:underline">{classSession?.locationName || 'Location'}</Link> : NO_VALUE_STR },
     ],
   }]
