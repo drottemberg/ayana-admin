@@ -27,7 +27,7 @@ import { bookingsQueryKeys } from '@/features/bookings/query-keys'
 import { ClassSessionEditDrawer } from '@/features/classes/ClassSessionEditDrawer'
 import { CancelSessionConfirmation } from '@/features/classes/CancelSessionConfirmation'
 import { deleteClassSessionWithConfirmation } from '@/features/classes/delete-class-session'
-import { cancelClassSessionRequest, getAdjacentClassSessionRequest, getClassBookingsRequest, getClassSessionRequest, reactivateClassSessionRequest, resumeClassSessionRequest, withdrawSessionCoachRequest } from '@/features/classes/api'
+import { cancelClassSessionRequest, getAdjacentClassSessionRequest, getClassBookingsRequest, getClassSessionRequest, resolveClassSessionLocationRequest, reactivateClassSessionRequest, resumeClassSessionRequest, withdrawSessionCoachRequest } from '@/features/classes/api'
 import { classSessionsQueryKeys } from '@/features/classes/query-keys'
 import { useDetailQuery } from '@/lib/query-hooks'
 import { useConnect } from '@/features/app/use-connect'
@@ -133,17 +133,24 @@ export default function ClassSessionPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const locationId = searchParams.get('locationId') ?? ''
+  const locationQuery = useQuery({
+    queryKey: ['class-sessions', 'location', sessionId],
+    queryFn: () => resolveClassSessionLocationRequest(sessionId),
+    enabled: Boolean(sessionId),
+  })
+  const effectiveLocationId = locationQuery.data?.locationId || ''
+  const requestedReturnTo = searchParams.get('returnTo')
+  const planningReturnTo = requestedReturnTo?.startsWith('/class-sessions?') ? requestedReturnTo : '/class-sessions'
   const memberUserIdFromUrl = searchParams.get('memberUserId')
   useEffect(() => setMemberProfileUserId(memberUserIdFromUrl), [memberUserIdFromUrl])
   const { session: appSession } = useConnect()
   const { data, isLoading, isError } = useDetailQuery({
     queryKey: classSessionsQueryKeys.detail(sessionId),
-    queryFn: () => getClassSessionRequest(sessionId, locationId),
-    enabled: Boolean(sessionId && locationId),
+    queryFn: () => getClassSessionRequest(sessionId, effectiveLocationId),
+    enabled: Boolean(sessionId && effectiveLocationId),
   })
   const classSession = data as ClassSession | undefined
-  const resolvedLocationId = classSession?.organizationId ?? locationId
+  const resolvedLocationId = classSession?.organizationId ?? effectiveLocationId
   const previousSessionQuery = useQuery({
     queryKey: [...classSessionsQueryKeys.detail(sessionId), 'adjacent', 'previous', classSession?.startTime, resolvedLocationId],
     queryFn: () => getAdjacentClassSessionRequest(classSession!, resolvedLocationId, 'previous'),
@@ -156,7 +163,7 @@ export default function ClassSessionPage() {
   })
   const navigateToAdjacentSession = (adjacent: ClassSession) => {
     const params = new URLSearchParams(searchParams)
-    params.set('locationId', adjacent.organizationId)
+    params.delete('locationId')
     params.delete('memberUserId')
     navigate({
       pathname: `/class-sessions/${encodeURIComponent(adjacent.id)}`,
@@ -427,7 +434,7 @@ export default function ClassSessionPage() {
       ? [{ label: 'Delete session', icon: Delete02Icon, variant: 'destructive' as const, onClick: async () => {
         try {
           const result = await deleteClassSessionWithConfirmation(classSession, resolvedLocationId, queryClient)
-          if (result) navigate('/class-sessions')
+          if (result) navigate(planningReturnTo)
         } catch (error) {
           toast.error(error instanceof Error ? error.message : 'Could not delete the class session.')
         }
@@ -469,7 +476,7 @@ export default function ClassSessionPage() {
   ] : []
 
   if (isError || (!isLoading && !classSession)) {
-    return <><PageHeader title="Session not found" subtitle={sessionId} backTo="/class-sessions" /><section className="p-4 md:p-6"><div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">Failed to load this class session.</div></section></>
+    return <><PageHeader title="Session not found" subtitle={sessionId} backTo={planningReturnTo} /><section className="p-4 md:p-6"><div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">Failed to load this class session.</div></section></>
   }
 
   return <DetailPageLayout
@@ -477,7 +484,7 @@ export default function ClassSessionPage() {
       title: classSession?.className ?? 'Class session',
       titleClassName: 'whitespace-normal break-words',
       subtitle: formatDate(classSession?.startTime, classSession?.timezone),
-      backTo: '/class-sessions',
+      backTo: planningReturnTo,
       commands: <div className="flex shrink-0 items-center gap-1.5">
         <Button type="button" variant="outline" size="icon" aria-label="Previous session" title="Previous session" disabled={!previousSessionQuery.data} onClick={() => previousSessionQuery.data && navigateToAdjacentSession(previousSessionQuery.data)}>
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />

@@ -211,10 +211,10 @@ export function ClassSessionEditDrawer({
         {hasClassPassIntegration && (!hasMappedClassPassSchedule || startMoved) ? <div className="space-y-3 rounded-lg border p-3">
           {startMoved && hasMappedClassPassSchedule ? <p className="text-sm text-muted-foreground">The current ClassPass schedule will be cancelled because this session is moving.</p> : null}
           <label className="flex items-center gap-2 text-sm font-medium">
-            <Checkbox checked={createClassPassSchedule} onCheckedChange={(checked) => setCreateClassPassSchedule(checked === true)} />
+            <Checkbox checked={createClassPassSchedule} onCheckedChange={(checked) => { setCreateClassPassSchedule(checked === true); if (checked === true && !classPassSpots) setClassPassSpots(capacity) }} />
             {startMoved && hasMappedClassPassSchedule ? 'Create a new ClassPass schedule at the new time' : 'Create this session on ClassPass'}
           </label>
-          {createClassPassSchedule ? <Field label="ClassPass spots"><Input required type="number" min="1" step="1" value={classPassSpots || capacity} onChange={(event) => setClassPassSpots(event.target.value)} /></Field> : null}
+          {createClassPassSchedule ? <Field label="ClassPass spots"><Input required type="number" min="1" step="1" value={classPassSpots} onChange={(event) => setClassPassSpots(event.target.value)} /></Field> : null}
         </div> : null}
         <Field label="Room">
           <SelectInput

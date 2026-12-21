@@ -93,8 +93,12 @@ function currentTimeParts(now: Date, timeZone?: string) {
   }
 }
 
-function sessionUrl(session: ClassSession) {
-  return `/class-sessions/${encodeURIComponent(session.id)}?locationId=${encodeURIComponent(session.locationId ?? session.organizationId)}`
+function sessionUrl(session: ClassSession, returnTo: string) {
+  const params = new URLSearchParams({
+    locationId: session.locationId ?? session.organizationId,
+    returnTo,
+  })
+  return `/class-sessions/${encodeURIComponent(session.id)}?${params.toString()}`
 }
 
 type SessionMenuState = { session: ClassSession; x: number; y: number }
@@ -209,6 +213,8 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
   const weekKey = dateKey(weekStart)
   const days = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index))
   const [selectedDay, setSelectedDay] = useState(() => {
+    const dayFromUrl = parseDate(params.get('day') ?? '')
+    if (dayFromUrl && dateKey(mondayOf(dayFromUrl)) === weekKey) return (dayFromUrl.getDay() + 6) % 7
     const today = new Date()
     return dateKey(mondayOf(today)) === weekKey ? (today.getDay() + 6) % 7 : 0
   })
@@ -289,9 +295,16 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
   const updateWeek = (date: Date) => {
     const next = new URLSearchParams(params)
     next.set('week', dateKey(mondayOf(date)))
+    next.set('day', dateKey(date))
     next.set('view', 'week')
     setParams(next)
-    setSelectedDay(0)
+    setSelectedDay((date.getDay() + 6) % 7)
+  }
+  const selectWeekDay = (date: Date) => {
+    const next = new URLSearchParams(params)
+    next.set('day', dateKey(date))
+    setParams(next)
+    setSelectedDay((date.getDay() + 6) % 7)
   }
   const updateDay = (date: Date) => {
     const next = new URLSearchParams(params)
@@ -299,7 +312,12 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
     next.set('view', 'day')
     setParams(next)
   }
-  const openSession = (item: ClassSession) => navigate(sessionUrl(item))
+  const openSession = (item: ClassSession) => {
+    const returnParams = new URLSearchParams(params)
+    returnParams.set('day', dateKey(days[selectedDayIndex]))
+    returnParams.set('view', mode)
+    navigate(sessionUrl(item, `/class-sessions?${returnParams.toString()}`))
+  }
   const openSessionMenu = (item: ClassSession, x: number, y: number) => setSessionMenu({ session: item, x, y })
   const menuActions = sessionMenu ? (() => {
     const item = sessionMenu.session
@@ -370,7 +388,7 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
       bodyClassName="!pt-3 !pb-1 md:!pt-4 md:!pb-2"
       commands={<div className="week-planning-view-switch" aria-label="Planning view">
         <Button type="button" size="sm" variant="ghost" aria-current={mode === 'day' ? 'page' : undefined} onClick={() => { if (mode === 'week') updateDay(days[selectedDayIndex]) }}>Day</Button>
-        <Button type="button" size="sm" variant="ghost" aria-current={mode === 'week' ? 'page' : undefined} onClick={() => { if (mode === 'day') { updateWeek(dayDate); setSelectedDay((dayDate.getDay() + 6) % 7) } }}>Week</Button>
+        <Button type="button" size="sm" variant="ghost" aria-current={mode === 'week' ? 'page' : undefined} onClick={() => { if (mode === 'day') updateWeek(dayDate) }}>Week</Button>
       </div>}
       primaryAction={session?.permissions.classSessions?.create ? createPageHeaderAction('Add session', () => setCreateOpen(true)) : undefined}
     />
@@ -390,14 +408,16 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
         </div>
         <div className="week-planning-navigation">
           <Button type="button" size="sm" variant="outline" onClick={() => mode === 'day' ? updateDay(new Date()) : updateWeek(new Date())}>Today</Button>
-          <Button type="button" size="icon" variant="outline" aria-label="Previous week" title="Previous week" onClick={() => mode === 'day' ? updateDay(addDays(dayDate, -7)) : updateWeek(addDays(weekStart, -7))}><HugeiconsIcon icon={ArrowLeft01Icon} /></Button>
-          <Popover open={weekPickerOpen} onOpenChange={setWeekPickerOpen}>
-            <PopoverTrigger render={<Button type="button" size="sm" variant="outline" className="week-planning-date-trigger" aria-label={mode === 'day' ? 'Choose day' : 'Choose week'} />}>{weekLabel}</PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="center">
-              <Calendar mode="single" selected={mode === 'day' ? dayDate : days[selectedDayIndex]} defaultMonth={mode === 'day' ? dayDate : weekStart} onSelect={(date) => { if (!date) return; if (mode === 'day') updateDay(date); else { updateWeek(date); setSelectedDay((date.getDay() + 6) % 7) }; setWeekPickerOpen(false) }} />
-            </PopoverContent>
-          </Popover>
-          <Button type="button" size="icon" variant="outline" aria-label="Next week" title="Next week" onClick={() => mode === 'day' ? updateDay(addDays(dayDate, 7)) : updateWeek(addDays(weekStart, 7))}><HugeiconsIcon icon={ArrowRight01Icon} /></Button>
+          <div className="week-planning-date-controls">
+            <Button type="button" size="icon" variant="outline" aria-label="Previous week" title="Previous week" onClick={() => mode === 'day' ? updateDay(addDays(dayDate, -7)) : updateWeek(addDays(weekStart, -7))}><HugeiconsIcon icon={ArrowLeft01Icon} /></Button>
+            <Popover open={weekPickerOpen} onOpenChange={setWeekPickerOpen}>
+              <PopoverTrigger render={<Button type="button" size="sm" variant="outline" className="week-planning-date-trigger" aria-label={mode === 'day' ? 'Choose day' : 'Choose week'} />}>{weekLabel}</PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="center">
+                <Calendar mode="single" selected={mode === 'day' ? dayDate : days[selectedDayIndex]} defaultMonth={mode === 'day' ? dayDate : weekStart} onSelect={(date) => { if (!date) return; if (mode === 'day') updateDay(date); else updateWeek(date); setWeekPickerOpen(false) }} />
+              </PopoverContent>
+            </Popover>
+            <Button type="button" size="icon" variant="outline" aria-label="Next week" title="Next week" onClick={() => mode === 'day' ? updateDay(addDays(dayDate, 7)) : updateWeek(addDays(weekStart, 7))}><HugeiconsIcon icon={ArrowRight01Icon} /></Button>
+          </div>
         </div>
       </div>
       {activeQuery.isPending ? <p className="week-planning-message">Loading the week…</p> : null}
@@ -412,7 +432,7 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
           <div className="week-calendar-body"><div className="week-calendar-hours" style={{ height: (endHour - startHour) * HOUR_HEIGHT }}>{Array.from({ length: endHour - startHour }, (_, index) => <span key={index}>{startHour + index}:00</span>)}</div>{byDay.map((items, index) => <CalendarDay key={dateKey(days[index])} sessions={items} startHour={startHour} endHour={endHour} currentMinutes={dateKey(days[index]) === currentTime.day ? currentTime.minutes : undefined} onOpen={openSession} onOpenMenu={openSessionMenu} />)}</div>
         </div> : null}
         <div className={`week-planning-mobile ${mode === 'day' ? 'is-day' : ''}`}>
-          <div className="week-mobile-days">{days.map((date, index) => <button type="button" key={dateKey(date)} className={selectedDayIndex === index ? 'is-selected' : ''} onClick={() => mode === 'day' ? updateDay(date) : setSelectedDay(index)}><span>{WEEK_DAYS[index]}</span><strong>{date.getDate()}</strong><i aria-hidden="true" className={byDay[index].length ? 'has-sessions' : ''} /></button>)}</div>
+          <div className="week-mobile-days">{days.map((date, index) => <button type="button" key={dateKey(date)} className={selectedDayIndex === index ? 'is-selected' : ''} onClick={() => mode === 'day' ? updateDay(date) : selectWeekDay(date)}><span>{WEEK_DAYS[index]}</span><strong>{date.getDate()}</strong><i aria-hidden="true" className={byDay[index].length ? 'has-sessions' : ''} /></button>)}</div>
           <div className="week-mobile-stats"><div><span>Sessions</span><strong>{byDay[selectedDayIndex].length}</strong></div></div>
           <h2>{new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(days[selectedDayIndex])}</h2>
           <div className="week-mobile-list">{selectedSessions.length ? selectedSessions.map((item, index) => <Fragment key={item.id}>{currentTimeInsertIndex === index ? nowMarker : null}<div className="week-mobile-card-wrap"><WeekSessionCard session={item} mobile onClick={() => openSession(item)} onOpenMenu={openSessionMenu} /><button type="button" className="week-mobile-card-menu" aria-label={`Actions for ${item.className ?? 'class session'}`} onClick={(event) => { event.stopPropagation(); openSessionMenu(item, event.clientX, event.clientY) }}><HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} /></button></div></Fragment>) : <p>No sessions on this day.</p>}{currentTimeInsertIndex < 0 ? nowMarker : null}</div>

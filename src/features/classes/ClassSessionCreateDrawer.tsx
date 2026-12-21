@@ -270,10 +270,10 @@ export function ClassSessionCreateDrawer({
           <Field label="Capacity"><Input required type="number" min="1" step="1" value={capacity} onChange={(event) => setCapacity(event.target.value)} /></Field>
           {hasClassPassIntegration ? <div className="space-y-3 rounded-lg border p-3">
             <label className="flex items-center gap-2 text-sm font-medium">
-              <Checkbox checked={createClassPassSchedule} onCheckedChange={(checked) => setCreateClassPassSchedule(checked === true)} />
+              <Checkbox checked={createClassPassSchedule} onCheckedChange={(checked) => { setCreateClassPassSchedule(checked === true); if (checked === true && !classPassSpots) setClassPassSpots(capacity) }} />
               Create this session on ClassPass
             </label>
-            {createClassPassSchedule ? <Field label="ClassPass spots"><Input required type="number" min="1" step="1" value={classPassSpots || capacity} onChange={(event) => setClassPassSpots(event.target.value)} /></Field> : null}
+            {createClassPassSchedule ? <Field label="ClassPass spots"><Input required type="number" min="1" step="1" value={classPassSpots} onChange={(event) => setClassPassSpots(event.target.value)} /></Field> : null}
           </div> : null}
           <Field label="Room">
             <SelectInput

@@ -131,6 +131,13 @@ export function UsersTable({
           },
         }]),
         ...(userDirectory === 'staff' ? [
+          { id: 'staffType', label: 'Type', column: 'staffType' as const, selectionMode: 'multiple' as const,
+            queryFn: async (search: string) => {
+              const roles = isCustomerContext ? UserService.customerRoleKeys() : UserService.staffRoleKeys()
+              const items = roles.map((role) => ({ id: role, label: isCustomerContext ? UserService.customerRoleToString(role as import('@/types/membership').CustomerRole) : UserService.staffRoleToString(role as import('@/types/membership').StaffRole) }))
+                .filter((item) => item.label.toLowerCase().includes(search.toLowerCase()))
+              return { items, total: items.length }
+            } },
           { id: 'contractLocationId', label: 'Contract location', column: 'contractLocationId' as const, selectionMode: 'single' as const, queryFn: getLocationFilterOptionsRequest },
           { id: 'purchaseLocationId', label: 'Purchase location', column: 'purchaseLocationId' as const, selectionMode: 'single' as const, queryFn: getLocationFilterOptionsRequest },
           { id: 'status', label: 'Status', column: 'status' as const, options: UserService.userStatusKeys(), getValue: (user: User) => UserService.getUserStatus(user) },

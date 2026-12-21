@@ -298,9 +298,24 @@ function DiscountRules({ title, allLabel, rules, options, targetKey, onAdd, onCh
       <select aria-label="Discount type" className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={rule.amount == null ? 'PERCENT' : 'AMOUNT'} onChange={(event) => onChange(index, event.target.value === 'AMOUNT' ? { percent: null, amount: 1 } : { percent: 10, amount: null })}>
         <option value="PERCENT">%</option><option value="AMOUNT">€</option>
       </select>
-      <Input aria-label={rule.amount == null ? 'Discount percentage' : 'Discount amount in euros'} type="number" min="0.01" max={rule.amount == null ? '99.99' : undefined} step="0.01" value={rule.amount == null ? rule.percent ?? '' : rule.amount} onChange={(event) => onChange(index, rule.amount == null ? { percent: Number(event.target.value) } : { amount: Number(event.target.value) })} />
+      <DiscountValueInput key={`${index}-${rule.amount == null ? 'percent' : 'amount'}`} value={rule.amount == null ? rule.percent : rule.amount} amount={rule.amount != null} onValueChange={(value) => onChange(index, rule.amount == null ? { percent: value } : { amount: value })} />
       <Button type="button" variant="ghost" onClick={() => onRemove(index)} aria-label={`Remove ${title.toLowerCase()} rule`}>Remove</Button>
     </div>)}
     {!rules.length ? <p className="text-xs text-muted-foreground">No discount rules for this category.</p> : null}
   </div>
+}
+
+function DiscountValueInput({ value, amount, onValueChange }: { value: number | null; amount: boolean; onValueChange: (value: number) => void }) {
+  const [draft, setDraft] = useState(value == null ? '' : String(value))
+  useEffect(() => { setDraft(value == null ? '' : String(value)) }, [value])
+  return <Input
+    aria-label={amount ? 'Discount amount in euros' : 'Discount percentage'}
+    type="number" min="0.01" max={amount ? undefined : '99.99'} step="0.01" required
+    value={draft}
+    onChange={(event) => {
+      const next = event.target.value
+      setDraft(next)
+      if (next !== '' && Number.isFinite(Number(next))) onValueChange(Number(next))
+    }}
+  />
 }

@@ -166,6 +166,12 @@ const data = {
       icon: <Icon icon={Exchange01Icon} />,
       feature: Feature.REPORTS,
     },
+    {
+      title: 'Coach payroll',
+      url: '/coach-payroll',
+      icon: <Icon icon={EntityIcon.users} />,
+      feature: Feature.REPORTS,
+    },
   ],
   settings: [
     {
@@ -376,7 +382,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {memberItems.length ? <NavMain label="Members" items={memberItems} /> : null}
         {catalogItems.length ? <NavMain label="Catalog" items={catalogItems} /> : null}
         {marketingItems.length ? <NavMain label="Marketing" items={marketingItems} /> : null}
-        {revenueItems.length ? <NavMain label="Revenue" items={revenueItems} /> : null}
+        {revenueItems.length ? <NavMain label="Finance" items={revenueItems} /> : null}
         {settingsItems.length ? (
           <>
             <SidebarSeparator />

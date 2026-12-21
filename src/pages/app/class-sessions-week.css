@@ -10,7 +10,8 @@
 .week-planning-filter-label svg { width:16px; height:16px; }
 .week-planning-filter { border-radius:9px; font-size:12px; font-weight:650; }
 .week-planning-filter.is-active { border-color:#a63d22; background:#fff3ec; color:#8d301a; }
-.week-planning-navigation { flex-wrap:nowrap; }
+.week-planning-navigation { flex-wrap:nowrap; margin-left:auto; }
+.week-planning-date-controls { display:flex; align-items:center; gap:6px; }
 .week-planning-navigation strong { min-width:150px; text-align:center; font-size:13px; }
 .week-planning-date-trigger { min-width:150px; font-size:13px; font-weight:700; }
 .week-session-context-menu { position:fixed; z-index:100; display:grid; min-width:210px; max-height:min(340px,calc(100vh - 16px)); overflow-y:auto; border:1px solid var(--border); border-radius:10px; padding:4px; background:var(--popover); box-shadow:0 12px 30px rgba(0,0,0,.18); }
@@ -86,7 +87,7 @@
   .week-planning-mobile { display:block; }
   .week-planning-page { padding:8px 12px 24px; }
   .week-planning-toolbar { position:static; align-items:flex-start; margin:-8px -12px 12px; padding:8px 12px; }
-  .week-planning-navigation { order:-1; width:100%; justify-content:space-between; }
+  .week-planning-navigation { order:-1; width:100%; justify-content:flex-end; }
   .week-planning-filters { width:100%; flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
   .week-planning-filter { flex:none; }
   .week-mobile-days { position:sticky; top:var(--week-header-offset,0px); z-index:20; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; margin:0 -12px; padding:10px 12px; border-bottom:1px solid var(--border); background:var(--background); }

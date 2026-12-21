@@ -56,6 +56,7 @@ export type User = {
   contractLocationId?: string
   purchaseLocationId?: string
   purchasedProductId?: string[]
+  staffType?: string[]
   attendedSessions?: string
   remainingSessions?: string
   contractId?: string[]

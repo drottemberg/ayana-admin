@@ -17,6 +17,8 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/ui/page-header'
 import { useConnect } from '@/features/app/use-connect'
+import { CoachCompensationModule } from '@/features/coaches/CoachCompensationModule'
+import { SelectInput } from '@/components/ui/select-input'
 import { getAppMode } from '@/features/app/app-mode'
 import { getCustomersRequest } from '@/features/customers/api'
 import { customerColumns } from '@/features/customers/customer-columns'
@@ -336,6 +338,7 @@ export default function UserPage() {
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null)
   const [viewingNote, setViewingNote] = useState(false)
   const [contractToRemoveCredits, setContractToRemoveCredits] = useState<ClientContract | null>(null)
+  const [remunerationCustomerId, setRemunerationCustomerId] = useState('')
   const currentCustomerId = session?.currentOrganization?.id
   const currentCustomerName = session?.currentOrganization?.name
   const isAdminContext = getAppMode() === 'admin'
@@ -382,6 +385,11 @@ export default function UserPage() {
     enabled: Boolean(userId && permissions?.view),
   })
   const isPartnerCoach = Boolean(user?.customerMemberships?.some((membership) => membership.role === 'INSTRUCTOR'))
+  const coachCustomers = (user?.customerMemberships ?? []).filter((membership) => membership.role === 'INSTRUCTOR')
+  const selectedRemunerationCustomerId = coachCustomers.some((membership) => membership.customerId === remunerationCustomerId)
+    ? remunerationCustomerId
+    : coachCustomers.find((membership) => membership.customerId === currentCustomerId)?.customerId ?? coachCustomers[0]?.customerId
+  const canViewRemuneration = Boolean(coachCustomers.length && session?.permissions.coaches?.edit)
   const canViewCoachSchedules = Boolean(isPartnerCoach && session?.permissions.classSchedules?.view)
   const canViewCoachSessions = Boolean(isPartnerCoach && session?.permissions.classSessions?.view)
   const actorCustomerMembership = currentCustomerId
@@ -418,6 +426,7 @@ export default function UserPage() {
     ...(hasCustomerMembership ? [{ key: 'locations', label: 'Locations' }] : []),
     ...(canViewCoachSchedules ? [{ key: 'schedules', label: 'Schedules' }] : []),
     ...(canViewCoachSessions ? [{ key: 'class-sessions', label: 'Class sessions' }] : []),
+    ...(canViewRemuneration ? [{ key: 'compensation', label: 'Coach compensation' }] : []),
     ...(canViewContracts || canViewCreditWallets || canViewBookings || canViewOrders
       ? [
           ...(canViewContracts ? [{ key: 'client-contracts', label: 'Client contracts' }] : []),
@@ -571,6 +580,10 @@ export default function UserPage() {
         emptyMessage="No class sessions assigned to this coach."
         errorMessage="Failed to load class sessions."
       /> : null}
+      {canViewRemuneration && selectedRemunerationCustomerId ? <div className="space-y-2">
+        {coachCustomers.length > 1 ? <div className="max-w-sm"><SelectInput aria-label="Customer for remuneration" items={coachCustomers.map((membership) => ({ value: membership.customerId, label: membership.customerName || membership.customerId }))} value={selectedRemunerationCustomerId} onValueChange={(value) => setRemunerationCustomerId(String(value))} /></div> : null}
+        <CoachCompensationModule key={selectedRemunerationCustomerId} customerId={selectedRemunerationCustomerId} coachId={userId} canEdit />
+      </div> : null}
       {canViewContracts ? <RelatedEntityModule
         id={`${MODULE_ANCHOR_PREFIX}-client-contracts`}
         title="Client contracts"

@@ -103,6 +103,41 @@ export async function getCoachProfileRequest(customerId: string, userId: string)
   return apiClient.get<CoachProfile>(`/coaches/${encodeURIComponent(userId)}`, customerHeaders(customerId))
 }
 
+export type CoachCompensationTier = { minAttendees: number; amount: number }
+export type CoachCompensationRule = {
+  id: string
+  revision: number
+  locationIds: string[]
+  classTypeIds: string[]
+  mode: 'FIXED' | 'TIERED'
+  fixedAmount: string | null
+  tiers: CoachCompensationTier[]
+  effectiveFrom: string
+  effectiveUntil: string | null
+}
+export type CoachSessionPayable = {
+  id: string
+  sessionId: string
+  ruleId: string
+  attendedCount: number
+  amount: string
+  currency: string
+  calculatedAt: string
+  sessionStartsAt: string | null
+  className: string | null
+}
+export type CoachCompensationInput = Pick<CoachCompensationRule, 'locationIds' | 'classTypeIds' | 'mode' | 'tiers' | 'effectiveFrom'> & { fixedAmount: number | null }
+
+export function getCoachCompensationRequest(customerId: string, userId: string) {
+  return apiClient.get<{ rules: CoachCompensationRule[]; payables: CoachSessionPayable[] }>(`/coaches/${encodeURIComponent(userId)}/compensation`, customerHeaders(customerId))
+}
+export function createCoachCompensationRequest(customerId: string, userId: string, payload: CoachCompensationInput) {
+  return apiClient.post<CoachCompensationRule>(`/coaches/${encodeURIComponent(userId)}/compensation`, payload, customerHeaders(customerId))
+}
+export function updateCoachCompensationRequest(customerId: string, userId: string, ruleId: string, payload: CoachCompensationInput & { versionAction: 'KEEP' | 'NEW' }) {
+  return apiClient.patch<CoachCompensationRule>(`/coaches/${encodeURIComponent(userId)}/compensation/${encodeURIComponent(ruleId)}`, payload, customerHeaders(customerId))
+}
+
 export async function updateMyCoachProfileRequest(customerId: string, payload: {
   bio?: string | null
   specialties?: string[]

@@ -115,6 +115,10 @@ export async function getClassSessionRequest(id: string, locationId: string) {
   })
 }
 
+export async function resolveClassSessionLocationRequest(id: string) {
+  return apiClient.get<{ locationId: string }>(`/class-sessions/${encodeURIComponent(id)}/location`)
+}
+
 export async function getAdjacentClassSessionRequest(
   session: Pick<ClassSession, 'id' | 'startTime'>,
   locationId: string,

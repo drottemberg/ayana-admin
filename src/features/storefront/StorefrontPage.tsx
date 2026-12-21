@@ -107,6 +107,7 @@ function StorefrontRoute() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [variantId, setVariantId] = useState('')
   const [selectedProductQuantity, setSelectedProductQuantity] = useState(1)
+  const [selectedProductQuantityDraft, setSelectedProductQuantityDraft] = useState('1')
   const [editingCartKey, setEditingCartKey] = useState<string | null>(null)
   const [pendingPrefillItems, setPendingPrefillItems] = useState<PrefillChoice[]>([])
   const [isPrefillSelection, setIsPrefillSelection] = useState(false)
@@ -451,6 +452,7 @@ function StorefrontRoute() {
     setPrefillHadUnresolved(false)
     setVariantId(product.variants.find((item) => item.available)?.id ?? '')
     setSelectedProductQuantity(1)
+    setSelectedProductQuantityDraft('1')
     setSelectedOptions({})
     setOptionError('')
   }
@@ -460,6 +462,7 @@ function StorefrontRoute() {
     const availableVariants = choice.product.variants.filter((item) => item.available)
     setVariantId(choice.variant?.id ?? (availableVariants.length === 1 ? availableVariants[0].id : ''))
     setSelectedProductQuantity(choice.quantity)
+    setSelectedProductQuantityDraft(String(choice.quantity))
     setSelectedOptions(choice.options)
     setEditingCartKey(null)
     setIsPrefillSelection(true)
@@ -488,6 +491,7 @@ function StorefrontRoute() {
     setSelectedProduct(product)
     setVariantId(line.variantId)
     setSelectedProductQuantity(line.quantity)
+    setSelectedProductQuantityDraft(String(line.quantity))
     setEditingCartKey(line.key)
     setSelectedOptions(Object.fromEntries(product.modifierGroups.map((group) => [
       group.id,
@@ -640,6 +644,7 @@ function StorefrontRoute() {
 
   const addSelectedProduct = () => {
     if (catalog?.acceptsProductOrders === false) return
+    if (!/^[1-9]\d*$/.test(selectedProductQuantityDraft) || Number(selectedProductQuantityDraft) > 50) return
     if (!selectedProduct || !selectedVariant?.available) return
     const missing = selectedProduct.modifierGroups.find((group) => (selectedOptions[group.id]?.length ?? 0) < group.minSelect)
     if (missing) { setOptionError(`Choisis une option pour « ${missing.name} ».`); return }
@@ -883,10 +888,10 @@ function StorefrontRoute() {
         <div className="store-grab" aria-hidden="true" />
         {selectedProduct.imageUrl && <img className="ayana-product-sheet-image" src={selectedProduct.imageUrl} alt="" />}
         <h2>{selectedProduct.name}<span className="ayana-discount-price"><strong>{money(selectedUnitPrice, currency, language)}</strong>{selectedVariant?.originalPrice != null && selectedVariant.originalPrice > selectedVariant.price && <del>{money(selectedVariant.originalPrice, currency, language)}</del>}</span></h2>{selectedProduct.description && <p className="sheet-description">{selectedProduct.description}</p>}
-        <label className="product-quantity-field">{tr('Quantité', 'Quantity')}<input type="number" min={1} max={50} step={1} value={selectedProductQuantity} onChange={(event) => setSelectedProductQuantity(Math.max(1, Math.min(50, Math.floor(Number(event.target.value) || 1))))} /></label>
+        <label className="product-quantity-field">{tr('Quantité', 'Quantity')}<input type="number" min={1} max={50} step={1} value={selectedProductQuantityDraft} onChange={(event) => { const next = event.target.value; setSelectedProductQuantityDraft(next); if (/^[1-9]\d*$/.test(next) && Number(next) <= 50) setSelectedProductQuantity(Number(next)) }} /></label>
         {selectedProduct.variants.length > 1 && <fieldset className="ayana-option-group"><legend>{tr('Choisis ton format', 'Choose a size')}</legend>{selectedProduct.variants.map((variant) => <label key={variant.id}><input type="radio" name="product-variant" checked={variantId === variant.id} disabled={!variant.available} onChange={() => setVariantId(variant.id)} /><span>{variant.label}</span><strong>{variant.available ? money(variant.price, currency, language) : tr('Épuisé', 'Sold out')}</strong>{variant.originalPrice != null && <del>{money(variant.originalPrice, currency, language)}</del>}</label>)}</fieldset>}
         {selectedProduct.modifierGroups.map((group) => <fieldset className="ayana-option-group" key={group.id}><legend>{group.name}{group.required || group.minSelect > 0 ? ' *' : ''}</legend>{group.options.map((option) => <label key={option.id}><input type={group.maxSelect === 1 && group.minSelect > 0 ? 'radio' : 'checkbox'} name={group.id} checked={(selectedOptions[group.id] ?? []).includes(option.id)} onChange={() => toggleOption(group, option)} /><span>{option.name}</span><strong>{option.price > 0 ? `+ ${money(option.price, currency, language)}` : option.price < 0 ? `− ${money(Math.abs(option.price), currency, language)}` : ''}</strong></label>)}</fieldset>)}
-        {optionError && <p className="store-form-error">{optionError}</p>}{selectedUnitPrice < 0 && <p className="store-form-error">{tr('Les options ne peuvent pas réduire le prix sous 0 €.', 'Options cannot reduce the price below zero.')}</p>}<button className="store-primary product-sheet-primary" disabled={!selectedVariant?.available || selectedUnitPrice < 0} onClick={addSelectedProduct}><span>{tr(editingCartKey ? 'Enregistrer les modifications' : 'Ajouter au panier', editingCartKey ? 'Save changes' : 'Add to cart')}</span><b>{money(selectedUnitPrice * selectedProductQuantity, currency, language)}</b></button>
+        {optionError && <p className="store-form-error">{optionError}</p>}{selectedUnitPrice < 0 && <p className="store-form-error">{tr('Les options ne peuvent pas réduire le prix sous 0 €.', 'Options cannot reduce the price below zero.')}</p>}<button className="store-primary product-sheet-primary" disabled={!selectedVariant?.available || selectedUnitPrice < 0 || !/^[1-9]\d*$/.test(selectedProductQuantityDraft) || Number(selectedProductQuantityDraft) > 50} onClick={addSelectedProduct}><span>{tr(editingCartKey ? 'Enregistrer les modifications' : 'Ajouter au panier', editingCartKey ? 'Save changes' : 'Add to cart')}</span><b>{money(selectedUnitPrice * selectedProductQuantity, currency, language)}</b></button>
         {isPrefillSelection && <button type="button" className="store-text-button prefill-skip" onClick={skipPrefillChoice}>{tr('Ignorer cet article', 'Skip this item')}</button>}
       </section></div>}
 
