@@ -1,10 +1,10 @@
 'use client'
 
 import * as React from 'react'
+import { useQuery } from '@tanstack/react-query'
 
 import logo from '@/assets/logo.png'
 import ayanaPictogram from '@/assets/pictogram.png'
-import { AppModeBadge } from '@/components/app/AppModeBadge'
 import { NavMain } from '@/components/nav-main'
 import { NavUser } from '@/components/nav-user'
 import { OrgSwitcher } from '@/components/org-switcher'
@@ -28,6 +28,14 @@ import { cn } from '@/lib/utils'
 import { EntityIcon } from '@/components/app/entity-icons'
 import { canUseFeature } from '@/features/app/features'
 import { useConnect } from '@/features/app/use-connect'
+import { getBookingsRequest } from '@/features/bookings/api'
+import { bookingsQueryKeys } from '@/features/bookings/query-keys'
+import { getAiSupportIssuesRequest } from '@/features/ai-support-issues/api'
+import { aiSupportIssueQueryKeys } from '@/features/ai-support-issues/query-keys'
+import { ALL_LOCATIONS_SCOPE, readSelectedLocationScope } from '@/features/organizations/storage'
+import type { Booking } from '@/types/booking'
+import type { AiSupportIssue } from '@/features/ai-support-issues/types'
+import type { DataTableState } from '@/components/data-table'
 import { Feature } from '@/types/feature'
 import { getAppMode } from '@/features/app/app-mode'
 import Share03Icon from '@hugeicons/core-free-icons/Share03Icon'
@@ -65,33 +73,9 @@ const data = {
       icon: <Icon icon={EntityIcon.home} />,
     },
   ],
-  manage: [
+  operations: [
     {
-      title: 'Locations',
-      url: '/locations',
-      icon: <Icon icon={MapPinpoint02Icon} />,
-      feature: Feature.LOCATIONS,
-    },
-    {
-      title: 'Pricing options',
-      url: '/pricing-options',
-      icon: <Icon icon={DiscountTag02Icon} />,
-      feature: Feature.PRICING_OPTIONS,
-    },
-    {
-      title: 'Offers',
-      url: '/offers',
-      icon: <Icon icon={GiftIcon} />,
-      feature: Feature.PARTNERSHIPS,
-    },
-    {
-      title: 'Classes',
-      url: '/classes',
-      icon: <Icon icon={EntityIcon.classes} />,
-      feature: Feature.CLASSES,
-    },
-    {
-      title: 'Class sessions',
+      title: 'Planning',
       url: '/class-sessions',
       icon: <Icon icon={CalendarCheckIn01Icon} />,
       feature: Feature.CLASS_SESSIONS,
@@ -103,16 +87,24 @@ const data = {
       feature: Feature.BOOKINGS,
     },
     {
+      title: 'Support',
+      url: '/agent-support-issues',
+      icon: <Icon icon={EntityIcon.issues} />,
+      feature: Feature.ISSUES,
+    },
+  ],
+  members: [
+    {
+      title: 'Clients',
+      url: '/users',
+      icon: <Icon icon={User02Icon} />,
+      feature: Feature.USERS,
+    },
+    {
       title: 'Client contracts',
       url: '/client-contracts',
       icon: <Icon icon={EntityIcon.clientContracts} />,
       feature: Feature.CLIENT_CONTRACTS,
-    },
-    {
-      title: 'Credit transactions',
-      url: '/credit-transactions',
-      icon: <Icon icon={Wallet02Icon} />,
-      feature: Feature.CREDIT_TRANSACTIONS,
     },
     {
       title: 'Orders',
@@ -121,22 +113,24 @@ const data = {
       feature: Feature.ORDERS,
     },
     {
-      title: 'Reports',
-      url: '/reports/sales',
-      icon: <Icon icon={EntityIcon.data} />,
-      feature: Feature.REPORTS,
+      title: 'Credit transactions',
+      url: '/credit-transactions',
+      icon: <Icon icon={Wallet02Icon} />,
+      feature: Feature.CREDIT_TRANSACTIONS,
+    },
+  ],
+  catalog: [
+    {
+      title: 'Classes',
+      url: '/classes',
+      icon: <Icon icon={EntityIcon.classes} />,
+      feature: Feature.CLASSES,
     },
     {
-      title: 'Partner transfers',
-      url: '/partner-transfers',
-      icon: <Icon icon={Exchange01Icon} />,
-      feature: Feature.REPORTS,
-    },
-    {
-      title: 'Messages',
-      url: '/messages',
-      icon: <Icon icon={Message02Icon} />,
-      feature: Feature.MESSAGES,
+      title: 'Pricing options',
+      url: '/pricing-options',
+      icon: <Icon icon={DiscountTag02Icon} />,
+      feature: Feature.PRICING_OPTIONS,
     },
     {
       title: 'Products',
@@ -144,49 +138,41 @@ const data = {
       icon: <Icon icon={EntityIcon.products} />,
       feature: Feature.PRODUCTS,
     },
+  ],
+  marketing: [
     {
-      title: 'AI support issues',
-      url: '/agent-support-issues',
-      icon: <Icon icon={EntityIcon.issues} />,
-      feature: Feature.ISSUES,
+      title: 'Offers',
+      url: '/offers',
+      icon: <Icon icon={GiftIcon} />,
+      feature: Feature.PARTNERSHIPS,
     },
     {
-      title: 'Command logs',
-      url: '/command-logs',
-      icon: <Icon icon={EntityIcon.commandLogs} />,
-      feature: Feature.LOGS,
+      title: 'Campaigns',
+      url: '/messages',
+      icon: <Icon icon={Message02Icon} />,
+      feature: Feature.MESSAGES,
     },
   ],
-  tools: [],
+  revenue: [
+    {
+      title: 'Reports',
+      url: '/reports/sales',
+      icon: <Icon icon={EntityIcon.data} />,
+      feature: Feature.REPORTS,
+    },
+    {
+      title: 'Partners',
+      url: '/partner-transfers',
+      icon: <Icon icon={Exchange01Icon} />,
+      feature: Feature.REPORTS,
+    },
+  ],
   settings: [
     {
-      title: 'Settings',
-      url: '/settings',
-      icon: <Icon icon={EntityIcon.deviceTypes} />,
-    },
-    {
-      title: 'Devices',
-      url: '/devices',
-      icon: <Icon icon={EntityIcon.devices} />,
-      feature: Feature.DEVICES,
-    },
-    {
-      title: 'Access scan logs',
-      url: '/access/scans',
-      icon: <Icon icon={QrCode01Icon} />,
-      feature: Feature.DEVICES,
-    },
-    {
-      title: 'Customers',
-      url: '/customers',
-      icon: <Icon icon={Store01Icon} />,
-      feature: Feature.CUSTOMERS,
-    },
-    {
-      title: 'Users',
-      url: '/users',
-      icon: <Icon icon={User02Icon} />,
-      feature: Feature.USERS,
+      title: 'Locations',
+      url: '/locations',
+      icon: <Icon icon={MapPinpoint02Icon} />,
+      feature: Feature.LOCATIONS,
     },
     {
       title: 'Staff',
@@ -199,6 +185,35 @@ const data = {
       url: '/invites',
       icon: <Icon icon={MailAdd02Icon} />,
       feature: Feature.INVITATIONS,
+    },
+    {
+      title: 'Devices',
+      url: '/devices',
+      icon: <Icon icon={EntityIcon.devices} />,
+      feature: Feature.DEVICES,
+    },
+    {
+      title: 'Integrations',
+      url: '/integrations',
+      icon: <Icon icon={PuzzleIcon} />,
+      feature: Feature.INTEGRATIONS,
+    },
+    {
+      title: 'Settings',
+      url: '/settings',
+      icon: <Icon icon={EntityIcon.deviceTypes} />,
+    },
+    {
+      title: 'Access scan logs',
+      url: '/access/scans',
+      icon: <Icon icon={QrCode01Icon} />,
+      feature: Feature.DEVICES,
+    },
+    {
+      title: 'Customers',
+      url: '/customers',
+      icon: <Icon icon={Store01Icon} />,
+      feature: Feature.CUSTOMERS,
     },
     {
       title: 'Device Types',
@@ -219,10 +234,10 @@ const data = {
       icon: <Icon icon={Setting06Icon} />,
     },
     {
-      title: 'Integrations',
-      url: '/integrations',
-      icon: <Icon icon={PuzzleIcon} />,
-      feature: Feature.INTEGRATIONS,
+      title: 'Command logs',
+      url: '/command-logs',
+      icon: <Icon icon={EntityIcon.commandLogs} />,
+      feature: Feature.LOGS,
     },
   ],
 }
@@ -237,10 +252,7 @@ function SidebarBrand() {
         {isCollapsed ? (
           <img src={ayanaPictogram} alt="Ayana" className="h-8 w-8" />
         ) : (
-          <span className="flex items-start gap-1.5">
-            <img src={logo} alt="Ayana Feelness Club" className="h-8 w-auto" />
-            <AppModeBadge className="ayana-one-mode-badge" />
-          </span>
+          <img src={logo} alt="Ayana Feelness Club" className="h-8 w-auto" />
         )}
       </Link>
     </div>
@@ -267,8 +279,42 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { session } = useConnect()
   const shareCurrentPage = useShareCurrentPage()
   const hasFeature = React.useCallback((feature: Feature) => Boolean(session?.hasFeature(feature)), [session])
-  const manageItems = React.useMemo(() => data.manage.filter((item) => canUseFeature(item, hasFeature)), [hasFeature])
-  const toolItems = React.useMemo(() => data.tools.filter((item) => canUseFeature(item, hasFeature)), [hasFeature])
+  const customerId = getAppMode() === 'customer' ? session?.currentOrganization?.id : undefined
+  const canViewBookingCount = hasFeature(Feature.BOOKINGS) && Boolean(session?.permissions.bookings?.view)
+  const canViewIssueCount = hasFeature(Feature.ISSUES) && Boolean(session?.permissions.aiSupportIssues?.view)
+  const countState = React.useMemo(() => ({
+    pagination: { pageIndex: 0, pageSize: 1 },
+    sorting: [],
+    search: '',
+    filters: {},
+  }), [])
+  const pendingBookings = useQuery({
+    queryKey: [...bookingsQueryKeys.all, 'sidebar', 'pending-approval', customerId],
+    queryFn: () => {
+      const locationScope = customerId ? readSelectedLocationScope(customerId) : null
+      return getBookingsRequest(countState as DataTableState<Booking>, {
+        status: ['PENDING_APPROVAL'],
+        ...(customerId ? { customerId: [customerId] } : {}),
+        ...(locationScope && locationScope !== ALL_LOCATIONS_SCOPE ? { locationId: [locationScope] } : {}),
+      })
+    },
+    enabled: canViewBookingCount,
+    refetchInterval: 30_000,
+  })
+  const openIssues = useQuery({
+    queryKey: [...aiSupportIssueQueryKeys.all, 'sidebar', 'open', customerId],
+    queryFn: () => getAiSupportIssuesRequest(countState as DataTableState<AiSupportIssue>, { status: 'OPEN' }),
+    enabled: canViewIssueCount,
+    refetchInterval: 30_000,
+  })
+  const operationsItems = React.useMemo(() => data.operations.filter((item) => canUseFeature(item, hasFeature)).map((item) => ({
+    ...item,
+    badge: item.url === '/bookings' ? pendingBookings.data?.count : item.url === '/agent-support-issues' ? openIssues.data?.count : undefined,
+  })), [hasFeature, pendingBookings.data?.count, openIssues.data?.count])
+  const memberItems = React.useMemo(() => data.members.filter((item) => canUseFeature(item, hasFeature)), [hasFeature])
+  const catalogItems = React.useMemo(() => data.catalog.filter((item) => canUseFeature(item, hasFeature)), [hasFeature])
+  const marketingItems = React.useMemo(() => data.marketing.filter((item) => canUseFeature(item, hasFeature)), [hasFeature])
+  const revenueItems = React.useMemo(() => data.revenue.filter((item) => canUseFeature(item, hasFeature)), [hasFeature])
   const settingsItems = React.useMemo(
     () => data.settings.filter((item) =>
       canUseFeature(item, hasFeature)
@@ -326,13 +372,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </SidebarMenu>
         ) : null}
         <NavMain items={data.home} />
-        {manageItems.length ? <NavMain label="Manage" items={manageItems} /> : null}
-        {toolItems.length ? (
-          <>
-            <SidebarSeparator />
-            <NavMain items={toolItems} />
-          </>
-        ) : null}
+        {operationsItems.length ? <NavMain label="Operations" items={operationsItems} /> : null}
+        {memberItems.length ? <NavMain label="Members" items={memberItems} /> : null}
+        {catalogItems.length ? <NavMain label="Catalog" items={catalogItems} /> : null}
+        {marketingItems.length ? <NavMain label="Marketing" items={marketingItems} /> : null}
+        {revenueItems.length ? <NavMain label="Revenue" items={revenueItems} /> : null}
         {settingsItems.length ? (
           <>
             <SidebarSeparator />

@@ -75,7 +75,7 @@ function MetricCard({ title, value, comparison, range, to, progress }: { title: 
     </CardContent>
   </Card>
   return to
-    ? <Link to={to} className="ayana-one-metric-link group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label={`${title}: view ${to === '/orders' ? 'orders' : 'bookings'}`}>{card}</Link>
+    ? <Link to={to} className="ayana-one-metric-link group block rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-label={`${title}: view ${to === '/class-sessions' ? 'class sessions' : to === '/orders' ? 'orders' : 'bookings'}`}>{card}</Link>
     : card
 }
 
@@ -133,7 +133,7 @@ function DashboardMetrics({ data, revenueTab }: { data: DashboardOverview; reven
     : <>{`${(currentOccupancy - previousOccupancy) > 0 ? '+' : ''}${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format((currentOccupancy - previousOccupancy) * 100)} pts`} <span className="font-normal text-muted-foreground">vs {data.comparison.label}</span></>
 
   return <div className="space-y-4">
-    <div className="grid gap-6 rounded-[1.6rem] bg-[#2c1812] p-6 text-[#fff7ef] md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:p-8">
+    <Link to="/orders" className="grid gap-6 rounded-[1.6rem] bg-[#2c1812] p-6 text-[#fff7ef] transition-colors hover:bg-[#382018] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:p-8" aria-label="Revenue: view orders">
       <div className="space-y-3">
         <p className="text-sm text-[#ddc9bd]">Revenue · {revenueTab === 'all' ? 'All channels' : revenueTab === 'direct' ? 'Direct' : 'Partners'}</p>
         {revenueBySource.length ? revenueBySource.map((item) => <div key={item.currency} className="space-y-2">
@@ -171,10 +171,10 @@ function DashboardMetrics({ data, revenueTab }: { data: DashboardOverview; reven
           </div>
         }) : <p className="text-sm text-[#ddc9bd]">No revenue in this period</p>}
       </div>
-    </div>
+    </Link>
     <div className="grid gap-4 md:grid-cols-3">
       <MetricCard title="Bookings" value={formatNumber(data.bookings.current)} comparison={<>{formatChange(data.bookings.current, data.bookings.previous)} vs {data.comparison.label}</>} range={formatRange(data.current.from, data.current.to)} to="/bookings" />
-      <MetricCard title="Occupancy" value={occupancyValue} comparison={occupancyComparison} range={`${formatNumber(data.occupancy.current.booked)} / ${formatNumber(data.occupancy.current.capacity)} spots · ${formatRange(data.current.from, data.current.to)}`} progress={currentOccupancy} />
+      <MetricCard title="Occupancy" value={occupancyValue} comparison={occupancyComparison} range={`${formatNumber(data.occupancy.current.booked)} / ${formatNumber(data.occupancy.current.capacity)} spots · ${formatRange(data.current.from, data.current.to)}`} progress={currentOccupancy} to="/class-sessions" />
       <MetricCard title="Active members" value={formatNumber(data.activeMembers.current)} comparison={<>{formatChange(data.activeMembers.current, data.activeMembers.previous)} vs {data.comparison.label}</>} range={`Active memberships or contracts with credits remaining · ${formatRange(data.current.from, data.current.to)}`} />
     </div>
   </div>

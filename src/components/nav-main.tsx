@@ -20,6 +20,7 @@ export function NavMain({
     activeUrls?: string[]
     icon?: React.ReactNode
     isActive?: boolean
+    badge?: number
   }[]
 }) {
   const { pathname } = useLocation()
@@ -46,11 +47,12 @@ export function NavMain({
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton
                 render={<Link to={item.url} onClick={(event) => onSidebarNavigate(item.url, event)} />}
-                tooltip={item.title}
+                tooltip={item.badge ? `${item.title} (${item.badge})` : item.title}
                 isActive={isItemActive(item)}
               >
                 {item.icon}
                 <span className="group-data-[collapsible=icon]:hidden">{item.title}</span>
+                {item.badge ? <span data-sidebar-count className="ml-auto flex min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold tabular-nums group-data-[collapsible=icon]:hidden">{item.badge}</span> : null}
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}

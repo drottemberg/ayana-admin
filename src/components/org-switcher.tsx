@@ -5,7 +5,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { DropdownActionsMenu, type DropdownActionItem } from '@/components/ui/dropdown-menu'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { appQueryKeys } from '@/features/app/query-keys'
 import { useConnect } from '@/features/app/use-connect'
 import { getAppMode } from '@/features/app/app-mode'
@@ -19,7 +18,6 @@ import {
   saveSelectedOrgId,
 } from '@/features/organizations/storage'
 import type { OrganizationEntity } from '@/lib/entities/organization.entity'
-import type { Location } from '@/types/location'
 import { HugeiconsIcon } from '@hugeicons/react'
 import Building01Icon from '@hugeicons/core-free-icons/Building01Icon'
 import Store01Icon from '@hugeicons/core-free-icons/Store01Icon'
@@ -79,6 +77,7 @@ export function OrgSwitcher() {
     : savedScopeIsValid
       ? savedScope!
       : defaultScope
+  const selectedScopeLabel = scopeOptions.find((option) => option.value === selectedScope)?.label
 
   React.useEffect(() => {
     if (!customerId || !membership || !locationsQuery.isSuccess) return
@@ -151,24 +150,44 @@ export function OrgSwitcher() {
     return null
   }
 
-  const items: DropdownActionItem[] = organizations.map((organization, index) => {
+  const items: DropdownActionItem[] = [{ type: 'label', label: 'Customer' }]
+  organizations.forEach((organization, index) => {
     const isCurrent = organization.id === activeOrganization.id
     const label = `${organization.name || `Organization ${index + 1}`} - ${organization.typeLabel}`
 
     if (isCurrent) {
-      return {
+      items.push({
         type: 'checkbox',
         label,
         checked: true,
         disabled: true,
         icon: getOrgIcon(organization),
-      }
+      })
+    } else {
+      items.push({
+        label,
+        icon: getOrgIcon(organization),
+        onClick: () => void handleSelectOrganization(organization.id),
+      })
     }
 
-    return {
-      label,
-      icon: getOrgIcon(organization),
-      onClick: () => void handleSelectOrganization(organization.id),
+    if (isCurrent && customerId && membership) {
+      items.push({ type: 'label', label: 'Location scope', className: 'pl-7' })
+      if (locationsQuery.isLoading) {
+        items.push({ type: 'action', label: 'Loading locations…', disabled: true, className: 'pl-7' })
+      } else {
+        scopeOptions.forEach((option) => {
+          items.push({
+            type: 'checkbox',
+            label: option.label,
+            checked: selectedScope === option.value,
+            disabled: selectedScope === option.value,
+            icon: Store01Icon,
+            className: 'pl-7',
+            onCheckedChange: () => handleSelectLocationScope(option.value),
+          })
+        })
+      }
     }
   })
 
@@ -184,7 +203,7 @@ export function OrgSwitcher() {
                 className="px-0 data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
               />
             }
-            contentClassName="min-w-56 rounded-lg"
+            contentClassName="min-w-64 rounded-lg"
             align="start"
             side={isMobile ? 'bottom' : 'right'}
             sideOffset={4}
@@ -200,7 +219,7 @@ export function OrgSwitcher() {
               <>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">{activeOrganization.name || 'Organization'}</span>
-                  <span className="truncate text-xs">{activeOrganization.subtitle}</span>
+                  <span className="truncate text-xs">{customerId && membership ? selectedScopeLabel ?? 'Location scope' : activeOrganization.subtitle}</span>
                 </div>
                 <HugeiconsIcon icon={UnfoldMoreIcon} strokeWidth={2} className="ml-auto" />
               </>
@@ -209,43 +228,6 @@ export function OrgSwitcher() {
         </SidebarMenuItem>
       </SidebarMenu>
 
-      {customerId && membership ? (
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <div className="w-full space-y-1 px-1 group-data-[collapsible=icon]:px-0">
-              <span className="ayana-one-location-label px-1 text-[11px] group-data-[collapsible=icon]:hidden">Location scope</span>
-              {locationsQuery.isLoading ? (
-                <Skeleton className="h-8" />
-              ) : (
-                <Select
-                  items={scopeOptions}
-                  itemToStringLabel={(value) => scopeOptions.find((option) => option.value === value)?.label ?? String(value)}
-                  value={selectedScope || undefined}
-                  onValueChange={handleSelectLocationScope}
-                >
-                  <SelectTrigger
-                    size="sm"
-                    disabled={!canSelectAllLocations && locations.length <= 1}
-                    className="ayana-one-location-trigger h-8 w-full min-w-0 group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
-                    aria-label="Location scope"
-                  >
-                    <HugeiconsIcon icon={Store01Icon} strokeWidth={2} className="size-4 shrink-0" />
-                    <SelectValue className="truncate group-data-[collapsible=icon]:hidden" placeholder="Location scope" />
-                  </SelectTrigger>
-                  <SelectContent align="start" side={isMobile ? 'bottom' : 'right'}>
-                    {canSelectAllLocations ? <SelectItem value={ALL_LOCATIONS_SCOPE}>All locations</SelectItem> : null}
-                    {locations.map((location: Location) => (
-                      <SelectItem key={location.id} value={location.id}>
-                        {location.name || location.id}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      ) : null}
     </>
   )
 }
