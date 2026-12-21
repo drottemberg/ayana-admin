@@ -175,7 +175,7 @@ function DashboardMetrics({ data, revenueTab }: { data: DashboardOverview; reven
     <div className="grid gap-4 md:grid-cols-3">
       <MetricCard title="Bookings" value={formatNumber(data.bookings.current)} comparison={<>{formatChange(data.bookings.current, data.bookings.previous)} vs {data.comparison.label}</>} range={formatRange(data.current.from, data.current.to)} to="/bookings" />
       <MetricCard title="Occupancy" value={occupancyValue} comparison={occupancyComparison} range={`${formatNumber(data.occupancy.current.booked)} / ${formatNumber(data.occupancy.current.capacity)} spots · ${formatRange(data.current.from, data.current.to)}`} progress={currentOccupancy} />
-      <MetricCard title="Active members" value={formatNumber(data.activeMembers.current)} comparison={<>{formatChange(data.activeMembers.current, data.activeMembers.previous)} vs {data.comparison.label}</>} range={`People with an active contract during ${formatRange(data.current.from, data.current.to)}`} />
+      <MetricCard title="Active members" value={formatNumber(data.activeMembers.current)} comparison={<>{formatChange(data.activeMembers.current, data.activeMembers.previous)} vs {data.comparison.label}</>} range={`Active memberships or contracts with credits remaining · ${formatRange(data.current.from, data.current.to)}`} />
     </div>
   </div>
 }
