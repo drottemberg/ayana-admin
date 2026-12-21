@@ -213,32 +213,45 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
     return dateKey(mondayOf(today)) === weekKey ? (today.getDay() + 6) % 7 : 0
   })
   const selectedDayIndex = mode === 'day' ? (dayDate.getDay() + 6) % 7 : selectedDay
-  const [filters, setFilters] = useState({ locationId: '', coachId: '', classTypeId: '', category: '', status: '', type: '' })
+  const [filters, setFilters] = useState({ locationId: '', coachIds: [] as string[], classTypeIds: [] as string[], statuses: [] as string[] })
+  const hasFilters = Boolean(filters.locationId || filters.coachIds.length || filters.classTypeIds.length || filters.statuses.length)
+  const fetchWeekSessions = async (serverFilters: DataTableState<ClassSession>['filters'] = {}) => {
+    const from = addDays(weekStart, -1).toISOString()
+    const to = addDays(weekStart, 8).toISOString()
+    const items: ClassSession[] = []
+    let pageCount = 1
+    for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+      const state: DataTableState<ClassSession> = {
+        pagination: { pageIndex, pageSize: 250 },
+        sorting: [{ id: 'startTime', desc: false }],
+        search: '', filters: serverFilters,
+      }
+      const result = await getClassSessionsRequest(state, {
+        ...(!isAdmin && currentCustomerId ? { customerId: currentCustomerId } : {}), from, to,
+      })
+      items.push(...result.items)
+      pageCount = result.pageCount
+    }
+    const keys = new Set(days.map(dateKey))
+    return [...new Map(items.map((item) => [item.id, item])).values()]
+      .filter((item) => keys.has(localParts(item).day))
+  }
   const query = useQuery({
     queryKey: [...classSessionsQueryKeys.all, 'week', weekKey, currentCustomerId, isAdmin],
     enabled: Boolean(session),
-    queryFn: async () => {
-      const from = addDays(weekStart, -1).toISOString()
-      const to = addDays(weekStart, 8).toISOString()
-      const items: ClassSession[] = []
-      let pageCount = 1
-      for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
-        const state: DataTableState<ClassSession> = {
-          pagination: { pageIndex, pageSize: 250 },
-          sorting: [{ id: 'startTime', desc: false }],
-          search: '', filters: {},
-        }
-        const result = await getClassSessionsRequest(state, {
-          ...(!isAdmin && currentCustomerId ? { customerId: currentCustomerId } : {}), from, to,
-        })
-        items.push(...result.items)
-        pageCount = result.pageCount
-      }
-      const keys = new Set(days.map(dateKey))
-      return [...new Map(items.map((item) => [item.id, item])).values()]
-        .filter((item) => keys.has(localParts(item).day))
-    },
+    queryFn: () => fetchWeekSessions(),
   })
+  const filteredQuery = useQuery({
+    queryKey: [...classSessionsQueryKeys.all, 'week-filtered', weekKey, currentCustomerId, isAdmin, filters],
+    enabled: Boolean(session) && hasFilters,
+    queryFn: () => fetchWeekSessions({
+      ...(filters.locationId ? { locationId: [filters.locationId] } : {}),
+      ...(filters.coachIds.length ? { coachId: filters.coachIds } : {}),
+      ...(filters.classTypeIds.length ? { classTypeId: filters.classTypeIds } : {}),
+      ...(filters.statuses.length ? { status: filters.statuses } : {}),
+    }),
+  })
+  const activeQuery = hasFilters ? filteredQuery : query
   const allSessions = query.data ?? []
   useLayoutEffect(() => {
     const header = document.querySelector<HTMLElement>('.week-planning-page-header')
@@ -259,15 +272,8 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
     locationId: [...new Map(allSessions.filter((item) => item.locationId && item.locationName).map((item) => [item.locationId!, item.locationName!])).entries()],
     coachId: [['__no_coach__', 'No coach'], ...new Map(allSessions.filter((item) => item.coachId && item.coachName).map((item) => [item.coachId!, item.coachName!])).entries()],
     classTypeId: [...new Map(allSessions.filter((item) => item.classTypeId).map((item) => [item.classTypeId, item.className ?? item.classTypeId])).entries()],
-    category: [...new Set(allSessions.map((item) => item.classCategory).filter((value): value is string => Boolean(value)))].map((value) => [value, value]),
   }), [allSessions])
-  const visible = allSessions.filter((item) =>
-    (!filters.locationId || item.locationId === filters.locationId)
-    && (!filters.coachId || (filters.coachId === '__no_coach__' ? !item.coachId && !item.coachName : item.coachId === filters.coachId))
-    && (!filters.classTypeId || item.classTypeId === filters.classTypeId)
-    && (!filters.category || item.classCategory === filters.category)
-    && (!filters.status || item.status === filters.status)
-    && (!filters.type || item.type === filters.type))
+  const visible = activeQuery.data ?? []
   const courseLegend = [...new Map(visible.map((item) => [item.classTypeId, item.className ?? item.classTypeId])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1]))
   const byDay = days.map((date) => visible.filter((item) => localParts(item).day === dateKey(date)))
@@ -276,10 +282,6 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
   const selectedSessions = [...byDay[selectedDayIndex]].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
   const currentTimeInsertIndex = selectedSessions.findIndex((item) => localParts(item).minutes > currentTime.minutes)
   const nowMarker = selectedIsToday ? <div className="week-mobile-now" role="note"><span>Now · {currentTime.label}</span></div> : null
-  const selectedActive = byDay[selectedDayIndex].filter((item) => item.status !== 'CANCELLED' && item.status !== 'PAUSED')
-  const booked = selectedActive.reduce((sum, item) => sum + Math.max(0, item.bookedCount - (item.pendingApprovalCount ?? 0)), 0)
-  const capacity = selectedActive.reduce((sum, item) => sum + item.capacity, 0)
-  const noCoach = selectedActive.filter((item) => !item.coachId && !item.coachName).length
   const startHour = visible.length ? Math.max(0, Math.min(START_HOUR, Math.min(...visible.map((item) => Math.floor(localParts(item).minutes / 60))))) : START_HOUR
   const endHour = visible.length ? Math.min(24, Math.max(END_HOUR, Math.max(...visible.map((item) => Math.ceil((localParts(item).minutes + (new Date(item.endTime).getTime() - new Date(item.startTime).getTime()) / 60000) / 60))))) : END_HOUR
   const weekLabel = `${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(days[0])} – ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(days[6])}`
@@ -346,15 +348,19 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
     } })
     return actions
   })() : []
-  const setFilter = (key: keyof typeof filters, value: string) => setFilters((current) => ({ ...current, [key]: value }))
-  const filterControl = (key: keyof typeof filters, label: string, values: string[][]) => <DropdownActionsMenu
+  const setLocationFilter = (value: string) => setFilters((current) => ({ ...current, locationId: value }))
+  const toggleMultiFilter = (key: 'coachIds' | 'classTypeIds' | 'statuses', value: string, checked: boolean) => setFilters((current) => ({
+    ...current,
+    [key]: checked ? [...current[key], value] : current[key].filter((selected) => selected !== value),
+  }))
+  const filterControl = (key: 'coachIds' | 'classTypeIds' | 'statuses', label: string, values: string[][]) => <DropdownActionsMenu
     key={key}
-    items={values.map(([value, name]) => ({ type: 'checkbox' as const, label: name, checked: filters[key] === value, onCheckedChange: (checked: boolean) => setFilter(key, checked ? value : '') }))}
+    items={values.map(([value, name]) => ({ type: 'checkbox' as const, label: name, checked: filters[key].includes(value), onCheckedChange: (checked: boolean) => toggleMultiFilter(key, value, checked) }))}
     align="start"
     contentClassName="min-w-44 max-h-80"
     showChevron
-    triggerRender={<Button type="button" variant="outline" className={`week-planning-filter h-9 ${filters[key] ? 'is-active' : ''}`} />}
-  >{label}{filters[key] ? ' · 1' : ''}</DropdownActionsMenu>
+    triggerRender={<Button type="button" variant="outline" className={`week-planning-filter h-9 ${filters[key].length ? 'is-active' : ''}`} />}
+  >{label}{filters[key].length ? ` · ${filters[key].length}` : ''}</DropdownActionsMenu>
 
   return <>
     <PageHeader
@@ -372,13 +378,15 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
       <div className="week-planning-toolbar" ref={toolbarRef}>
         <div className="week-planning-filters">
           <span className="week-planning-filter-label"><HugeiconsIcon icon={FilterHorizontalIcon} strokeWidth={2} /><span>Filter by:</span></span>
-          {filterControl('locationId', 'Location', options.locationId)}
-          {filterControl('coachId', 'Coach', options.coachId)}
-          {filterControl('classTypeId', 'Class', options.classTypeId)}
-          {filterControl('category', 'Category', options.category)}
-          {filterControl('status', 'Status', ['SCHEDULED', 'PAUSED', 'CANCELLED', 'COMPLETED'].map((value) => [value, value]))}
-          {filterControl('type', 'Format', ['GROUP', 'SEMI_PRIVATE', 'PRIVATE'].map((value) => [value, value.replace('_', ' ')]))}
-          {Object.values(filters).some(Boolean) ? <Button type="button" size="icon" variant="ghost" aria-label="Clear filters" title="Clear filters" onClick={() => setFilters({ locationId: '', coachId: '', classTypeId: '', category: '', status: '', type: '' })}><HugeiconsIcon icon={Refresh01Icon} /></Button> : null}
+          <DropdownActionsMenu
+            items={options.locationId.map(([value, name]) => ({ type: 'checkbox' as const, label: name, checked: filters.locationId === value, onCheckedChange: (checked: boolean) => setLocationFilter(checked ? value : '') }))}
+            align="start" contentClassName="min-w-44 max-h-80" showChevron
+            triggerRender={<Button type="button" variant="outline" className={`week-planning-filter h-9 ${filters.locationId ? 'is-active' : ''}`} />}
+          >Location{filters.locationId ? ' · 1' : ''}</DropdownActionsMenu>
+          {filterControl('coachIds', 'Coach', options.coachId)}
+          {filterControl('classTypeIds', 'Class', options.classTypeId)}
+          {filterControl('statuses', 'Status', ['SCHEDULED', 'PAUSED', 'CANCELLED', 'COMPLETED'].map((value) => [value, value]))}
+          {(filters.locationId || filters.coachIds.length || filters.classTypeIds.length || filters.statuses.length) ? <Button type="button" size="icon" variant="ghost" aria-label="Clear filters" title="Clear filters" onClick={() => setFilters({ locationId: '', coachIds: [], classTypeIds: [], statuses: [] })}><HugeiconsIcon icon={Refresh01Icon} /></Button> : null}
         </div>
         <div className="week-planning-navigation">
           <Button type="button" size="sm" variant="outline" onClick={() => mode === 'day' ? updateDay(new Date()) : updateWeek(new Date())}>Today</Button>
@@ -392,26 +400,20 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
           <Button type="button" size="icon" variant="outline" aria-label="Next week" title="Next week" onClick={() => mode === 'day' ? updateDay(addDays(dayDate, 7)) : updateWeek(addDays(weekStart, 7))}><HugeiconsIcon icon={ArrowRight01Icon} /></Button>
         </div>
       </div>
-      {query.isPending ? <p className="week-planning-message">Loading the week…</p> : null}
-      {query.isError ? <p className="week-planning-message" role="alert">Could not load class sessions. <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>Retry</Button></p> : null}
-      {query.data ? <>
+      {activeQuery.isPending ? <p className="week-planning-message">Loading the week…</p> : null}
+      {activeQuery.isError ? <p className="week-planning-message" role="alert">Could not load class sessions. <Button type="button" variant="outline" size="sm" onClick={() => void activeQuery.refetch()}>Retry</Button></p> : null}
+      {activeQuery.data ? <>
         <div className="week-planning-legend" aria-label="Course colors">
           {courseLegend.map(([id, name]) => <span key={id} style={courseColors(id)}><i />{name}</span>)}
           {visible.some((item) => !item.coachId && !item.coachName && item.status === 'SCHEDULED') ? <span className="week-planning-legend-unassigned"><i />No coach</span> : null}
         </div>
         {mode === 'week' ? <div className="week-planning-desktop">
-          <div className="week-calendar-head"><div className="week-calendar-corner" />{days.map((date, index) => {
-            const dayActive = byDay[index].filter((item) => item.status !== 'CANCELLED' && item.status !== 'PAUSED')
-            const dayBooked = dayActive.reduce((sum, item) => sum + Math.max(0, item.bookedCount - (item.pendingApprovalCount ?? 0)), 0)
-            const dayCapacity = dayActive.reduce((sum, item) => sum + item.capacity, 0)
-            const missingCoach = dayActive.filter((item) => !item.coachId && !item.coachName).length
-            return <div className={`week-calendar-head-day ${dateKey(date) === dateKey(new Date()) ? 'is-today' : ''}`} key={dateKey(date)}><strong>{WEEK_DAYS[index]} {date.getDate()}</strong><span>{byDay[index].length} sessions · {dayCapacity ? Math.round(dayBooked / dayCapacity * 100) : 0}%{missingCoach ? ` · ${missingCoach} no coach` : ''}</span><div className="week-calendar-fill"><i style={{ width: `${dayCapacity ? dayBooked / dayCapacity * 100 : 0}%` }} /></div></div>
-          })}</div>
+          <div className="week-calendar-head"><div className="week-calendar-corner" />{days.map((date, index) => <div className={`week-calendar-head-day ${dateKey(date) === dateKey(new Date()) ? 'is-today' : ''}`} key={dateKey(date)}><strong>{WEEK_DAYS[index]} {date.getDate()}</strong><span>{byDay[index].length} sessions</span></div>)}</div>
           <div className="week-calendar-body"><div className="week-calendar-hours" style={{ height: (endHour - startHour) * HOUR_HEIGHT }}>{Array.from({ length: endHour - startHour }, (_, index) => <span key={index}>{startHour + index}:00</span>)}</div>{byDay.map((items, index) => <CalendarDay key={dateKey(days[index])} sessions={items} startHour={startHour} endHour={endHour} currentMinutes={dateKey(days[index]) === currentTime.day ? currentTime.minutes : undefined} onOpen={openSession} onOpenMenu={openSessionMenu} />)}</div>
         </div> : null}
         <div className={`week-planning-mobile ${mode === 'day' ? 'is-day' : ''}`}>
           <div className="week-mobile-days">{days.map((date, index) => <button type="button" key={dateKey(date)} className={selectedDayIndex === index ? 'is-selected' : ''} onClick={() => mode === 'day' ? updateDay(date) : setSelectedDay(index)}><span>{WEEK_DAYS[index]}</span><strong>{date.getDate()}</strong><i aria-hidden="true" className={byDay[index].length ? 'has-sessions' : ''} /></button>)}</div>
-          <div className="week-mobile-stats"><div><span>Sessions</span><strong>{byDay[selectedDayIndex].length}</strong></div><div><span>Occupancy</span><strong>{capacity ? Math.round(booked / capacity * 100) : 0}%</strong></div><div><span>No coach</span><strong>{noCoach}</strong></div></div>
+          <div className="week-mobile-stats"><div><span>Sessions</span><strong>{byDay[selectedDayIndex].length}</strong></div></div>
           <h2>{new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(days[selectedDayIndex])}</h2>
           <div className="week-mobile-list">{selectedSessions.length ? selectedSessions.map((item, index) => <Fragment key={item.id}>{currentTimeInsertIndex === index ? nowMarker : null}<div className="week-mobile-card-wrap"><WeekSessionCard session={item} mobile onClick={() => openSession(item)} onOpenMenu={openSessionMenu} /><button type="button" className="week-mobile-card-menu" aria-label={`Actions for ${item.className ?? 'class session'}`} onClick={(event) => { event.stopPropagation(); openSessionMenu(item, event.clientX, event.clientY) }}><HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} /></button></div></Fragment>) : <p>No sessions on this day.</p>}{currentTimeInsertIndex < 0 ? nowMarker : null}</div>
         </div>
