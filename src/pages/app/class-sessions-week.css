@@ -1,0 +1,124 @@
+.week-planning-view-switch { display:flex; align-items:center; gap:2px; padding:3px; border-radius:10px; background:var(--muted); }
+.week-planning-view-switch button { min-width:56px; }
+.week-planning-view-switch button[aria-current='page'] { background:#a63d22; color:white; }
+.week-planning-view-switch button[aria-current='page']:hover { background:#8d301a; color:white; }
+.week-planning-page-header { position:sticky; top:env(safe-area-inset-top); z-index:40; border-bottom:1px solid var(--border); background:var(--background); }
+.week-planning-page { min-width:0; padding:14px 18px 24px; }
+.week-planning-toolbar { position:sticky; top:var(--week-header-offset,0px); z-index:30; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:-14px -18px 12px; padding:8px 18px 10px; border-bottom:1px solid var(--border); background:var(--background); }
+.week-planning-filters,.week-planning-navigation { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.week-planning-filter-label { display:inline-flex; align-items:center; gap:5px; margin-right:3px; color:var(--muted-foreground); font-size:12px; white-space:nowrap; }
+.week-planning-filter-label svg { width:16px; height:16px; }
+.week-planning-filter { border-radius:9px; font-size:12px; font-weight:650; }
+.week-planning-filter.is-active { border-color:#a63d22; background:#fff3ec; color:#8d301a; }
+.week-planning-navigation { flex-wrap:nowrap; }
+.week-planning-navigation strong { min-width:150px; text-align:center; font-size:13px; }
+.week-planning-date-trigger { min-width:150px; font-size:13px; font-weight:700; }
+.week-session-context-menu { position:fixed; z-index:100; display:grid; min-width:210px; max-height:min(340px,calc(100vh - 16px)); overflow-y:auto; border:1px solid var(--border); border-radius:10px; padding:4px; background:var(--popover); box-shadow:0 12px 30px rgba(0,0,0,.18); }
+.week-session-context-menu button { width:100%; border:0; border-radius:6px; padding:8px 10px; background:transparent; color:var(--popover-foreground); font-size:13px; text-align:left; cursor:pointer; }
+.week-session-context-menu button:hover,.week-session-context-menu button:focus-visible { background:var(--accent); outline:none; }
+.week-session-context-menu button.is-destructive { color:var(--destructive); }
+.week-session-context-menu button.is-destructive:hover,.week-session-context-menu button.is-destructive:focus-visible { background:color-mix(in srgb,var(--destructive) 10%,transparent); }
+.week-planning-message { display:flex; align-items:center; gap:12px; padding:40px 16px; color:var(--muted-foreground); }
+.week-planning-legend { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px 12px; margin:0 0 8px; color:var(--muted-foreground); font-size:11px; }
+.week-planning-page.is-day .week-planning-legend { display:none; }
+.week-planning-legend span { display:inline-flex; align-items:center; gap:5px; }
+.week-planning-legend i { width:7px; height:7px; border-radius:50%; background:var(--course-color); }
+.week-planning-legend-unassigned i { border:1px dashed #b03b24; background:transparent; }
+.week-planning-desktop { border:1px solid var(--border); border-radius:16px; background:var(--background); }
+.week-calendar-head,.week-calendar-body { display:grid; grid-template-columns:42px repeat(7,minmax(0,1fr)); }
+.week-calendar-head { position:sticky; top:var(--week-calendar-offset,0px); z-index:20; border-bottom:1px solid var(--border); border-radius:16px 16px 0 0; background:var(--background); box-shadow:0 2px 6px rgba(0,0,0,.07); }
+.week-calendar-corner,.week-calendar-hours { border-right:1px solid var(--border); }
+.week-calendar-head-day { display:grid; min-width:0; gap:2px; padding:9px 7px; border-right:1px solid var(--border); }
+.week-calendar-head-day.is-today { background:#fff3ec; }
+.week-calendar-head-day:last-child,.week-calendar-day:last-child { border-right:0; }
+.week-calendar-head-day strong { font-size:12px; }
+.week-calendar-head-day span { overflow:hidden; color:var(--muted-foreground); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.week-calendar-fill { height:4px; overflow:hidden; border-radius:4px; background:var(--muted); }
+.week-calendar-fill i { display:block; height:100%; background:#a63d22; }
+.week-calendar-hours { position:relative; height:992px; }
+.week-calendar-hours span { display:block; height:62px; padding:0 4px; color:var(--muted-foreground); font-size:10px; text-align:right; transform:translateY(-5px); }
+.week-calendar-day { position:relative; min-width:0; border-right:1px solid var(--border); background:repeating-linear-gradient(to bottom,transparent 0,transparent 61px,var(--border) 61px,var(--border) 62px); }
+.week-calendar-event { position:absolute; z-index:1; min-width:0; padding:1px 2px; }
+.week-calendar-now { position:absolute; z-index:5; right:0; left:0; height:2px; background:#d12d27; pointer-events:none; }
+.week-calendar-now::before { position:absolute; top:50%; left:-4px; width:8px; height:8px; border-radius:50%; background:#d12d27; content:''; transform:translateY(-50%); }
+.week-session-card { display:flex; width:100%; height:100%; min-width:0; flex-direction:column; gap:2px; overflow:hidden; border:1px solid var(--course-color); border-left-width:3px; border-radius:7px; padding:3px 4px; background:var(--course-background); color:#2c221e; text-align:left; cursor:pointer; }
+.week-session-card:hover,.week-session-card:focus-visible { outline:2px solid var(--course-color); outline-offset:1px; }
+.week-session-card.is-unassigned { border-style:dashed; }
+.week-session-card.is-inactive { opacity:.58; }
+.week-session-card.is-inactive .week-session-card-name { text-decoration:line-through; }
+.week-session-card-top { display:flex; align-items:center; justify-content:space-between; gap:2px; font-size:10px; line-height:1; }
+.week-session-card-top strong { font-weight:800; }
+.week-session-card-top>span { flex:none; border-radius:99px; padding:2px 3px; background:rgba(255,255,255,.7); color:#635851; font-size:9px; font-weight:700; }
+.week-session-card-top>span.is-full { background:var(--course-color); color:white; }
+.week-session-card-name { display:-webkit-box; overflow:hidden; font-size:10px; font-weight:750; line-height:1.05; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.week-session-card-meta { overflow:hidden; color:#6b625e; font-size:9px; text-overflow:ellipsis; white-space:nowrap; }
+.week-session-card.is-unassigned .week-session-card-meta { color:#b03b24; font-weight:700; }
+.week-session-card.is-compact { gap:0; padding:2px 3px; }
+.week-session-card.is-compact .week-session-card-name { font-size:9px; -webkit-line-clamp:1; }
+.week-planning-mobile { display:none; }
+.week-mobile-now { position:relative; height:18px; color:#b42320; font-size:11px; font-weight:700; line-height:18px; text-align:center; }
+.week-mobile-now::before { position:absolute; top:50%; right:0; left:0; height:2px; background:#d12d27; content:''; transform:translateY(-50%); }
+.week-mobile-now span { position:relative; z-index:1; padding:0 7px; background:var(--background); }
+
+@media (min-width:1200px) {
+  .week-planning-mobile.is-day { display:block; }
+  .week-planning-mobile.is-day .week-mobile-days { position:sticky; top:var(--week-calendar-offset,0px); z-index:20; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; margin:0 -18px 10px; padding:12px 18px; border-bottom:1px solid var(--border); background:var(--background); }
+  .week-planning-mobile.is-day .week-mobile-days button { display:grid; min-height:64px; justify-items:center; align-content:center; gap:2px; border:0; border-radius:10px; background:var(--muted); color:var(--foreground); font-size:12px; cursor:pointer; }
+  .week-planning-mobile.is-day .week-mobile-days button.is-selected { background:#a63d22; color:white; }
+  .week-planning-mobile.is-day .week-mobile-days button strong { font-size:18px; }
+  .week-planning-mobile.is-day .week-mobile-days button i { width:5px; height:5px; border-radius:50%; }
+  .week-planning-mobile.is-day .week-mobile-days button i.has-sessions { background:currentColor; }
+  .week-planning-mobile.is-day .week-mobile-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:8px 0 14px; }
+  .week-planning-mobile.is-day .week-mobile-stats>div { display:grid; gap:3px; border:1px solid var(--border); border-radius:10px; padding:10px 14px; }
+  .week-planning-mobile.is-day .week-mobile-stats span { color:var(--muted-foreground); font-size:12px; }
+  .week-planning-mobile.is-day .week-mobile-stats strong { font-size:22px; }
+  .week-planning-mobile.is-day .week-mobile-stats>div:last-child strong { color:#b03b24; }
+  .week-planning-mobile.is-day h2 { margin:0 0 10px; font-size:17px; font-weight:700; }
+  .week-planning-mobile.is-day .week-mobile-list { display:grid; gap:7px; }
+  .week-planning-mobile.is-day .week-mobile-card-wrap { position:relative; }
+  .week-planning-mobile.is-day .week-mobile-card-wrap>.week-session-card { min-height:84px; padding:12px 48px 12px 16px; }
+  .week-planning-mobile.is-day .week-mobile-card-menu { position:absolute; top:8px; right:8px; display:grid; width:34px; height:32px; place-items:center; border:0; border-radius:7px; background:transparent; cursor:pointer; }
+  .week-planning-mobile.is-day .week-mobile-card-menu svg { width:20px; height:20px; }
+  .week-planning-mobile.is-day .week-session-card-top,.week-planning-mobile.is-day .week-session-card-name { font-size:14px; }
+  .week-planning-mobile.is-day .week-session-card-details,.week-planning-mobile.is-day .week-session-card-meta { font-size:12px; }
+}
+
+@media (max-width:1199px) {
+  .week-planning-legend { display:none; }
+  .week-planning-desktop { display:none; }
+  .week-planning-mobile { display:block; }
+  .week-planning-page { padding:8px 12px 24px; }
+  .week-planning-toolbar { position:static; align-items:flex-start; margin:-8px -12px 12px; padding:8px 12px; }
+  .week-planning-navigation { order:-1; width:100%; justify-content:space-between; }
+  .week-planning-filters { width:100%; flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+  .week-planning-filter { flex:none; }
+  .week-mobile-days { position:sticky; top:var(--week-header-offset,0px); z-index:20; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; margin:0 -12px; padding:10px 12px; border-bottom:1px solid var(--border); background:var(--background); }
+  .week-mobile-days button { display:grid; min-width:0; min-height:61px; justify-items:center; align-content:center; gap:2px; border:0; border-radius:10px; background:var(--muted); color:var(--foreground); font-size:11px; }
+  .week-mobile-days button.is-selected { background:#a63d22; color:white; }
+  .week-mobile-days button strong { font-size:17px; }
+  .week-mobile-days button i { width:5px; height:5px; border-radius:50%; }
+  .week-mobile-days button i.has-sessions { background:currentColor; }
+  .week-mobile-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:4px 0 14px; }
+  .week-mobile-stats>div { display:grid; gap:2px; border:1px solid var(--border); border-radius:11px; padding:8px 10px; background:var(--background); }
+  .week-mobile-stats span { color:var(--muted-foreground); font-size:11px; }
+  .week-mobile-stats strong { font-size:19px; line-height:1.1; }
+  .week-mobile-stats>div:last-child strong { color:#b03b24; }
+  .week-planning-mobile h2 { margin:0 0 8px; font-size:15px; font-weight:700; }
+  .week-mobile-list { display:grid; gap:6px; }
+  .week-mobile-card-wrap { position:relative; min-width:0; }
+  .week-mobile-card-wrap>.week-session-card { min-height:66px; padding:9px 45px 9px 11px; border-width:1px; border-left-width:3px; }
+  .week-mobile-card-menu { position:absolute; top:5px; right:5px; display:grid; width:34px; height:32px; place-items:center; border:0; border-radius:7px; background:transparent; color:var(--foreground); cursor:pointer; }
+  .week-mobile-card-menu:hover,.week-mobile-card-menu:focus-visible { background:rgba(255,255,255,.7); outline:1px solid var(--border); }
+  .week-mobile-card-menu svg { width:20px; height:20px; }
+  .week-mobile-list .week-session-card-top { font-size:13px; }
+  .week-mobile-list .week-session-card-top>span { font-size:11px; }
+  .week-mobile-list .week-session-card-name { font-size:13px; }
+  .week-mobile-list .week-session-card-details { color:var(--muted-foreground); font-size:11px; }
+  .week-mobile-list .week-session-card-meta { font-size:11px; }
+  .week-mobile-list>p { padding:20px; color:var(--muted-foreground); text-align:center; }
+}
+
+@media (max-width:767px) {
+  .week-planning-view-switch { display:none; }
+  .week-planning-toolbar { padding-top:4px; }
+}

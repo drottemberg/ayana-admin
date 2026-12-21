@@ -24,7 +24,7 @@ export function RootLayout() {
 
   return (
     <div className="flex">
-      <SidebarProvider className="ayana-one-app" open={settings.sidebarOpen} onOpenChange={setSidebarOpen} style={{ '--sidebar-width': '18.75rem' } as React.CSSProperties}>
+      <SidebarProvider className="ayana-one-app" open={settings.sidebarOpen} onOpenChange={setSidebarOpen}>
         <AppSidebar />
         <SidebarInset>
           <main>

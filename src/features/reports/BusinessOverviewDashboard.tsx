@@ -52,7 +52,7 @@ function formatNumber(value: number) {
 }
 
 function formatCurrency(value: number, currency: string) {
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(value)
+  return new Intl.NumberFormat(undefined, { style: 'currency', currency, minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value)
 }
 
 function formatChange(current: number, previous: number) {
@@ -62,15 +62,16 @@ function formatChange(current: number, previous: number) {
   return `${change > 0 ? '+' : change < 0 ? '−' : ''}${rounded}%`
 }
 
-function MetricCard({ title, value, comparison, range, to }: { title: string; value: ReactNode; comparison: ReactNode; range: string; to?: string }) {
-  const card = <Card className={`gap-3 p-5 ${to ? 'h-full transition-colors group-hover:bg-accent/50' : ''}`} size="sm">
+function MetricCard({ title, value, comparison, range, to, progress }: { title: string; value: ReactNode; comparison: ReactNode; range: string; to?: string; progress?: number | null }) {
+  const card = <Card className={`h-full gap-3 rounded-[1.4rem] border-[#eee2d8] bg-white p-5 shadow-none ${to ? 'transition-colors group-hover:bg-[#fffaf4]' : ''}`} size="sm">
     <CardHeader className="gap-1 p-0">
-      <CardDescription>{title}</CardDescription>
-      <CardTitle className="text-2xl font-semibold tabular-nums">{value}</CardTitle>
+      <CardDescription className="text-sm text-[#70615a]">{title}</CardDescription>
+      <CardTitle className="text-3xl font-semibold tabular-nums text-[#2b1912]">{value}</CardTitle>
     </CardHeader>
-    <CardContent className="space-y-1 p-0">
-      <div className="text-sm font-medium">{comparison}</div>
-      <div className="text-xs text-muted-foreground">{range}</div>
+    <CardContent className="space-y-2 p-0">
+      {progress != null ? <div className="h-2 overflow-hidden rounded-full bg-[#f0e5df]" role="meter" aria-label={`${title} progress`} aria-valuenow={Math.round(progress * 100)} aria-valuemin={0} aria-valuemax={100}><div className="h-full rounded-full bg-[#b84d2e]" style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }} /></div> : null}
+      <div className="text-sm font-medium text-[#6b3627]">{comparison}</div>
+      <div className="text-xs text-[#70615a]">{range}</div>
     </CardContent>
   </Card>
   return to
@@ -79,6 +80,20 @@ function MetricCard({ title, value, comparison, range, to }: { title: string; va
 }
 
 type RevenueTab = 'all' | 'direct' | 'partners'
+
+const partnerColors = ['#d8a15e', '#79aab9', '#a6b982', '#b398c9', '#d48593', '#80baa0', '#8e9ddd', '#c4ae75']
+
+function integrationColor(index: number) {
+  return partnerColors[index] ?? `hsl(${(205 + index * 137.508) % 360} 54% ${index % 2 ? 68 : 60}%)`
+}
+
+function RevenueSourceLegend({ source, currency, share }: { source: { label: string; current: number; color: string }; currency: string; share: string }) {
+  return <div className="flex min-w-0 items-center gap-2 text-sm text-[#fff7ef]">
+    <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: source.color }} />
+    <span className="min-w-0 truncate" title={source.label}>{source.label}</span>
+    <span className="ml-auto whitespace-nowrap font-semibold tabular-nums">{formatCurrency(source.current, currency)} · {share}</span>
+  </div>
+}
 
 function DashboardMetrics({ data, revenueTab }: { data: DashboardOverview; revenueTab: RevenueTab }) {
   const revenueBySource = useMemo(() => {
@@ -93,12 +108,20 @@ function DashboardMetrics({ data, revenueTab }: { data: DashboardOverview; reven
       previous: (direct.find((item) => item.currency === currency)?.previous ?? 0) + (partners.find((item) => item.currency === currency)?.previous ?? 0),
     }))
   }, [data.partnerRevenue, data.revenue, revenueTab])
-  const revenueValue = revenueBySource.length
-    ? <div className="space-y-0.5">{revenueBySource.map((item) => <div key={item.currency}>{formatCurrency(item.current, item.currency)}</div>)}</div>
-    : '—'
-  const revenueComparison = revenueBySource.length
-    ? <div className="space-y-0.5">{revenueBySource.map((item) => <div key={item.currency}>{formatChange(item.current, item.previous)} <span className="font-normal text-muted-foreground">vs {data.comparison.label}</span></div>)}</div>
-    : <span className="font-normal text-muted-foreground">No revenue in this period</span>
+  const integrations = [...(data.partnerRevenueByIntegration ?? [])].sort((a, b) => a.name.localeCompare(b.name) || a.integrationId.localeCompare(b.integrationId))
+  const integrationIds = [...new Set(integrations.map((item) => item.integrationId))]
+  const integrationSources = integrations
+    .filter((item) => Math.abs(item.current) >= 0.01)
+    .map((item) => ({ id: item.integrationId, label: item.name.split(' — ')[0].trim(), currency: item.currency, current: item.current, color: integrationColor(integrationIds.indexOf(item.integrationId)) }))
+  const unmatchedPartnerSources = (data.partnerRevenue ?? []).map((item) => {
+    const accountedFor = integrationSources.filter((source) => source.currency === item.currency).reduce((sum, source) => sum + source.current, 0)
+    return { id: 'other-partners', label: 'Other partners', currency: item.currency, current: Math.round((item.current - accountedFor) * 100) / 100, color: '#b7a08a' }
+  }).filter((item) => Math.abs(item.current) >= 0.01)
+  const sources = [
+    ...(revenueTab === 'partners' ? [] : data.revenue.filter((item) => Math.abs(item.current) >= 0.01).map((item) => ({ id: 'direct', label: 'Direct', currency: item.currency, current: item.current, color: '#b84d2e' }))),
+    ...(revenueTab === 'direct' ? [] : [...integrationSources, ...unmatchedPartnerSources]),
+  ]
+  const sourceCurrencies = [...new Set([...revenueBySource.map((item) => item.currency), ...sources.map((item) => item.currency)])].sort()
 
   const currentOccupancy = data.occupancy.current.rate
   const previousOccupancy = data.occupancy.previous.rate
@@ -109,11 +132,51 @@ function DashboardMetrics({ data, revenueTab }: { data: DashboardOverview; reven
     ? <span className="font-normal text-muted-foreground">No scheduled capacity to compare</span>
     : <>{`${(currentOccupancy - previousOccupancy) > 0 ? '+' : ''}${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format((currentOccupancy - previousOccupancy) * 100)} pts`} <span className="font-normal text-muted-foreground">vs {data.comparison.label}</span></>
 
-  return <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-    <MetricCard title="Revenue" value={revenueValue} comparison={revenueComparison} range={formatRange(data.current.from, data.current.to)} to="/orders" />
-    <MetricCard title="Bookings" value={formatNumber(data.bookings.current)} comparison={<>{formatChange(data.bookings.current, data.bookings.previous)} <span className="font-normal text-muted-foreground">vs {data.comparison.label}</span></>} range={formatRange(data.current.from, data.current.to)} to="/bookings" />
-    <MetricCard title="Occupancy" value={occupancyValue} comparison={occupancyComparison} range={`${formatRange(data.current.from, data.current.to)} · ${formatNumber(data.occupancy.current.booked)} / ${formatNumber(data.occupancy.current.capacity)} spots`} />
-    <MetricCard title="Active members" value={formatNumber(data.activeMembers.current)} comparison={<>{formatChange(data.activeMembers.current, data.activeMembers.previous)} <span className="font-normal text-muted-foreground">vs {data.comparison.label}</span></>} range={`At the end of ${formatDate(data.current.to)}`} />
+  return <div className="space-y-4">
+    <div className="grid gap-6 rounded-[1.6rem] bg-[#2c1812] p-6 text-[#fff7ef] md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:p-8">
+      <div className="space-y-3">
+        <p className="text-sm text-[#ddc9bd]">Revenue · {revenueTab === 'all' ? 'All channels' : revenueTab === 'direct' ? 'Direct' : 'Partners'}</p>
+        {revenueBySource.length ? revenueBySource.map((item) => <div key={item.currency} className="space-y-2">
+          <div className="text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl">{formatCurrency(item.current, item.currency)}</div>
+          <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ${item.current >= item.previous ? 'bg-[#344539] text-[#a3e6ba]' : 'bg-[#593126] text-[#ffc2ad]'}`}>
+            {formatChange(item.current, item.previous)} vs {data.comparison.label}
+          </span>
+        </div>) : <div className="text-4xl font-semibold">—</div>}
+      </div>
+      <div className="flex min-w-0 flex-col justify-center gap-4">
+        <p className="text-sm text-[#ddc9bd]">{formatRange(data.current.from, data.current.to)} compared with {formatRange(data.comparison.from, data.comparison.to)}</p>
+        {sourceCurrencies.length ? sourceCurrencies.map((currency) => {
+          const currencySources = sources.filter((source) => source.currency === currency)
+          const directSources = currencySources.filter((source) => source.id === 'direct')
+          const partnerSources = currencySources.filter((source) => source.id !== 'direct')
+          const positiveTotal = currencySources.reduce((sum, source) => sum + Math.max(0, source.current), 0)
+          const share = (amount: number) => positiveTotal > 0 ? Math.max(0, amount) / positiveTotal : 0
+          const formatShare = (amount: number) => new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 }).format(share(amount))
+          return <div key={currency} className="space-y-3">
+            {sourceCurrencies.length > 1 ? <p className="text-xs font-semibold text-[#ddc9bd]">{currency}</p> : null}
+            <div className="flex h-6 overflow-hidden rounded-full bg-[#5b4035]" aria-label={`Revenue breakdown in ${currency}`}>
+              {currencySources.filter((source) => source.current > 0).map((source) => <div key={`${source.id}:${currency}`} title={`${source.label}: ${formatCurrency(source.current, currency)} (${formatShare(source.current)})`} style={{ flex: `0 0 ${share(source.current) * 100}%`, backgroundColor: source.color }} />)}
+            </div>
+            <p className="text-xs font-medium text-[#ddc9bd]">{revenueTab === 'partners' ? 'Share of partner revenue' : 'Share of total revenue'}</p>
+            <div className="space-y-3">
+              {directSources.length ? <div className="space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#ddc9bd]">Direct</p>
+                {directSources.map((source) => <RevenueSourceLegend key={`${source.id}:${currency}`} source={source} currency={currency} share={formatShare(source.current)} />)}
+              </div> : null}
+              {partnerSources.length ? <div className="space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#ddc9bd]">Partners</p>
+                {partnerSources.map((source) => <RevenueSourceLegend key={`${source.id}:${currency}`} source={source} currency={currency} share={formatShare(source.current)} />)}
+              </div> : null}
+            </div>
+          </div>
+        }) : <p className="text-sm text-[#ddc9bd]">No revenue in this period</p>}
+      </div>
+    </div>
+    <div className="grid gap-4 md:grid-cols-3">
+      <MetricCard title="Bookings" value={formatNumber(data.bookings.current)} comparison={<>{formatChange(data.bookings.current, data.bookings.previous)} vs {data.comparison.label}</>} range={formatRange(data.current.from, data.current.to)} to="/bookings" />
+      <MetricCard title="Occupancy" value={occupancyValue} comparison={occupancyComparison} range={`${formatNumber(data.occupancy.current.booked)} / ${formatNumber(data.occupancy.current.capacity)} spots · ${formatRange(data.current.from, data.current.to)}`} progress={currentOccupancy} />
+      <MetricCard title="Active members" value={formatNumber(data.activeMembers.current)} comparison={<>{formatChange(data.activeMembers.current, data.activeMembers.previous)} vs {data.comparison.label}</>} range={`People with an active contract during ${formatRange(data.current.from, data.current.to)}`} />
+    </div>
   </div>
 }
 
@@ -152,9 +215,11 @@ export function BusinessOverviewDashboard({ headerAction, headerTitle }: { heade
       ? searchParams.get('customerId') || undefined
       : savedFilters?.customerId
     : undefined
-  const locationId = searchParams.has('locationId')
-    ? searchParams.get('locationId') || undefined
-    : savedFilters?.locationId
+  const locationId = mode === 'customer'
+    ? pendingLocationId
+    : searchParams.has('locationId')
+      ? searchParams.get('locationId') || undefined
+      : savedFilters?.locationId
   const query = useQuery({
     queryKey: ['reports', 'overview', period, customerId, locationId],
     queryFn: () => getDashboardOverviewRequest({ period, customerId, locationId }),
@@ -203,7 +268,7 @@ export function BusinessOverviewDashboard({ headerAction, headerTitle }: { heade
         </TabsList>
       </Tabs>
 
-      {query.isPending ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{periodOptions.slice(0, 4).map((option) => <Skeleton key={option.value} className="h-32 rounded-xl" />)}</div> : null}
+      {query.isPending ? <div className="space-y-4"><Skeleton className="h-52 rounded-[1.6rem]" /><div className="grid gap-4 md:grid-cols-3">{periodOptions.slice(0, 3).map((option) => <Skeleton key={option.value} className="h-36 rounded-xl" />)}</div></div> : null}
       {query.isError ? <Card className="border-destructive/30 p-5" size="sm"><p className="text-sm text-destructive">{query.error instanceof Error ? query.error.message : 'Could not load business overview.'}</p></Card> : null}
       {query.data ? <DashboardMetrics data={query.data} revenueTab={revenueTab} /> : null}
     </section>
