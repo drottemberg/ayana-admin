@@ -7,14 +7,19 @@ import { compareVersions } from './ota-version.mjs';
 import { currentRelease, releaseWasOffered, withReleaseLock } from './ota-release.mjs';
 
 const root = process.cwd();
-const version = (await readFile(join(root, 'OTA_VERSION'), 'utf8')).trim();
-if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(version)) throw new Error('OTA_VERSION must be X.Y.Z');
+const configuredVersion = (await readFile(join(root, 'OTA_VERSION'), 'utf8')).trim();
+if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(configuredVersion)) throw new Error('OTA_VERSION must be X.Y.Z');
 const storage = process.env.AYANA_OTA_DIR || join(root, '.ota');
 const dist = process.env.AYANA_OTA_DIST || join(root, 'dist');
 if (!existsSync(join(dist, 'index.html'))) throw new Error(`Missing OTA build: ${dist}/index.html`);
 await mkdir(storage, { recursive: true });
 
 const current = await withReleaseLock(storage, () => currentRelease(storage));
+const autoIncrement = process.env.AYANA_OTA_AUTO_INCREMENT === '1';
+const version = autoIncrement && current && compareVersions(configuredVersion, current.version) <= 0
+  ? current.version.replace(/([0-9]+)$/, (patch) => String(Number(patch) + 1))
+  : configuredVersion;
+if (autoIncrement) console.log(`Publishing next OTA version ${version} (configured ${configuredVersion}, current ${current?.version || 'none'}).`);
 if (current && compareVersions(version, current.version) === 0) {
   console.log(`OTA ${version} is already published; leaving it unchanged.`);
   process.exit(0);

@@ -122,6 +122,7 @@ jobs:
                 AYANA_OTA_DIR=/data/project/ayana-admin-ota/.ota \
                   AYANA_OTA_DIST=/data/project/ayana-admin \
                   AYANA_OTA_CANDIDATE=/data/project/ayana-admin-ota/.ota/.candidate.zip \
+                  AYANA_OTA_AUTO_INCREMENT=1 \
                   node scripts/ota-publish-version.mjs
                 exit 0
               fi
