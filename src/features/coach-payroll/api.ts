@@ -3,6 +3,7 @@ import { apiClient } from '@/lib/api-client'
 export type PayrollLine = {
   sessionId: string
   startsAt: string
+  timezone: string
   locationName: string
   className: string
   attendedCount: number
@@ -43,7 +44,7 @@ export type PayrollRow = {
   reconciliation: { matched: number; invoiceLineCount: number; unmatched: number[]; unmatchedSessions: string[]; reviewMatches: number; matches: { invoiceIndex: number; sessionId: string; confidence: 'EXACT' | 'REVIEW' }[] }
   currency: string
 }
-export type PayrollDetail = PayrollRow & { lines: PayrollLine[]; unpricedSessions: { sessionId: string; startsAt: string; className: string; locationName: string }[]; invoiceLines: InvoiceLine[]; actions: { id: string; kind: 'APPROVED' | 'PAID' | 'REOPENED'; actorId: string; amount: number | null; note: string | null; createdAt: string }[] }
+export type PayrollDetail = PayrollRow & { lines: PayrollLine[]; unpricedSessions: { sessionId: string; startsAt: string; timezone: string; className: string; locationName: string }[]; cancelledSessions: { sessionId: string; startsAt: string; timezone: string; className: string; locationName: string; status: 'CANCELLED' }[]; invoiceLines: InvoiceLine[]; actions: { id: string; kind: 'APPROVED' | 'PAID' | 'REOPENED'; actorId: string; amount: number | null; note: string | null; createdAt: string }[] }
 export type PayrollList = { period: string; rows: PayrollRow[]; summary: { total: number; coaches: number; unpricedSessions: number; invoicesReceived: number; matched: number; toReview: number } }
 
 const params = (customerId: string, period: string) => ({ params: { customerId, period }, headers: { 'x-org-id': customerId } })
