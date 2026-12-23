@@ -43,6 +43,8 @@ export type CustomerPromptProfileRow = CustomerPromptProfile & {
 export type ClientAppLinks = {
   bookingAppUrlTemplate: string | null
   orderAppUrlTemplate: string | null
+  appleStoreUrl?: string | null
+  googlePlayUrl?: string | null
 }
 
 export type ClientAppLinksRow = ClientAppLinks & { id: string; name: string }

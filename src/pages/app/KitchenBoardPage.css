@@ -19,6 +19,7 @@
   position: relative;
   z-index: 30;
   display: flex;
+  flex-wrap: wrap;
   min-height: 88px;
   flex: 0 0 auto;
   align-items: center;
@@ -33,7 +34,9 @@
 .kitchen-header-tools {
   display: flex;
   min-width: 0;
+  max-width: 100%;
   align-items: center;
+  flex-wrap: wrap;
 }
 
 .kitchen-header-brand {
@@ -1467,8 +1470,8 @@
   font-size: 12px;
 }
 
-/* Keep the header controls on separate rows before they run out of space. */
-@media (max-width: 1500px) {
+/* Keep the customer controls and order counters on separate rows until both fit. */
+@media (max-width: 3200px) {
   .kitchen-header {
     flex-wrap: wrap;
     gap: 10px 18px;
@@ -1482,7 +1485,8 @@
 
   .kitchen-header-tools {
     flex: 1 1 100%;
-    justify-content: space-between;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 
   .kitchen-location-picker { flex: 0 1 230px; }

@@ -169,13 +169,16 @@
   margin-top: 24px;
 }
 
-.ayana-one-app .ayana-one-detail-layout .ayana-one-detail-card {
-  gap: 16px;
+.ayana-one-app .ayana-one-page-surface {
   border: 1px solid var(--border);
   border-radius: 22px;
   background: #fff;
   padding: 22px;
   box-shadow: none;
+}
+
+.ayana-one-app .ayana-one-detail-layout .ayana-one-detail-card {
+  gap: 16px;
 }
 
 .ayana-one-app .ayana-one-detail-card-header {

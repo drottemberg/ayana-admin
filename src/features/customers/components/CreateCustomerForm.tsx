@@ -125,7 +125,7 @@ export function CreateCustomerForm({ customer, onCancel, onSaved, onDirtyChange 
     mutationFn: async (payload: CreateCustomerPayload) => {
       const saved = await createCustomerRequest(payload)
       await saveOrganizationBrandingDraft(saved.id, brandingDraft)
-      if (appLinks.bookingAppUrlTemplate || appLinks.orderAppUrlTemplate) {
+      if (appLinks.bookingAppUrlTemplate || appLinks.orderAppUrlTemplate || appLinks.appleStoreUrl || appLinks.googlePlayUrl) {
         await updateCustomerClientAppLinksRequest(saved.id, appLinks)
       }
       return saved
@@ -325,7 +325,7 @@ export function CreateCustomerForm({ customer, onCancel, onSaved, onDirtyChange 
         <section className="space-y-3 rounded-lg border p-4">
           <div>
             <h3 className="text-sm font-semibold">Client app links</h3>
-            <p className="text-xs text-muted-foreground">Optional URL templates used for booking and ordering links.</p>
+            <p className="text-xs text-muted-foreground">Booking and ordering links, plus optional app download links shown in customer emails and notifications.</p>
           </div>
           <TextInput
             label="Planning app URL template"
@@ -339,6 +339,22 @@ export function CreateCustomerForm({ customer, onCancel, onSaved, onDirtyChange 
             placeholder="https://example.com/store?location={location-slug}"
             value={appLinks.orderAppUrlTemplate ?? ''}
             onChange={(event) => { setAppLinksDirty(true); setAppLinks((current) => ({ ...current, orderAppUrlTemplate: event.target.value || null })) }}
+            disabled={!appLinksLoaded}
+          />
+          <TextInput
+            label="Apple App Store URL"
+            type="url"
+            placeholder="https://apps.apple.com/…"
+            value={appLinks.appleStoreUrl ?? ''}
+            onChange={(event) => { setAppLinksDirty(true); setAppLinks((current) => ({ ...current, appleStoreUrl: event.target.value || null })) }}
+            disabled={!appLinksLoaded}
+          />
+          <TextInput
+            label="Google Play URL"
+            type="url"
+            placeholder="https://play.google.com/store/apps/details?id=…"
+            value={appLinks.googlePlayUrl ?? ''}
+            onChange={(event) => { setAppLinksDirty(true); setAppLinks((current) => ({ ...current, googlePlayUrl: event.target.value || null })) }}
             disabled={!appLinksLoaded}
           />
         </section>

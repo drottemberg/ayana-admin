@@ -270,6 +270,22 @@ export async function getClassSessionsRequest(
   return toDataTableResult(result)
 }
 
+export async function getNextClassSessionRequest(customerId?: string, locationId?: string): Promise<ClassSession | null> {
+  const result = await apiClient.post<ApiListResult<ClassSession>>('/class-sessions/list', {
+    page: 1,
+    limit: 1,
+    orderBy: 'startTime',
+    order: 'asc',
+    endingAfter: new Date().toISOString(),
+    filters: {
+      status: ['SCHEDULED'],
+      ...(customerId ? { customerId: [customerId] } : {}),
+      ...(locationId ? { locationId: [locationId] } : {}),
+    },
+  })
+  return result.items[0] ?? null
+}
+
 export async function searchUpcomingBookableSessionsRequest(locationId: string, search: string) {
   const result = await apiClient.post<ApiListResult<ClassSession>>('/class-sessions/list', {
     page: 1,

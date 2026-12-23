@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useConnect } from '@/features/app/use-connect'
 import { getMyCoachPayroll } from '@/features/coach-payroll/api'
 import { PageHeader } from '@/components/ui/page-header'
+import { PageSurface } from '@/components/app/PageSurface'
 
 const currentPeriod = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}` }
 const currency = (amount: number, code: string) => new Intl.NumberFormat(undefined, { style: 'currency', currency: /^[A-Z]{3}$/.test(code) ? code : 'EUR' }).format(amount)
@@ -26,7 +27,7 @@ export default function MyCoachPayrollPage() {
         <button type="button" className="rounded-lg border px-3 py-2 hover:bg-muted" aria-label="Next month" onClick={() => setPeriod(shiftMonth(period, 1))}>›</button>
       </div>
     </header>
-    <main className="space-y-5 p-4 md:p-6">
+    <div className="p-4 md:p-6"><PageSurface className="space-y-5">
       {query.isLoading && <p>Loading payroll…</p>}
       {query.isError && <p role="alert" className="text-destructive">Could not load your payroll.</p>}
       {!query.isLoading && !query.isError && !detail && <p>No payroll for this month.</p>}
@@ -42,6 +43,6 @@ export default function MyCoachPayrollPage() {
             .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()).map((line) => <div key={line.sessionId} className="flex flex-wrap items-center justify-between gap-2 p-4 text-sm"><div><Link className="font-medium text-primary hover:underline" to={`/class-sessions/${encodeURIComponent(line.sessionId)}`}>{line.className}</Link><div className="text-muted-foreground">{new Date(line.startsAt).toLocaleString()} · {line.locationName}</div></div><div>{line.status === 'CANCELLED' ? 'Cancelled' : line.amount == null ? 'Amount pending' : `${line.attendedCount} attended · ${currency(line.amount, line.currency)}`}</div></div>)}
         </div></section>
       </div>}
-    </main>
+    </PageSurface></div>
   </>
 }

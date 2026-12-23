@@ -25,7 +25,7 @@ export function DetailCard({
   ...props
 }: DetailCardProps) {
   return (
-    <BaseCard className={cn('ayana-one-detail-card gap-3', className)} {...props}>
+    <BaseCard className={cn('ayana-one-page-surface ayana-one-detail-card gap-3', className)} {...props}>
       <div className={cn('ayana-one-detail-card-header flex items-center justify-between gap-3', headerClassName)}>
         <div className={cn('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm', titleClassName)}>
           {icon ? <HugeiconsIcon icon={icon} strokeWidth={2} className="size-5 shrink-0" /> : null}

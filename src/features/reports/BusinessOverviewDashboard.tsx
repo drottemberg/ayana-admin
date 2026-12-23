@@ -12,6 +12,7 @@ import { DetailCard } from '@/components/app/DetailCard'
 import { DetailPageLayout } from '@/components/app/detail-page-layout'
 import { EntityIcon } from '@/components/app/entity-icons'
 import { PendingBookingsModule } from '@/features/bookings/PendingBookingsModule'
+import { getNextClassSessionRequest } from '@/features/classes/api'
 import { usePendingBookingsCount } from '@/features/bookings/use-pending-bookings-count'
 import { getAppMode } from '@/features/app/app-mode'
 import { useConnect } from '@/features/app/use-connect'
@@ -227,6 +228,20 @@ export function BusinessOverviewDashboard({ headerAction, headerTitle }: { heade
     queryFn: () => getDashboardOverviewRequest({ period, customerId, locationId }),
     enabled: Boolean(session),
   })
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const nextSession = useQuery({
+    queryKey: ['home', 'next-session', mode, mode === 'customer' ? customerContextId : customerId, locationId],
+    queryFn: () => getNextClassSessionRequest(mode === 'customer' ? customerContextId : customerId, locationId),
+    enabled: Boolean(session),
+    refetchInterval: 60_000,
+  })
+  const sessionInProgress = nextSession.data
+    && new Date(nextSession.data.startTime).getTime() <= now
+    && now < new Date(nextSession.data.endTime).getTime()
 
   useEffect(() => {
     if (!filterStorageKey) return
@@ -273,6 +288,11 @@ export function BusinessOverviewDashboard({ headerAction, headerTitle }: { heade
       {query.isPending ? <div className="space-y-4"><Skeleton className="h-52 rounded-[1.6rem]" /><div className="grid gap-4 md:grid-cols-3">{periodOptions.slice(0, 3).map((option) => <Skeleton key={option.value} className="h-36 rounded-xl" />)}</div></div> : null}
       {query.isError ? <Card className="border-destructive/30 p-5" size="sm"><p className="text-sm text-destructive">{query.error instanceof Error ? query.error.message : 'Could not load business overview.'}</p></Card> : null}
       {query.data ? <DashboardMetrics data={query.data} revenueTab={revenueTab} /> : null}
+      {nextSession.data ? <Link to={`/class-sessions/${encodeURIComponent(nextSession.data.id)}`} className="block rounded-[1.4rem] border border-[#eee2d8] bg-white p-5 text-[#2b1912] transition-colors hover:bg-[#fffaf4]">
+        <p className="text-sm font-semibold text-[#a83920]">{sessionInProgress ? 'Current session' : 'Next session'}</p>
+        <h3 className="mt-1 text-xl font-semibold">{nextSession.data.className || 'Class session'}</h3>
+        <p className="mt-1 text-sm text-[#70615a]">{new Date(nextSession.data.startTime).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })} · {nextSession.data.locationName}{nextSession.data.coachName ? ` · ${nextSession.data.coachName}` : ''} · {nextSession.data.bookedCount} / {nextSession.data.capacity} booked</p>
+      </Link> : null}
     </section>
 
   if (isCustomerManagerOrAbove) {

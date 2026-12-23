@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '@/components/ui/page-header'
+import { PageSurface } from '@/components/app/PageSurface'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -152,7 +153,7 @@ export default function CoachPayrollPage() {
 
   return <>
     <PageHeader title={coachId ? <Link to={`/users/${encodeURIComponent(coachId)}`} className="hover:underline">{detail?.coachName || 'Coach payroll'}</Link> : 'Coach payroll'} subtitle={coachId ? `${monthName(period)} · ${detail?.sessions ?? 0} sessions · ${detail?.attendees ?? 0} attendees` : 'Review session pay, reconcile invoices, and record payments.'} backTo={coachId ? path() : undefined} />
-    <div className="space-y-5 p-4 md:p-6">
+    <div className="p-4 md:p-6"><PageSurface className="space-y-5">
       {isAdmin && <div className="max-w-sm"><SelectInputAsync<Customer>
         label="Customer" placeholder="Select customer" queryKey={customersQueryKeys.all}
         queryFn={(search) => getCustomersListRequest(undefined, search)}
@@ -240,7 +241,7 @@ export default function CoachPayrollPage() {
           </div>
         </div>
       </>}
-    </div>
+    </PageSurface></div>
   </>
 }
 

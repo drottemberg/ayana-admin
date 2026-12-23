@@ -65,6 +65,11 @@ const appLinkFields = [
   { key: 'orderAppUrlTemplate', label: 'Store app URL template', placeholder: 'https://example.com/store?location={location-slug}' },
 ] as const
 
+const customerStoreFields = [
+  { key: 'appleStoreUrl', label: 'Apple App Store URL', placeholder: 'https://apps.apple.com/…', type: 'url' },
+  { key: 'googlePlayUrl', label: 'Google Play URL', placeholder: 'https://play.google.com/store/apps/details?id=…', type: 'url' },
+] as const
+
 function policyValues(policy?: Record<string, unknown> | null) {
   return {
     lateCancelWindowHours: String(policy?.lateCancelWindowHours ?? 12),
@@ -171,7 +176,8 @@ export function CustomerSettingsEditDrawer({
             ? await getLocationClientAppLinksRequest(customerId, target.location.id)
             : (await getCustomerClientAppLinksRequest(customerId)).customer
           if (current) {
-            const next = Object.fromEntries(appLinkFields.map((field) => [field.key, result[field.key] ?? '']))
+            const fields = target.location ? appLinkFields : [...appLinkFields, ...customerStoreFields]
+            const next = Object.fromEntries(fields.map((field) => [field.key, result[field.key] ?? '']))
             setValues(next)
             setInitialValues(next)
           }
@@ -228,7 +234,8 @@ export function CustomerSettingsEditDrawer({
         const payload = Object.fromEntries(profileFields.map((field) => [field.key, values[field.key]?.trim() || null]))
         await updateCustomerPromptProfileRequest(customerId, payload)
       } else if (target.kind === 'app-links') {
-        const payload = Object.fromEntries(appLinkFields.map((field) => [field.key, values[field.key]?.trim() || null])) as { bookingAppUrlTemplate: string | null; orderAppUrlTemplate: string | null }
+        const fields = target.location ? appLinkFields : [...appLinkFields, ...customerStoreFields]
+        const payload = Object.fromEntries(fields.map((field) => [field.key, values[field.key]?.trim() || null])) as { bookingAppUrlTemplate: string | null; orderAppUrlTemplate: string | null; appleStoreUrl?: string | null; googlePlayUrl?: string | null }
         if (target.location) await updateLocationClientAppLinksRequest(customerId, target.location.id, payload)
         else await updateCustomerClientAppLinksRequest(customerId, payload)
       } else if (target.location) {
@@ -256,7 +263,7 @@ export function CustomerSettingsEditDrawer({
     : target?.kind === 'prompt-profile'
       ? profileFields
       : target?.kind === 'app-links'
-        ? appLinkFields
+        ? target.location ? appLinkFields : [...appLinkFields, ...customerStoreFields]
         : policyFields
 
   return (
