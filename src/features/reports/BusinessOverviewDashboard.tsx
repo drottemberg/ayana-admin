@@ -256,7 +256,7 @@ export function BusinessOverviewDashboard({ headerAction, headerTitle }: { heade
           <h2 className="text-lg font-semibold">Performance</h2>
           {query.data ? <p className="text-sm text-muted-foreground">{formatRange(query.data.current.from, query.data.current.to)} compared with {query.data.comparison.label} ({formatRange(query.data.comparison.from, query.data.comparison.to)})</p> : null}
         </div>
-        <Select value={period} onValueChange={(value) => setPeriod(value as DashboardPeriod)}>
+        <Select items={periodOptions} value={period} onValueChange={(value) => setPeriod(value as DashboardPeriod)}>
           <SelectTrigger className="w-[180px]" aria-label="Select dashboard period"><SelectValue /></SelectTrigger>
           <SelectContent>{periodOptions.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
         </Select>

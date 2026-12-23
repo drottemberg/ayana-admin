@@ -4,7 +4,6 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { Link } from 'react-router-dom'
 import Tick02Icon from '@hugeicons/core-free-icons/Tick02Icon'
 import Cancel01Icon from '@hugeicons/core-free-icons/Cancel01Icon'
-import PencilEdit02Icon from '@hugeicons/core-free-icons/PencilEdit02Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { toast } from 'sonner'
 
@@ -24,7 +23,7 @@ import {
   releaseCoachSessionRequest,
   type CoachCoverageRequest,
 } from '@/features/coaches/api'
-import { MyCoachProfileDrawer } from '@/features/coaches/MyCoachProfileDrawer'
+import { CoachHomeSummary } from '@/features/coaches/CoachHomeSummary'
 import { coachesQueryKeys } from '@/features/coaches/query-keys'
 import { claimCoachSession } from '@/features/coaches/claim-coach-session'
 import { bookingsQueryKeys } from '@/features/bookings/query-keys'
@@ -243,7 +242,6 @@ export default function HomePage() {
   const { session } = useConnect()
   const greeting = useHomeGreeting(session?.user.firstName)
   const queryClient = useQueryClient()
-  const [isMyCoachProfileOpen, setIsMyCoachProfileOpen] = useState(false)
   const [claimingSessionId, setClaimingSessionId] = useState<string | null>(null)
   const customerId = session?.currentOrganization?.id ?? null
   const userId = String(session?.user.id ?? '')
@@ -256,6 +254,26 @@ export default function HomePage() {
   async function claimSession(item: HomeSessionRow) {
     await claimCoachSession(item, queryClient, setClaimingSessionId)
   }
+  async function requestCover(item: HomeSessionRow) {
+    if (item.coachId !== userId || item.status !== 'SCHEDULED' || new Date(item.startTime).getTime() < Date.now()) return
+    const confirmed = await Modals.confirm({ operation: 'request cover for this session' })
+    if (!confirmed) return
+    try {
+      await releaseCoachSessionRequest(item.id)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: classSessionsQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ['coaches'] }),
+      ])
+      toast.success('Other qualified coaches have been notified to claim this session.')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not request a cover.')
+    }
+  }
+  const coachSessionCommands = (item: HomeSessionRow) => item.coachId === userId
+    && item.status === 'SCHEDULED'
+    && new Date(item.startTime).getTime() >= Date.now()
+    ? [{ label: 'Request cover', onClick: () => { void requestCover(item) } }]
+    : []
   const sessionColumns = getHomeSessionColumns()
   const claimableSessionColumns = getHomeSessionColumns({
     allowClaim: isCoach,
@@ -306,6 +324,7 @@ export default function HomePage() {
     ...(canViewFrontDeskPendingBookings ? [{ key: 'pending-bookings', label: 'Pending Bookings', count: pendingBookingsCount.data }] : []),
     ...(canViewFrontDeskSessions ? [{ key: 'upcoming-sessions', label: 'Upcoming sessions' }] : []),
     ...(canViewSessions ? [
+      { key: 'summary-report', label: 'Summary report' },
       { key: 'day-planning', label: 'Day planning' },
       { key: 'upcoming-sessions', label: 'Upcoming sessions' },
       { key: 'sessions-to-claim', label: 'Sessions to claim' },
@@ -328,19 +347,16 @@ export default function HomePage() {
     <DetailPageLayout
       header={{
         title: greeting,
-        subtitle: 'Your studio activity.',
+        subtitle: showCoachModules ? 'Your coaching activity.' : 'Your studio activity.',
         subtitleFirst: true,
         className: 'ayana-one-home-header',
-        commands: <div className="flex items-center gap-2">{accessQr}{showCoachModules
-          ? <Button type="button" size="lg" onClick={() => {
-              setIsMyCoachProfileOpen(true)
-              if (!myCoachProfile.data) void myCoachProfile.refetch()
-            }}><HugeiconsIcon icon={PencilEdit02Icon} strokeWidth={2} />Edit my coach profile</Button>
-          : null}</div>,
+        commands: <div className="flex items-center gap-2">{accessQr}</div>,
       }}
       modules={modules}
       aside={null}
     >
+      {showCoachModules && myCoachProfile.data && (!myCoachProfile.data.bio?.trim() || !myCoachProfile.data.imageUrl || myCoachProfile.data.specialties.length === 0) && <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">Your coach profile is incomplete. <Link className="font-semibold underline" to="/coach-profile">Edit coach profile in Settings</Link>.</p>}
+      {showCoachModules && customerId && <CoachHomeSummary customerId={customerId} onRequestCover={(id) => { void getMyCoachSessionsRequest().then((items) => { const item = items.find((session) => session.id === id); if (item) void requestCover(item as HomeSessionRow) }) }} />}
       {session && hasPendingInvites ? (
         <RelatedEntityModule<HomeInviteRow>
           id={`${MODULE_ANCHOR_PREFIX}-received-invites`}
@@ -399,6 +415,7 @@ export default function HomePage() {
               && localDayKey(new Date(item.startTime), item.timezone || 'UTC') === localDayKey(new Date(), item.timezone || 'UTC'),
           )}
           tableKey="home.coach-day-planning"
+          getRowCommands={coachSessionCommands}
           emptyMessage="No sessions scheduled for today."
           loadingMessage="Loading today's sessions…"
           errorMessage="Could not load today's sessions."
@@ -447,23 +464,7 @@ export default function HomePage() {
             return loadSessions(state, (item) => item.status === 'SCHEDULED' && new Date(item.startTime).getTime() >= now)
           }}
           tableKey="home.coach-upcoming-sessions"
-          getRowCommands={(item) => [{
-            label: 'Request cover',
-            onClick: async () => {
-              const confirmed = await Modals.confirm({ operation: 'request cover for this session' })
-              if (!confirmed) return
-              try {
-                await releaseCoachSessionRequest(item.id)
-                await Promise.all([
-                  queryClient.invalidateQueries({ queryKey: classSessionsQueryKeys.all }),
-                  queryClient.invalidateQueries({ queryKey: ['coaches'] }),
-                ])
-                toast.success('Other qualified coaches have been notified to claim this session.')
-              } catch (error) {
-                toast.error(error instanceof Error ? error.message : 'Could not request a cover.')
-              }
-            },
-          }]}
+          getRowCommands={coachSessionCommands}
           emptyMessage="No upcoming sessions assigned to you."
           loadingMessage="Loading upcoming sessions…"
           errorMessage="Could not load upcoming sessions."
@@ -497,6 +498,9 @@ export default function HomePage() {
             return toTableResult(sessions as HomeSessionRow[], state)
           }}
           tableKey="home.coach-claimable-sessions"
+          getRowCommands={(item) => item.canClaim && !item.coachId && !item.coachName
+            ? [{ label: 'Claim session', onClick: () => { void claimSession(item) } }]
+            : []}
           emptyMessage="No sessions are currently available to claim."
           loadingMessage="Loading sessions to claim…"
           errorMessage="Could not load sessions to claim."
@@ -538,12 +542,6 @@ export default function HomePage() {
           refetchOnMount="always"
         />
       ) : null}
-      {showCoachModules && myCoachProfile.data ? <MyCoachProfileDrawer
-        customerId={customerId!}
-        profile={myCoachProfile.data}
-        open={isMyCoachProfileOpen}
-        onOpenChange={setIsMyCoachProfileOpen}
-      /> : null}
     </DetailPageLayout>
   )
 }

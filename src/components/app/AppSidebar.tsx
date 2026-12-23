@@ -38,6 +38,7 @@ import type { AiSupportIssue } from '@/features/ai-support-issues/types'
 import type { DataTableState } from '@/components/data-table'
 import { Feature } from '@/types/feature'
 import { getAppMode } from '@/features/app/app-mode'
+import { CustomerRole } from '@/types/membership'
 import Share03Icon from '@hugeicons/core-free-icons/Share03Icon'
 import AiBrain02Icon from '@hugeicons/core-free-icons/AiBrain02Icon'
 import CalendarCheckIn01Icon from '@hugeicons/core-free-icons/CalendarCheckIn01Icon'
@@ -286,6 +287,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const shareCurrentPage = useShareCurrentPage()
   const hasFeature = React.useCallback((feature: Feature) => Boolean(session?.hasFeature(feature)), [session])
   const customerId = getAppMode() === 'customer' ? session?.currentOrganization?.id : undefined
+  const isCoach = Boolean(customerId && session?.user.customerMemberships.some((item) => item.customerId === customerId && item.role === CustomerRole.INSTRUCTOR))
   const canViewBookingCount = hasFeature(Feature.BOOKINGS) && Boolean(session?.permissions.bookings?.view)
   const canViewIssueCount = hasFeature(Feature.ISSUES) && Boolean(session?.permissions.aiSupportIssues?.view)
   const countState = React.useMemo(() => ({
@@ -320,16 +322,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const memberItems = React.useMemo(() => data.members.filter((item) => canUseFeature(item, hasFeature)), [hasFeature])
   const catalogItems = React.useMemo(() => data.catalog.filter((item) => canUseFeature(item, hasFeature)), [hasFeature])
   const marketingItems = React.useMemo(() => data.marketing.filter((item) => canUseFeature(item, hasFeature)), [hasFeature])
-  const revenueItems = React.useMemo(() => data.revenue.filter((item) => canUseFeature(item, hasFeature)), [hasFeature])
+  const revenueItems = React.useMemo(() => isCoach ? [{ title: 'Coach payroll', url: '/coach-payroll/me', icon: <Icon icon={EntityIcon.users} /> }] : data.revenue.filter((item) => canUseFeature(item, hasFeature)), [hasFeature, isCoach])
   const settingsItems = React.useMemo(
-    () => data.settings.filter((item) =>
+    () => [...data.settings, ...(isCoach ? [{ title: 'Coach profile', url: '/coach-profile', icon: <Icon icon={User02Icon} /> }] : [])].filter((item) =>
       canUseFeature(item, hasFeature)
       && (item.title !== 'Access scan logs' || Boolean(session?.permissions.devices?.view))
       && (item.title !== 'Integrations' || getAppMode() === 'customer')
       && (item.title !== 'System settings' || getAppMode() === 'admin')
       && (item.title !== 'Settings' || (getAppMode() === 'customer' && Boolean(session?.permissions.organization?.editSelf))),
     ),
-    [hasFeature, session?.permissions.organization?.editSelf, session?.permissions.devices?.view],
+    [hasFeature, isCoach, session?.permissions.organization?.editSelf, session?.permissions.devices?.view],
   )
   return (
     <Sidebar collapsible="icon" {...props} className={cn('ayana-one-sidebar', props.className)}>

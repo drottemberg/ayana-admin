@@ -54,7 +54,12 @@
 .week-session-card.is-unassigned .week-session-card-meta { color:#b03b24; font-weight:700; }
 .week-session-card.is-compact { gap:0; padding:2px 3px; }
 .week-session-card.is-compact .week-session-card-name { font-size:9px; -webkit-line-clamp:1; }
+.week-session-claim { position:absolute; right:6px; bottom:4px; z-index:2; border:0; border-radius:5px; padding:2px 6px; background:#a63d22; color:white; font-size:10px; font-weight:700; cursor:pointer; }
+.week-session-claim:hover,.week-session-claim:focus-visible { background:#8d301a; }
 .week-planning-mobile { display:none; }
+.week-mobile-claim { position:absolute; right:8px; bottom:8px; border:0; border-radius:7px; padding:5px 10px; background:#a63d22; color:white; font-size:12px; font-weight:700; cursor:pointer; }
+.week-mobile-claim:hover,.week-mobile-claim:focus-visible { background:#8d301a; }
+.week-mobile-claim:disabled { opacity:.65; cursor:wait; }
 .week-mobile-now { position:relative; height:18px; color:#b42320; font-size:11px; font-weight:700; line-height:18px; text-align:center; }
 .week-mobile-now::before { position:absolute; top:50%; right:0; left:0; height:2px; background:#d12d27; content:''; transform:translateY(-50%); }
 .week-mobile-now span { position:relative; z-index:1; padding:0 7px; background:var(--background); }
@@ -75,6 +80,7 @@
   .week-planning-mobile.is-day .week-mobile-list { display:grid; gap:7px; }
   .week-planning-mobile.is-day .week-mobile-card-wrap { position:relative; }
   .week-planning-mobile.is-day .week-mobile-card-wrap>.week-session-card { min-height:84px; padding:12px 48px 12px 16px; }
+  .week-planning-mobile.is-day .week-mobile-card-wrap.is-claimable>.week-session-card { min-height:104px; padding-bottom:40px; }
   .week-planning-mobile.is-day .week-mobile-card-menu { position:absolute; top:8px; right:8px; display:grid; width:34px; height:32px; place-items:center; border:0; border-radius:7px; background:transparent; cursor:pointer; }
   .week-planning-mobile.is-day .week-mobile-card-menu svg { width:20px; height:20px; }
   .week-planning-mobile.is-day .week-session-card-top,.week-planning-mobile.is-day .week-session-card-name { font-size:14px; }
@@ -104,6 +110,7 @@
   .week-mobile-list { display:grid; gap:6px; }
   .week-mobile-card-wrap { position:relative; min-width:0; }
   .week-mobile-card-wrap>.week-session-card { min-height:66px; padding:9px 45px 9px 11px; border-width:1px; border-left-width:3px; }
+  .week-mobile-card-wrap.is-claimable>.week-session-card { min-height:90px; padding-bottom:38px; }
   .week-mobile-card-menu { position:absolute; top:5px; right:5px; display:grid; width:34px; height:32px; place-items:center; border:0; border-radius:7px; background:transparent; color:var(--foreground); cursor:pointer; }
   .week-mobile-card-menu:hover,.week-mobile-card-menu:focus-visible { background:rgba(255,255,255,.7); outline:1px solid var(--border); }
   .week-mobile-card-menu svg { width:20px; height:20px; }

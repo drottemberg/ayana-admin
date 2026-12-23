@@ -20,11 +20,14 @@ import { ClassSessionEditDrawer } from '@/features/classes/ClassSessionEditDrawe
 import { CancelSessionConfirmation } from '@/features/classes/CancelSessionConfirmation'
 import { EmailSessionParticipantsDialog } from '@/features/classes/EmailSessionParticipantsDialog'
 import { deleteClassSessionWithConfirmation } from '@/features/classes/delete-class-session'
-import { cancelClassSessionRequest, getClassSessionsRequest, reactivateClassSessionRequest, resumeClassSessionRequest } from '@/features/classes/api'
+import { cancelClassSessionRequest, getClassSessionsRequest, reactivateClassSessionRequest, resumeClassSessionRequest, withdrawSessionCoachRequest } from '@/features/classes/api'
 import { classSessionsQueryKeys } from '@/features/classes/query-keys'
+import { releaseCoachSessionRequest } from '@/features/coaches/api'
+import { claimCoachSession } from '@/features/coaches/claim-coach-session'
 import { useConnect } from '@/features/app/use-connect'
 import { getAppMode } from '@/features/app/app-mode'
 import type { ClassSession } from '@/types/class-type'
+import { CustomerRole } from '@/types/membership'
 import type { DataTableState } from '@/components/data-table'
 import { Modals } from '@/providers/modal'
 
@@ -138,7 +141,7 @@ function WeekSessionCard({ session, compact = false, mobile = false, onClick, on
   </button>
 }
 
-function CalendarDay({ sessions, startHour, endHour, currentMinutes, onOpen, onOpenMenu }: { sessions: ClassSession[]; startHour: number; endHour: number; currentMinutes?: number; onOpen: (session: ClassSession) => void; onOpenMenu: (session: ClassSession, x: number, y: number) => void }) {
+function CalendarDay({ sessions, startHour, endHour, currentMinutes, onOpen, onOpenMenu, canClaim, onClaim }: { sessions: ClassSession[]; startHour: number; endHour: number; currentMinutes?: number; onOpen: (session: ClassSession) => void; onOpenMenu: (session: ClassSession, x: number, y: number) => void; canClaim: (session: ClassSession) => boolean; onClaim: (session: ClassSession) => void }) {
   const positioned = useMemo(() => {
     const ordered = [...sessions].sort((a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime())
     const clusters: Array<Array<{ session: ClassSession; start: number; end: number; lane: number }>> = []
@@ -173,6 +176,7 @@ function CalendarDay({ sessions, startHour, endHour, currentMinutes, onOpen, onO
       const height = Math.max(24, Math.min((end - start) / 60 * HOUR_HEIGHT - 2, (endHour - startHour) * HOUR_HEIGHT - top))
       return <div key={session.id} className="week-calendar-event" style={{ top, height, left: `${lane * 100 / lanes}%`, width: `${100 / lanes}%` }}>
         <WeekSessionCard session={session} compact={height < 44 || lanes > 1} onClick={() => onOpen(session)} onOpenMenu={onOpenMenu} />
+        {canClaim(session) ? <button type="button" className="week-session-claim" onClick={() => onClaim(session)}>Claim</button> : null}
       </div>
     })}
     {currentMinutes !== undefined && currentMinutes >= startHour * 60 && currentMinutes <= endHour * 60 ? <div className="week-calendar-now" style={{ top: (currentMinutes - startHour * 60) / 60 * HOUR_HEIGHT }} aria-label="Current time" /> : null}
@@ -199,6 +203,7 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
   const [stickyOffsets, setStickyOffsets] = useState({ header: 0, calendar: 0 })
   const currentCustomerId = session?.currentOrganization?.id
   const isAdmin = getAppMode() === 'admin'
+  const [claimingSessionId, setClaimingSessionId] = useState<string | null>(null)
   useEffect(() => {
     if (!sessionMenu) return
     const closeOnPointer = (event: PointerEvent) => { if (!menuRef.current?.contains(event.target as Node)) setSessionMenu(null) }
@@ -319,15 +324,48 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
     navigate(sessionUrl(item, `/class-sessions?${returnParams.toString()}`))
   }
   const openSessionMenu = (item: ClassSession, x: number, y: number) => setSessionMenu({ session: item, x, y })
+  const canClaimSession = (item: ClassSession) => !isAdmin
+    && session?.user.customerMemberships.some((membership) => membership.customerId === item.customerId && membership.role === CustomerRole.INSTRUCTOR) === true
+    && item.canClaim === true && !item.coachId && !item.coachName
+    && item.status === 'SCHEDULED' && new Date(item.startTime).getTime() > Date.now()
+  const claimSession = (item: ClassSession) => { if (!claimingSessionId) void claimCoachSession(item, queryClient, setClaimingSessionId) }
   const menuActions = sessionMenu ? (() => {
     const item = sessionMenu.session
     const locationId = item.locationId ?? item.organizationId
     const isFuture = new Date(item.startTime).getTime() > Date.now()
     const canEdit = Boolean(session?.permissions.classSessions?.edit)
     const canDelete = Boolean(session?.permissions.classSessions?.delete)
+    const membership = session?.user.customerMemberships.find((entry) => entry.customerId === item.customerId)
+    const locationRole = membership?.locations?.find((entry) => entry.locationId === locationId)?.role ?? membership?.role
+    const isAssignedInstructor = !isAdmin && membership?.role === CustomerRole.INSTRUCTOR && item.coachId === session?.user.id
+    const canWithdrawCoach = !isAdmin && canEdit
+      && (locationRole === CustomerRole.OWNER || locationRole === CustomerRole.ADMIN || locationRole === CustomerRole.MANAGER)
     const actions: Array<{ label: string; destructive?: boolean; run: () => void | Promise<void> }> = [
       { label: 'View session', run: () => openSession(item) },
     ]
+    if (canClaimSession(item)) actions.push({ label: 'Claim session', run: () => claimSession(item) })
+    if (isAssignedInstructor && item.status === 'SCHEDULED' && isFuture) actions.push({ label: 'Request cover', run: async () => {
+      if (!await Modals.confirm({ operation: 'request cover for this session' })) return
+      try {
+        await releaseCoachSessionRequest(item.id)
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: classSessionsQueryKeys.all }),
+          queryClient.invalidateQueries({ queryKey: ['coaches'] }),
+        ])
+        toast.success('Other qualified coaches have been notified to claim this session.')
+      } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not request a cover.') }
+    } })
+    if (canWithdrawCoach && item.coachId && item.status === 'SCHEDULED' && isFuture) actions.push({ label: 'Withdraw coach', run: async () => {
+      if (!await Modals.confirm({ operation: 'withdraw the coach and request a cover for this session' })) return
+      try {
+        await withdrawSessionCoachRequest(item.id, locationId)
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: classSessionsQueryKeys.all }),
+          queryClient.invalidateQueries({ queryKey: ['coaches'] }),
+        ])
+        toast.success('The coach was withdrawn and qualified coaches were notified to cover this session.')
+      } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not withdraw the coach.') }
+    } })
     if (canEdit) actions.push({ label: 'Email confirmed participants…', run: () => { void NiceModal.show(EmailSessionParticipantsDialog, { sessionId: item.id, locationId, sessionName: item.className ?? 'Class session' }) } })
     if (canEdit && (item.status === 'SCHEDULED' || item.status === 'COMPLETED')) actions.push({ label: 'Edit session', run: () => setEditingSession(item) })
     if (canDelete && (item.status === 'SCHEDULED' || item.status === 'PAUSED')) actions.push({ label: 'Cancel session', destructive: true, run: async () => {
@@ -429,13 +467,13 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
         </div>
         {mode === 'week' ? <div className="week-planning-desktop">
           <div className="week-calendar-head"><div className="week-calendar-corner" />{days.map((date, index) => <div className={`week-calendar-head-day ${dateKey(date) === dateKey(new Date()) ? 'is-today' : ''}`} key={dateKey(date)}><strong>{WEEK_DAYS[index]} {date.getDate()}</strong><span>{byDay[index].length} sessions</span></div>)}</div>
-          <div className="week-calendar-body"><div className="week-calendar-hours" style={{ height: (endHour - startHour) * HOUR_HEIGHT }}>{Array.from({ length: endHour - startHour }, (_, index) => <span key={index}>{startHour + index}:00</span>)}</div>{byDay.map((items, index) => <CalendarDay key={dateKey(days[index])} sessions={items} startHour={startHour} endHour={endHour} currentMinutes={dateKey(days[index]) === currentTime.day ? currentTime.minutes : undefined} onOpen={openSession} onOpenMenu={openSessionMenu} />)}</div>
+          <div className="week-calendar-body"><div className="week-calendar-hours" style={{ height: (endHour - startHour) * HOUR_HEIGHT }}>{Array.from({ length: endHour - startHour }, (_, index) => <span key={index}>{startHour + index}:00</span>)}</div>{byDay.map((items, index) => <CalendarDay key={dateKey(days[index])} sessions={items} startHour={startHour} endHour={endHour} currentMinutes={dateKey(days[index]) === currentTime.day ? currentTime.minutes : undefined} onOpen={openSession} onOpenMenu={openSessionMenu} canClaim={canClaimSession} onClaim={claimSession} />)}</div>
         </div> : null}
         <div className={`week-planning-mobile ${mode === 'day' ? 'is-day' : ''}`}>
           <div className="week-mobile-days">{days.map((date, index) => <button type="button" key={dateKey(date)} className={selectedDayIndex === index ? 'is-selected' : ''} onClick={() => mode === 'day' ? updateDay(date) : selectWeekDay(date)}><span>{WEEK_DAYS[index]}</span><strong>{date.getDate()}</strong><i aria-hidden="true" className={byDay[index].length ? 'has-sessions' : ''} /></button>)}</div>
           <div className="week-mobile-stats"><div><span>Sessions</span><strong>{byDay[selectedDayIndex].length}</strong></div></div>
           <h2>{new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(days[selectedDayIndex])}</h2>
-          <div className="week-mobile-list">{selectedSessions.length ? selectedSessions.map((item, index) => <Fragment key={item.id}>{currentTimeInsertIndex === index ? nowMarker : null}<div className="week-mobile-card-wrap"><WeekSessionCard session={item} mobile onClick={() => openSession(item)} onOpenMenu={openSessionMenu} /><button type="button" className="week-mobile-card-menu" aria-label={`Actions for ${item.className ?? 'class session'}`} onClick={(event) => { event.stopPropagation(); openSessionMenu(item, event.clientX, event.clientY) }}><HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} /></button></div></Fragment>) : <p>No sessions on this day.</p>}{currentTimeInsertIndex < 0 ? nowMarker : null}</div>
+          <div className="week-mobile-list">{selectedSessions.length ? selectedSessions.map((item, index) => <Fragment key={item.id}>{currentTimeInsertIndex === index ? nowMarker : null}<div className={`week-mobile-card-wrap ${canClaimSession(item) ? 'is-claimable' : ''}`}><WeekSessionCard session={item} mobile onClick={() => openSession(item)} onOpenMenu={openSessionMenu} /><button type="button" className="week-mobile-card-menu" aria-label={`Actions for ${item.className ?? 'class session'}`} onClick={(event) => { event.stopPropagation(); openSessionMenu(item, event.clientX, event.clientY) }}><HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} /></button>{canClaimSession(item) ? <button type="button" className="week-mobile-claim" disabled={claimingSessionId === item.id} onClick={() => claimSession(item)}>{claimingSessionId === item.id ? 'Claiming…' : 'Claim'}</button> : null}</div></Fragment>) : <p>No sessions on this day.</p>}{currentTimeInsertIndex < 0 ? nowMarker : null}</div>
         </div>
       </> : null}
     </section>

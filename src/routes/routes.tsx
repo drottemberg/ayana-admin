@@ -63,6 +63,8 @@ const EmailPreviewPage = lazy(() => import('@/pages/EmailPreviewPage'))
 const DeviceTypesPage = lazy(() => import('@/pages/app/DeviceTypesPage'))
 const LlmConfigsPage = lazy(() => import('@/pages/app/LlmConfigsPage'))
 const SettingsPage = lazy(() => import('@/pages/app/SettingsPage'))
+const CoachProfileSettingsPage = lazy(() => import('@/pages/app/CoachProfileSettingsPage'))
+const MyCoachPayrollPage = lazy(() => import('@/pages/app/MyCoachPayrollPage'))
 const PlatformSettingsPage = lazy(() => import('@/pages/app/PlatformSettingsPage'))
 const DeviceTypeGroupsPage = lazy(() => import('@/pages/app/DeviceTypeGroupsPage'))
 const DeviceTypeGroupPage = lazy(() => import('@/pages/app/DeviceTypeGroupPage'))
@@ -125,6 +127,7 @@ export const router = createBrowserRouter([
           { path: 'reports/sales', element: <SalesReportPage /> },
           { path: 'partner-transfers', element: <PartnerSettlementsPage /> },
           { path: 'coach-payroll', element: <CoachPayrollPage /> },
+          { path: 'coach-payroll/me', element: <MyCoachPayrollPage /> },
           { path: 'coach-payroll/:coachId', element: <CoachPayrollPage /> },
           { path: 'customers', element: <CustomersPage /> },
           { path: 'customers/:customerId', element: <CustomerPage /> },
@@ -152,6 +155,7 @@ export const router = createBrowserRouter([
           { path: 'users/:userId', element: <UserPage /> },
           { path: 'account', element: <AccountPage /> },
           { path: 'settings', element: <SettingsPage /> },
+          { path: 'coach-profile', element: <CoachProfileSettingsPage /> },
           { path: 'device-types', element: <DeviceTypesPage /> },
           { path: 'device-type-groups', element: <DeviceTypeGroupsPage /> },
           { path: 'device-type-groups/:groupId', element: <DeviceTypeGroupPage /> },

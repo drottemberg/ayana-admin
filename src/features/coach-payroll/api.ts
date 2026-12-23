@@ -46,6 +46,9 @@ export type PayrollRow = {
 }
 export type PayrollDetail = PayrollRow & { lines: PayrollLine[]; unpricedSessions: { sessionId: string; startsAt: string; timezone: string; className: string; locationName: string }[]; cancelledSessions: { sessionId: string; startsAt: string; timezone: string; className: string; locationName: string; status: 'CANCELLED' }[]; invoiceLines: InvoiceLine[]; actions: { id: string; kind: 'APPROVED' | 'PAID' | 'REOPENED'; actorId: string; amount: number | null; note: string | null; createdAt: string }[] }
 export type PayrollList = { period: string; rows: PayrollRow[]; summary: { total: number; coaches: number; unpricedSessions: number; invoicesReceived: number; matched: number; toReview: number } }
+export type CoachHomeSummary = { period: string; currency: string; earnings: number; unpricedSessionCount: number; sessionsTaught: number; attendees: number; occupancy: number; nextClass: null | { id: string; name: string; startTime: string; endTime: string; locationName: string; bookedCount: number; capacity: number } }
+export const getMyCoachHomeSummary = (customerId: string, period: string) => apiClient.get<CoachHomeSummary>('/coach-payroll/me/summary', { params: { period }, headers: { 'x-org-id': customerId } })
+export const getMyCoachPayroll = (customerId: string, period: string) => apiClient.get<PayrollDetail | null>('/coach-payroll/me', { params: { period }, headers: { 'x-org-id': customerId } })
 
 const params = (customerId: string, period: string) => ({ params: { customerId, period }, headers: { 'x-org-id': customerId } })
 const url = (coachId: string) => `/coach-payroll/${encodeURIComponent(coachId)}`

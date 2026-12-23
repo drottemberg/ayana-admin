@@ -35,7 +35,7 @@ import { getAppMode } from '@/features/app/app-mode'
 import { Modals } from '@/providers/modal'
 import type { ClassPassScheduleInsight, ClassSession } from '@/types/class-type'
 import { formatClassSessionTime } from '@/features/classes/time-zone'
-import { saveCoachSessionAttendanceRequest } from '@/features/coaches/api'
+import { releaseCoachSessionRequest, saveCoachSessionAttendanceRequest } from '@/features/coaches/api'
 import { claimCoachSession } from '@/features/coaches/claim-coach-session'
 import { CustomerRole } from '@/types/membership'
 import NiceModal from '@ebay/nice-modal-react'
@@ -200,6 +200,12 @@ export default function ClassSessionPage() {
     && classSession.status === 'SCHEDULED'
     && new Date(classSession.startTime).getTime() >= Date.now(),
   )
+  const canRequestCover = Boolean(
+    isAssignedInstructor
+    && classSession?.status === 'SCHEDULED'
+    && classSession.startTime
+    && new Date(classSession.startTime).getTime() >= Date.now(),
+  )
   const canManageClassPassSchedules = Boolean(classSession?.customerId && appSession?.permissions.integrations?.edit)
 
   const invalidateBookingViews = async () => Promise.all([
@@ -228,6 +234,21 @@ export default function ClassSessionPage() {
   const claimSession = async () => {
     if (!classSession || isClaimingSession) return
     await claimCoachSession(classSession, queryClient, (id) => setIsClaimingSession(id !== null))
+  }
+
+  const requestCover = async () => {
+    if (!classSession || !canRequestCover) return
+    if (!await Modals.confirm({ operation: 'request cover for this session' })) return
+    try {
+      await releaseCoachSessionRequest(classSession.id)
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: classSessionsQueryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ['coaches'] }),
+      ])
+      toast.success('Other qualified coaches have been notified to claim this session.')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not request a cover.')
+    }
   }
 
   const cancelSession = async () => {
@@ -448,6 +469,12 @@ export default function ClassSessionPage() {
 
   const sessionCommands: DropdownActionItem[] = classSession ? [
     { type: 'label', label: 'Session commands' },
+    ...(canClaimSession
+      ? [{ label: 'Claim session', onClick: () => { void claimSession() } }]
+      : []),
+    ...(canRequestCover
+      ? [{ label: 'Request cover', onClick: () => { void requestCover() } }]
+      : []),
     ...(appSession?.permissions.classSessions?.edit && classSession.status !== 'DELETED' && classSession.status !== 'CANCELLED'
       ? [{ label: 'Email participants', icon: Mail02Icon, onClick: () => void NiceModal.show(EmailSessionParticipantsDialog, { sessionId: classSession.id, locationId: resolvedLocationId, sessionName: classSession.className ?? 'Class session' }) }]
       : []),
