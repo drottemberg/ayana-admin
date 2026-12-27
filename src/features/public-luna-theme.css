@@ -448,3 +448,62 @@ body:has(.ayana-store) { background: #f5ead8; }
   .ayana-booking .ayana-public-session-action>.ayana-session-book-actions { width:100%; }
   .ayana-booking .ayana-public-session-action>.ayana-session-book-actions>button { width:100%; }
 }
+
+.ayana-session-facts-top { display:none; }
+@media (max-width:699px) {
+  .ayana-booking .ayana-public-session-main { display:grid; grid-template-columns:minmax(0,1fr) auto; align-self:start; column-gap:8px; }
+  .ayana-booking .ayana-session-heading { grid-column:1/-1; }
+  .ayana-booking .ayana-session-title-line { min-width:0; }
+  .ayana-booking .ayana-session-title-line h2 { font-size:19px; }
+  .ayana-booking .ayana-public-session-main>.ayana-coach-details,.ayana-public-session-main>.ayana-session-meta { grid-column:1; grid-row:2; }
+  .ayana-booking .ayana-session-facts-top { grid-column:2; grid-row:2; display:flex; flex-direction:column; align-items:flex-end; gap:5px; margin-top:5px; }
+  .ayana-booking .ayana-session-facts-top>span { display:inline-flex; align-items:center; gap:4px; color:var(--ca-neutral-700); font-size:11px; white-space:nowrap; }
+  .ayana-booking .ayana-session-facts-top svg { flex:none; color:var(--ca-accent-800); }
+  .ayana-booking .ayana-public-session-main>.ayana-session-conditions { grid-column:1/-1; }
+  .ayana-booking .ayana-public-session-action { grid-column:2; display:block; min-width:0; margin-top:8px; text-align:left; }
+  .ayana-booking .ayana-public-session-action.has-booking { display:grid; justify-items:start; gap:10px; }
+  .ayana-booking .ayana-session-facts { display:none; }
+  .ayana-booking .ayana-public-session-action>.ayana-session-book-actions { width:100%; grid-template-columns:1fr; gap:7px; }
+  .ayana-booking .ayana-public-session-action>.ayana-session-book-actions.has-wellpass { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .ayana-booking .ayana-public-session-action>.ayana-session-book-actions>button { width:100%; min-height:39px; padding-inline:8px; font-size:12px; }
+  .ayana-booking .ayana-public-session-main>.ayana-session-title-line { grid-column:1/-1; }
+  .ayana-booking .ayana-public-session-action>.ayana-session-book-actions.has-wellpass { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .ayana-booking .ayana-session-book-actions>button { min-width:0; }
+}
+
+.planning-mobile-tabs { display:none; }
+@media (max-width:699px) {
+  .ayana-booking .planning-desktop-tabs, .ayana-booking .ayana-planning-controls .ayana-class-filter { display:none; }
+  .ayana-booking .planning-mobile-tabs {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    background:var(--ca-card); border-top:1px solid var(--ca-border);
+    padding:6px 8px; gap:4px;
+  }
+  .ayana-booking .planning-mobile-tabs button {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+    min-height:48px; padding:2px; border:0; background:transparent; color:var(--ca-neutral-700);
+    font:600 11px/1.2 'Figtree',sans-serif; cursor:pointer;
+  }
+  .ayana-booking .planning-mobile-tabs button.is-active { background:transparent; color:var(--ca-accent); }
+  .ayana-booking .planning-mobile-tabs button.is-active svg { stroke-width:2.4; }
+  .ayana-booking .planning-mobile-tabs { position:fixed; inset:auto 0 0; z-index:6; padding-bottom:calc(6px + env(safe-area-inset-bottom)); }
+  .ayana-booking .luna-public-content { padding-bottom:calc(84px + env(safe-area-inset-bottom)); }
+}
+
+.ayana-booking.is-offers {
+  display:flex;
+  flex-direction:column;
+  height:100dvh;
+  overflow:hidden;
+}
+.ayana-booking.is-offers > .luna-public-header,
+.ayana-booking.is-offers > .ayana-screen-tabs { flex:none; }
+.ayana-booking.is-offers > .luna-public-content {
+  flex:1;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.ayana-booking .ayana-public-offers { display:grid; gap:10px; }
+.ayana-booking .ayana-offer-category { display:grid; gap:10px; }
+.ayana-booking .ayana-public-offers>.ayana-offer-category>h2 { margin:10px 0 0; color:var(--ca-accent-800); font:400 22px/1.2 'Caprasimo',system-ui,sans-serif; }

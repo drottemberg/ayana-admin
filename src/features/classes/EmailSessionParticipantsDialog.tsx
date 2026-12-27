@@ -16,7 +16,7 @@ export const EmailSessionParticipantsDialog = NiceModal.create<{ sessionId: stri
   const count = bookings.data?.filter((booking) => booking.status === 'CONFIRMED').length ?? 0
   const submit = async (event: FormEvent) => {
     event.preventDefault()
-    if (!subject.trim() || !message.trim() || !count) return
+    if (!message.trim() || !count) return
     setSending(true)
     try {
       const result = await emailConfirmedSessionParticipantsRequest(locationId, sessionId, subject.trim(), message.trim())
@@ -32,7 +32,7 @@ export const EmailSessionParticipantsDialog = NiceModal.create<{ sessionId: stri
         <DialogDescription>{sessionName} · {bookings.isLoading ? 'Loading recipients…' : `${count} confirmed booking${count === 1 ? '' : 's'}`}. Each recipient receives a separate email with the session name, date, time and location above your message.</DialogDescription>
       </DialogHeader>
       <form className="grid gap-4" onSubmit={(event) => void submit(event)}>
-        <label className="grid gap-1.5 text-sm font-medium">Subject<input required maxLength={200} className="h-9 rounded-md border border-input bg-background px-3 font-normal" value={subject} onChange={(event) => setSubject(event.target.value)} /></label>
+        <label className="grid gap-1.5 text-sm font-medium">Subject (optional)<input placeholder={sessionName} maxLength={200} className="h-9 rounded-md border border-input bg-background px-3 font-normal" value={subject} onChange={(event) => setSubject(event.target.value)} /></label>
         <label className="grid gap-1.5 text-sm font-medium">Message<textarea required maxLength={10000} rows={7} className="rounded-md border border-input bg-background p-3 font-normal" value={message} onChange={(event) => setMessage(event.target.value)} /></label>
         {bookings.isError ? <p className="text-sm text-destructive">Could not load participants.</p> : null}
         <DialogFooter><Button type="button" variant="outline" disabled={sending} onClick={() => void modal.forceClose(true)}>Cancel</Button><Button type="submit" loading={sending} disabled={!count || bookings.isLoading || bookings.isError}>Send email</Button></DialogFooter>

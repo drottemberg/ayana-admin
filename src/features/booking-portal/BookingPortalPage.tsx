@@ -92,6 +92,7 @@ type EgymValidationResult = {
 }
 type EgymMemberPayload = Partial<MemberState> & { message?: string | string[] }
 type PricingOffer = {
+  category?: { id: string; name: string } | null
   id: string
   name: string
   description?: string | null
@@ -284,6 +285,16 @@ function BookingPortalRoute() {
   const [cancellationQuote, setCancellationQuote] = useState<CancellationQuote | null>(null)
   const [quoteLoading, setQuoteLoading] = useState(false)
   const [offers, setOffers] = useState<PricingOffer[]>([])
+  const groupedOffers = useMemo(() => {
+    const groups = new Map<string, { id: string; name?: string; offers: PricingOffer[] }>()
+    for (const offer of offers) {
+      const id = offer.category?.id ?? '__uncategorized__'
+      const group = groups.get(id) ?? { id, name: offer.category?.name ?? undefined, offers: [] }
+      group.offers.push(offer)
+      groups.set(id, group)
+    }
+    return [...groups.values()]
+  }, [offers])
   const [offersReloadKey, setOffersReloadKey] = useState(0)
   const [offersLoading, setOffersLoading] = useState(false)
   const [offersError, setOffersError] = useState('')
@@ -1324,13 +1335,24 @@ function BookingPortalRoute() {
     </article>
   }
 
-  return <main className="ayana-booking">
-    <header className="luna-public-header"><div className="luna-booking-title"><span className="ayana-screen-eyebrow">{schedule?.location.name || t("Schedule")}</span><h1>{activeSection === 'offers' ? t("Prices & memberships") : t("Schedule")}</h1></div>{schedule?.customer.logoUrl && <img className="luna-partner-logo" src={schedule.customer.logoUrl} alt={schedule.customer.name} />}{member && <span className="ayana-credit-badge">{member.hasUnlimitedContract ? t("unlimited") : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(member.creditBalance)} ${t("credits")}`}</span>}{!member && <button type="button" className="luna-account-button" onClick={() => openAccessModal(accessState())} aria-label={t("Sign in")} title={t("Sign in")}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg></button>}{member && <button type="button" className="luna-account-button" onClick={logout} aria-label={t("Log out")} title={t("Log out")}>↪</button>}<div className="booking-language" role="group" aria-label={t("Language")}><button type="button" aria-pressed={language === 'fr'} className={language === 'fr' ? 'active' : ''} onClick={() => changeLanguage('fr')}>FR</button><button type="button" aria-pressed={language === 'en'} className={language === 'en' ? 'active' : ''} onClick={() => changeLanguage('en')}>EN</button></div><button type="button" className="luna-close-button" aria-label={t("Close")} onClick={() => { if (document.referrer) window.location.assign(document.referrer); else window.location.assign('https://ayana.club') }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg></button></header>
+  return <main className={activeSection === 'offers' ? 'ayana-booking is-offers' : 'ayana-booking'}>
+    <header className="luna-public-header"><div className="luna-booking-title"><span className="ayana-screen-eyebrow">{schedule?.location.name || t("Schedule")}</span><h1>{activeSection === 'offers' ? t("Prices & memberships") : t("Schedule")}</h1></div>{schedule?.customer.logoIconUrl && <img className="luna-partner-logo" src={schedule.customer.logoIconUrl} alt={schedule.customer.name} />}{member && <span className="ayana-credit-badge">{member.hasUnlimitedContract ? t("unlimited") : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(member.creditBalance)} ${t("credits")}`}</span>}{!member && <button type="button" className="luna-account-button" onClick={() => openAccessModal(accessState())} aria-label={t("Sign in")} title={t("Sign in")}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg></button>}{member && <button type="button" className="luna-account-button" onClick={logout} aria-label={t("Log out")} title={t("Log out")}>↪</button>}<div className="booking-language" role="group" aria-label={t("Language")}><button type="button" aria-pressed={language === 'fr'} className={language === 'fr' ? 'active' : ''} onClick={() => changeLanguage('fr')}>FR</button><button type="button" aria-pressed={language === 'en'} className={language === 'en' ? 'active' : ''} onClick={() => changeLanguage('en')}>EN</button></div></header>
     {loading ? <div className="booking-loading"><span className="booking-spinner" />{t("Loading schedule…")}</div> : error ? <section className="booking-empty"><p className="booking-eyebrow">AYANA FEELNESS CLUB</p><h1>{t("Schedule unavailable")}</h1><p>{error}</p></section> : <>
-      <nav className="ayana-screen-tabs" role="tablist" aria-label={t("Schedule and plans")}>
+      <nav className="ayana-screen-tabs planning-desktop-tabs" role="tablist" aria-label={t("Schedule and plans")}>
         <button type="button" role="tab" aria-selected={activeSection === 'planning'} className={activeSection === 'planning' ? 'is-active' : ''} onClick={() => setActiveSection('planning')}>{t("Schedule")}</button>
         <button type="button" role="tab" aria-selected={activeSection === 'offers'} className={activeSection === 'offers' ? 'is-active' : ''} onClick={() => { setActiveSection('offers'); setOffersReloadKey((value) => value + 1) }}>{t("Prices & memberships")}</button>
       </nav>
+    <nav className="planning-mobile-tabs" aria-label={t("Schedule and plans")}>
+        <button type="button" role="tab" aria-selected={activeSection === 'planning' && !(sessionFilter === 'booked')} className={activeSection === 'planning' && !(sessionFilter === 'booked') ? 'is-active' : ''} onClick={() => { setActiveSection('planning'); setSessionFilter('all') }}>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2" /></svg>
+        {t("Schedule")}</button>
+        <button type="button" role="tab" aria-selected={activeSection === 'offers'} className={activeSection === 'offers' ? 'is-active' : ''} onClick={() => { setActiveSection('offers'); setOffersReloadKey((value) => value + 1) }}>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2M2 10h20M6 15h4" /></svg>
+        {t("Prices")}</button>
+        <button type="button" role="tab" aria-selected={activeSection === 'planning' && sessionFilter === 'booked'} className={activeSection === 'planning' && sessionFilter === 'booked' ? 'is-active' : ''} onClick={() => { setActiveSection('planning'); setSessionFilter('booked') }}>
+        <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z" /></svg>
+        {t("My classes")}</button>
+    </nav>
       <div className="luna-public-content">
       {notice && <div className="booking-notice" role="status">{notice}</div>}
 
@@ -1371,26 +1393,38 @@ function BookingPortalRoute() {
                 : session.availableSpots <= 3
                   ? (t("{{value0}} {{value1}}", { value0: session.availableSpots, value1: (session.availableSpots === 1 ? t("spot left") : t("spots left")) }))
                   : null
+            const sessionFacts = (
+              <>
+                <span>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <path d="M2 10h20" />
+                  </svg>
+                  {session.creditCost} {t("credit")}{session.creditCost === 1 ? '' : 's'}
+                </span>
+                {availabilityLabel && <span>{availabilityLabel}</span>}
+              </>
+            )
             return <article className="ayana-public-session" key={session.id}>
               <div className="ayana-public-session-time"><strong>{session.localStartTime}</strong><span>{session.localEndTime}</span>{sessionFilter === 'booked' && <span>{formatDate(session.localDate)}</span>}</div>
               <div className="ayana-public-session-main">
                 <div className="ayana-session-title-line"><h2>{session.name}</h2>{session.category && <span>{session.category}</span>}</div>
                 <BookingCoach name={session.coachName} languages={session.coachLanguages} imageUrl={session.coachImageUrl} duration={session.duration} />
+                {!(alreadyBooked && availabilityLabel) && <div className="ayana-session-facts-top">{sessionFacts}</div>}
                 {session.description && <details className="ayana-session-conditions">
                   <summary>Description</summary>
                   <p className="ayana-session-description">{session.description}</p>
                 </details>}
-                {session.conditions && <details className="ayana-session-conditions">
+                {(session.conditions || schedule?.location.cancellationPolicy || session.minimumParticipants) && <details className="ayana-session-conditions">
                   <summary>Conditions</summary>
-                  <p><span aria-hidden="true">♧</span>{session.conditions}</p>
-                </details>}
-                {schedule?.location.cancellationPolicy && <details className="ayana-session-conditions">
-                  <summary>{t("Cancellation conditions")}</summary>
-                  <ul>{reservationTerms(session, schedule.location.cancellationPolicy, t).map((term) => <li key={term}>{term}</li>)}</ul>
+                  {session.conditions && <p>{session.conditions}</p>}
+                  {schedule?.location.cancellationPolicy
+                    ? <ul>{reservationTerms(session, schedule.location.cancellationPolicy, t).map((term) => <li key={term}>{term}</li>)}</ul>
+                    : session.minimumParticipants ? <p>{t('minimum-participants', { count: session.minimumParticipants })}</p> : null}
                 </details>}
               </div>
               <div className={`ayana-public-session-action${alreadyBooked ? ' has-booking' : ''}`}>
-                {alreadyBooked && availabilityLabel ? <span className="ayana-booking-status">{availabilityLabel}</span> : <div className="ayana-session-facts"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM2 10h20" /></svg>{session.creditCost} {t("credit")}{session.creditCost === 1 ? '' : 's'}</span>{availabilityLabel && <span>{availabilityLabel}</span>}</div>}
+                {alreadyBooked && availabilityLabel ? <span className="ayana-booking-status">{availabilityLabel}</span> : <div className="ayana-session-facts">{sessionFacts}</div>}
                 <div className={`ayana-session-book-actions${session.egymAvailable && !session.isWaitlist && !alreadyBooked ? ' has-wellpass' : ''}`}><button type="button" onClick={() => alreadyBooked && booking ? void openCancellation(session, booking.bookingId) : openBooking(session)}>{alreadyBooked ? (t("Manage / cancel")) : session.isWaitlist || session.availableSpots <= 0 ? (t("Join waitlist")) : (t("Book"))}</button>{session.egymAvailable && !session.isWaitlist && !alreadyBooked && <button type="button" className="ayana-wellpass-action" onClick={() => openWellpassBooking(session)}>EGYM / Wellpass</button>}</div>
               </div>
             </article>
@@ -1398,11 +1432,16 @@ function BookingPortalRoute() {
         </div>}
       </>}
 
-      {activeSection === 'offers' && <section className="booking-plans">
+      {activeSection === 'offers' && <section className="ayana-public-offers">
         {offersLoading && <div className="booking-loading booking-plans-loading"><span className="booking-spinner" />{t("Loading plans…")}</div>}
         {!offersLoading && offers.length === 0 && !offersError && <div className="booking-empty booking-plans-empty"><h2>{t("No plans available")}</h2><p>{t("Plans available to purchase will appear here.")}</p></div>}
         {offersError && <div className="booking-error" role="alert">{offersError}</div>}
-        {offers.length > 0 && <div className="booking-plans-list">{offers.map((offer) => renderPricingOffer(offer, true))}</div>}
+        {groupedOffers.map((group) => (
+          <section className="ayana-offer-category" key={group.id}>
+            {group.name && <h2>{group.name}</h2>}
+            {group.offers.map((offer) => renderPricingOffer(offer, true))}
+          </section>
+        ))}
       </section>}
       </div>
     </>}
