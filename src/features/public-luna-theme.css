@@ -507,3 +507,15 @@ body:has(.ayana-store) { background: #f5ead8; }
 .ayana-booking .ayana-public-offers { display:grid; gap:10px; }
 .ayana-booking .ayana-offer-category { display:grid; gap:10px; }
 .ayana-booking .ayana-public-offers>.ayana-offer-category>h2 { margin:10px 0 0; color:var(--ca-accent-800); font:400 22px/1.2 'Caprasimo',system-ui,sans-serif; }
+
+.booking-locale { position:relative; flex:none; color:var(--ca-accent-800); }
+.booking-locale select {
+  appearance:none; border:1px solid var(--ca-border); border-radius:999px;
+  padding:0 23px 0 10px; height:42px; background:var(--ca-card);
+  color:inherit; font:700 13px 'Figtree',sans-serif; cursor:pointer;
+}
+.booking-locale svg { position:absolute; right:7px; top:50%; transform:translateY(-50%); pointer-events:none; }
+@media (max-width:430px) {
+  .ayana-booking .luna-booking-title { overflow-wrap:anywhere; }
+  .ayana-booking .luna-booking-title h1 { font-size:clamp(18px,5.4vw,23px); }
+}
