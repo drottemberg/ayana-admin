@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Ayana One uses your camera to take a photo when you choose to upload one.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Ayana One lets you select photos to upload to your studio.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Ayana One uses the microphone to dictate messages to the assistant.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

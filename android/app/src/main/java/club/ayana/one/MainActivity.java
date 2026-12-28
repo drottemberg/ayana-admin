@@ -21,6 +21,9 @@ public class MainActivity extends BridgeActivity {
                 .commit();
         }
         super.onCreate(savedInstanceState);
+        if (getBridge() != null) {
+            getBridge().getWebView().setWebChromeClient(new PhotoChooserClient(getBridge()));
+        }
     }
 
     private boolean isOtaDisabled() {
