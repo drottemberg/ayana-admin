@@ -2,6 +2,7 @@ import { App } from '@capacitor/app'
 import { router } from '@/routes/routes'
 
 const partnerHosts = new Set([
+  'app.ayanaone.com',
   'partner.ayana.club',
   'partner.ayanaone.com',
   'partner.ayana1.com',
