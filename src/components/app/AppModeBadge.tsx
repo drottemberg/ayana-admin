@@ -7,6 +7,7 @@ type AppModeBadgeProps = {
 
 export function AppModeBadge({ className }: AppModeBadgeProps) {
   const mode = getAppMode()
+  if (mode === 'customer') return null
 
   return (
     <span

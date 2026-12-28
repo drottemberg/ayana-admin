@@ -1,3 +1,4 @@
+import { PublicHeader } from '../PublicBookingControls'
 import { apiFetch } from '../../lib/api-fetch'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -1336,14 +1337,16 @@ function BookingPortalRoute() {
   }
 
   return <main className={activeSection === 'offers' ? 'ayana-booking is-offers' : 'ayana-booking'}>
-    <header className="luna-public-header"><div className="luna-booking-title"><span className="ayana-screen-eyebrow">{schedule?.location.name || t("Schedule")}</span><h1>{activeSection === 'offers' ? t("Prices & memberships") : t("Schedule")}</h1></div>{schedule?.customer.logoIconUrl && <img className="luna-partner-logo" src={schedule.customer.logoIconUrl} alt={schedule.customer.name} />}{member && <span className="ayana-credit-badge">{member.hasUnlimitedContract ? t("unlimited") : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(member.creditBalance)} ${t("credits")}`}</span>}{!member && <button type="button" className="luna-account-button" onClick={() => openAccessModal(accessState())} aria-label={t("Sign in")} title={t("Sign in")}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg></button>}{member && <button type="button" className="luna-account-button" onClick={logout} aria-label={t("Log out")} title={t("Log out")}>↪</button>}
-      <label className="booking-locale">
-        <select aria-label={t("Language")} value={language} onChange={(event) => changeLanguage(event.target.value === 'fr' ? 'fr' : 'en')}>
-          <option value="fr" lang="fr">FR</option>
-          <option value="en" lang="en">EN</option>
-        </select>
-        <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m3 6 5 5 5-5" /></svg>
-      </label></header>
+    <PublicHeader
+      title={activeSection === 'offers' ? t("Prices & memberships") : t("Schedule")}
+      location={schedule?.location.name}
+      partner={schedule?.customer}
+      language={language}
+      onChange={changeLanguage}
+      onLogin={() => openAccessModal(accessState())}
+      onLogout={member ? logout : undefined}
+      balance={member && <span className="ayana-credit-badge">{member.hasUnlimitedContract ? t("unlimited") : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(member.creditBalance)} ${t("credits")}`}</span>}
+    />
     {loading ? <div className="booking-loading"><span className="booking-spinner" />{t("Loading schedule…")}</div> : error ? <section className="booking-empty"><p className="booking-eyebrow">AYANA FEELNESS CLUB</p><h1>{t("Schedule unavailable")}</h1><p>{error}</p></section> : <>
       <nav className="ayana-screen-tabs planning-desktop-tabs" role="tablist" aria-label={t("Schedule and plans")}>
         <button type="button" role="tab" aria-selected={activeSection === 'planning'} className={activeSection === 'planning' ? 'is-active' : ''} onClick={() => setActiveSection('planning')}>{t("Schedule")}</button>

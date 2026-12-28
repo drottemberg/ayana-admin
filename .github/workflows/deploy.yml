@@ -17,11 +17,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
 
-    env:
-      VITE_API_URL: https://api.ayana.club/api
-      VITE_SOCKET_URL: https://api.ayana.club
-      VITE_APP_ID: club.ayana.one
-
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -34,6 +29,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Load production configuration
+        run: cp .env.production.example .env.production
 
       - name: Build production bundle
         run: npm run build

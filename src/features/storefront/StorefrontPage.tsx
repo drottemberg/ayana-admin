@@ -1,3 +1,4 @@
+import { PublicHeader, LanguageSelector } from '../PublicBookingControls'
 import { apiFetch } from '../../lib/api-fetch'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BrowserRouter, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
@@ -315,14 +316,18 @@ function StorefrontRoute() {
   useEffect(() => {
     let active = true
     setLoading(true)
-    const token = readIdentity(customerSlug, locationSlug).token
+    const token = identity.token
     const query = token ? `?token=${encodeURIComponent(token)}` : ''
     apiFetch(`${API_URL}/storefront/${encodeURIComponent(customerSlug)}/${encodeURIComponent(locationSlug)}${query}`)
       .then(async (response) => {
+        if (response.status === 401 && token) {
+          if (active) logoutFromStore()
+          return null
+        }
         if (!response.ok) throw new Error(response.status === 404 ? tr('Cette boutique est introuvable.', 'This shop could not be found.') : tr('Impossible de charger la boutique.', 'Could not load the shop.'))
         return await response.json() as Catalog
       })
-      .then((result) => { if (active) { setCatalog(result); setError('') } })
+      .then((result) => { if (active && result) { setCatalog(result); setError('') } })
       .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : tr('Une erreur est survenue.', 'Something went wrong.')) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -804,7 +809,7 @@ function StorefrontRoute() {
   }
 
   if (location.pathname.endsWith('/success')) {
-    return <main className="ayana-store"><header className="store-topbar">{catalog?.customer.logoUrl && <img className="ayana-logo" src={catalog.customer.logoUrl} alt={catalog.customer.name} />}<LanguageSelector language={language} onChange={changeLanguage} /></header><section className="store-success"><div className="success-mark">✓</div><p className="store-eyebrow">{tr('Commande', 'Order')}</p><h1>{tr('Merci pour ta commande !', 'Thank you for your order!')}</h1><p>{whatsappReturnUrl ? tr('Ton paiement est confirmé. Tu retournes sur WhatsApp pour retrouver ta conversation.', 'Your payment is confirmed. You are returning to WhatsApp to continue your conversation.') : tr('Ton paiement est confirmé.', 'Your payment is confirmed.')}</p>{orderCode && <strong className="success-code">{orderCode}</strong>}
+    return <main className="ayana-store"><header className="store-topbar">{catalog?.customer.logoIconUrl && <img className="ayana-logo" src={catalog.customer.logoIconUrl} alt={catalog.customer.name} />}<LanguageSelector language={language} onChange={changeLanguage} /></header><section className="store-success"><div className="success-mark">✓</div><p className="store-eyebrow">{tr('Commande', 'Order')}</p><h1>{tr('Merci pour ta commande !', 'Thank you for your order!')}</h1><p>{whatsappReturnUrl ? tr('Ton paiement est confirmé. Tu retournes sur WhatsApp pour retrouver ta conversation.', 'Your payment is confirmed. You are returning to WhatsApp to continue your conversation.') : tr('Ton paiement est confirmé.', 'Your payment is confirmed.')}</p>{orderCode && <strong className="success-code">{orderCode}</strong>}
       {successOrderId && successSessionId && !identity.token && <section className="success-follow-card">
         <h2>{tr('Suivre ta commande', 'Follow your order')}</h2>
         <p>{tr('Retrouve ta commande avec ton compte Ayana.', 'Find your order with your Ayana account.')}</p>
@@ -830,18 +835,23 @@ function StorefrontRoute() {
   }
 
   if (loading) return <main className="ayana-store"><div className="store-loading"><span className="store-spinner" />{tr('Ouverture de la boutique…', 'Opening the shop…')}</div></main>
-  if (error || !catalog) return <main className="ayana-store"><header className="store-topbar">{catalog?.customer.logoUrl && <img className="ayana-logo" src={catalog.customer.logoUrl} alt={catalog.customer.name} />}<LanguageSelector language={language} onChange={changeLanguage} /></header><section className="store-empty"><h1>{tr('Boutique indisponible', 'Shop unavailable')}</h1><p>{error || tr('Cette boutique ne peut pas être affichée pour le moment.', 'This shop is currently unavailable.')}</p></section></main>
+  if (error || !catalog) return <main className="ayana-store"><header className="store-topbar">{catalog?.customer.logoIconUrl && <img className="ayana-logo" src={catalog.customer.logoIconUrl} alt={catalog.customer.name} />}<LanguageSelector language={language} onChange={changeLanguage} /></header><section className="store-empty"><h1>{tr('Boutique indisponible', 'Shop unavailable')}</h1><p>{error || tr('Cette boutique ne peut pas être affichée pour le moment.', 'This shop is currently unavailable.')}</p></section></main>
 
   return (
     <main className="ayana-store">
-      <header className="store-topbar">
-        {showCategoryListing && <button className="store-back" type="button" onClick={() => { setCategory('Tout'); setShowCategoryListing(false) }} aria-label={tr('Retour aux catégories', 'Back to categories')}>←</button>}
-        {catalog.customer.logoUrl && <button className="ayana-logo-link" type="button" onClick={() => { setCategory('Tout'); setShowCategoryListing(false) }} aria-label={tr('Accueil boutique', 'Shop home')}><img className="ayana-logo" src={catalog.customer.logoUrl} alt={catalog.customer.name} /></button>}
-        <div className="luna-store-heading"><span className="ayana-screen-eyebrow">{catalog.location.name}</span><h1>{tr('Boutique', 'Store')}</h1></div>
-        <LanguageSelector language={language} onChange={changeLanguage} />
-        {!identity.token ? <button type="button" className="luna-store-login" onClick={() => openAccessModal({})} aria-label={tr('Se connecter', 'Sign in')} title={tr('Se connecter', 'Sign in')}>♙</button> : <button type="button" className="luna-store-login" onClick={logoutFromStore} aria-label={tr('Se déconnecter', 'Sign out')} title={tr('Se déconnecter', 'Sign out')}>↪</button>}
+      <PublicHeader
+        title={tr('Boutique', 'Store')}
+        location={catalog.location.name}
+        partner={catalog.customer}
+        language={language}
+        onChange={changeLanguage}
+        onLogin={() => openAccessModal({})}
+        onLogout={identity.token ? logoutFromStore : undefined}
+        onHome={() => { setCategory('Tout'); setShowCategoryListing(false) }}
+        onBack={showCategoryListing ? () => { setCategory('Tout'); setShowCategoryListing(false) } : undefined}
+      >
         {catalog.acceptsProductOrders !== false && <button className="store-cart-top" onClick={() => setCartOpen(true)} aria-label={`${tr('Ouvrir le panier', 'Open cart')}, ${totalCount}`}>🛒 <b>{totalCount}</b></button>}
-      </header>
+            </PublicHeader>
       {catalog.acceptsProductOrders === false && <div className="store-notice" role="status">{tr('La boutique ne prend pas de commandes à emporter pour le moment. Réessaie un peu plus tard.', 'The shop is not taking pickup orders right now. Please try again later.')}</div>}
       {checkoutError && !checkoutOpen && <div className="store-notice">{checkoutError}</div>}
       {!showCategoryListing ? <section className="luna-order-home">
@@ -937,13 +947,6 @@ function StorefrontRoute() {
 }
 
 export function StorefrontPage() { return <StorefrontRoute /> }
-
-function LanguageSelector({ language, onChange }: { language: StorefrontLanguage; onChange: (language: StorefrontLanguage) => void }) {
-  return <div className="store-language" role="group" aria-label={language === 'fr' ? 'Langue' : 'Language'}>
-    <button type="button" aria-pressed={language === 'fr'} className={language === 'fr' ? 'active' : ''} onClick={() => onChange('fr')}>FR</button>
-    <button type="button" aria-pressed={language === 'en'} className={language === 'en' ? 'active' : ''} onClick={() => onChange('en')}>EN</button>
-  </div>
-}
 
 export function StorefrontApp() {
   return <BrowserRouter><Routes><Route path="/:customerSlug/:locationSlug/success" element={<StorefrontRoute />} /><Route path="/:customerSlug/:locationSlug" element={<StorefrontRoute />} /><Route path="*" element={<main className="ayana-store"><section className="store-empty"><h1>Boutique Ayana</h1><p>Le lien de la boutique est incomplet.</p></section></main>} /></Routes></BrowserRouter>

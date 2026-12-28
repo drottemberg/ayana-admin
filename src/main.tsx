@@ -1,3 +1,4 @@
+import { publicPortal } from '@/lib/public-portal'
 // import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
@@ -30,7 +31,7 @@ window.addEventListener('vite:preloadError', (event) => {
 
 const root = createRoot(document.getElementById('root')!)
 
-if (window.location.hostname.startsWith('order.') || window.location.hostname.startsWith('booking.')) {
+if (publicPortal) {
   root.render(<><CapgoReady /><App /></>)
 } else {
   root.render(

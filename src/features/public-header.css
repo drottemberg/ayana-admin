@@ -1,0 +1,38 @@
+.public-app-header {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  min-height:78px;
+  padding:10px max(18px,calc((100vw - 1020px)/2));
+  border-bottom:1px solid rgba(130,121,106,.18);
+  background:var(--ca-bg);
+  color:var(--ca-ink);
+}
+.ayana-store .public-app-header {
+  position:sticky;
+  top:0;
+  z-index:5;
+  margin-inline:calc(-1 * max(18px,calc((100vw - 1020px)/2)));
+}
+.public-app-header img { display:block; width:36px; height:36px; object-fit:contain; }
+.public-app-heading { flex:1; min-width:0; overflow-wrap:anywhere; }
+.public-app-heading span { color:var(--ca-accent-800); font:700 12px 'Figtree',sans-serif; letter-spacing:.13em; text-transform:uppercase; }
+.public-app-heading h1 { margin:3px 0 0; color:inherit; font:400 clamp(23px,4vw,34px)/1.1 'Caprasimo',system-ui,sans-serif; }
+.public-app-header > button { display:grid; place-items:center; flex:none; padding:0; border:0; background:transparent; color:inherit; cursor:pointer; }
+.public-app-header .public-account { width:42px; height:42px; border-radius:50%; background:var(--ca-ink); color:white; }
+.public-app-header .store-cart-top { display:flex; gap:4px; margin:0; }
+@media (max-width:699px) {
+  .ayana-store .public-app-header { margin-inline:-18px; }
+  .public-app-header { gap:8px; padding:11px 12px; min-height:76px; }
+  .public-app-header img { width:28px; height:28px; }
+  .public-app-heading span { font-size:11px; }
+  .public-app-heading h1 { font-size:clamp(18px,5.4vw,27px); }
+  .public-app-header .ayana-credit-badge { margin:0; font-size:11px; padding:5px; }
+}
+.booking-locale { position:relative; flex:none; color:var(--ca-accent-800); }
+.booking-locale select {
+  appearance:none; border:1px solid var(--ca-border); border-radius:999px;
+  padding:0 23px 0 10px; height:42px; background:var(--ca-card);
+  color:inherit; font:700 13px 'Figtree',sans-serif; cursor:pointer;
+}
+.booking-locale svg { position:absolute; right:7px; top:50%; transform:translateY(-50%); pointer-events:none; }

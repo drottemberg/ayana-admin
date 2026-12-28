@@ -1,14 +1,14 @@
+import { publicPortal } from '@/lib/public-portal'
 import { apiClient } from './api-client'
 
 function currentCulture(): string {
-  const host = window.location.hostname
   const savedLanguage = (key: string) => {
     try { return localStorage.getItem(key) } catch { return null }
   }
-  if (host.startsWith('booking.')) {
+  if (publicPortal === 'booking') {
     return savedLanguage('ayana-booking-language') || navigator.language || 'en'
   }
-  if (host.startsWith('order.')) {
+  if (publicPortal === 'storefront') {
     return savedLanguage('ayana-storefront-language') || navigator.language || 'en'
   }
   return apiClient.getCulture()

@@ -1,3 +1,4 @@
+import { storefrontOrigin } from '@/lib/public-portal'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -330,9 +331,9 @@ export function CreateLocationForm({
           <TextInput label="Location name" required error={errors.name?.message} {...register('name')} />
           <div>
             <TextInput label="Storefront URL slug" placeholder="clichy" error={errors.slug?.message} {...register('slug')} />
-            <p className="mt-1 text-xs text-muted-foreground">
-              URL: order.ayana.club/{selectedCustomer?.slug || 'customer'}/{storefrontSlug || location?.slug || 'location'}
-            </p>
+            {storefrontOrigin && (<p className="mt-1 text-xs text-muted-foreground">
+              URL: {storefrontOrigin}/{selectedCustomer?.slug || 'customer'}/{storefrontSlug || location?.slug || 'location'}
+            </p>)}
           </div>
           <Controller
             control={control}
