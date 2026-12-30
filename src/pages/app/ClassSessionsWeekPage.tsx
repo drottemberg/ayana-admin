@@ -105,6 +105,25 @@ function sessionUrl(session: ClassSession, returnTo: string) {
 }
 
 type SessionMenuState = { session: ClassSession; x: number; y: number }
+type PlanningFilters = { locationId: string; coachIds: string[]; classTypeIds: string[]; statuses: string[] }
+const PLANNING_FILTER_PARAMS = ['filterLocationId', 'filterCoachId', 'filterClassTypeId', 'filterStatus'] as const
+
+function readPlanningFilters(params: URLSearchParams): PlanningFilters {
+  return {
+    locationId: params.get('filterLocationId') ?? '',
+    coachIds: params.getAll('filterCoachId'),
+    classTypeIds: params.getAll('filterClassTypeId'),
+    statuses: params.getAll('filterStatus'),
+  }
+}
+
+function writePlanningFilters(params: URLSearchParams, filters: PlanningFilters) {
+  for (const key of PLANNING_FILTER_PARAMS) params.delete(key)
+  if (filters.locationId) params.set('filterLocationId', filters.locationId)
+  for (const value of filters.coachIds) params.append('filterCoachId', value)
+  for (const value of filters.classTypeIds) params.append('filterClassTypeId', value)
+  for (const value of filters.statuses) params.append('filterStatus', value)
+}
 
 function WeekSessionCard({ session, compact = false, mobile = false, onClick, onOpenMenu }: { session: ClassSession; compact?: boolean; mobile?: boolean; onClick: () => void; onOpenMenu: (session: ClassSession, x: number, y: number) => void }) {
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -224,7 +243,37 @@ export function ClassSessionsWeekPage({ mode = 'week' }: { mode?: 'day' | 'week'
     return dateKey(mondayOf(today)) === weekKey ? (today.getDay() + 6) % 7 : 0
   })
   const selectedDayIndex = mode === 'day' ? (dayDate.getDay() + 6) % 7 : selectedDay
-  const [filters, setFilters] = useState({ locationId: '', coachIds: [] as string[], classTypeIds: [] as string[], statuses: [] as string[] })
+  const filters = readPlanningFilters(params)
+  const restoredFilterScope = useRef<string | null>(null)
+  useEffect(() => {
+    if (!session) return
+    const storageKey = `ayana.class-sessions.filters.${isAdmin ? 'admin' : currentCustomerId ?? 'customer'}`
+    if (restoredFilterScope.current !== storageKey) {
+      restoredFilterScope.current = storageKey
+      if (!PLANNING_FILTER_PARAMS.some((key) => params.has(key))) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as PlanningFilters | null
+          if (saved && (saved.locationId || saved.coachIds?.length || saved.classTypeIds?.length || saved.statuses?.length)) {
+            const next = new URLSearchParams(params)
+            writePlanningFilters(next, {
+              locationId: saved.locationId ?? '',
+              coachIds: saved.coachIds ?? [],
+              classTypeIds: saved.classTypeIds ?? [],
+              statuses: saved.statuses ?? [],
+            })
+            setParams(next, { replace: true })
+            return
+          }
+        } catch { /* Ignore unavailable or outdated browser storage. */ }
+      }
+    }
+    try { localStorage.setItem(storageKey, JSON.stringify(filters)) } catch { /* URL remains the source of truth. */ }
+  }, [session, isAdmin, currentCustomerId, params, setParams])
+  const setFilters = (update: PlanningFilters | ((current: PlanningFilters) => PlanningFilters)) => {
+    const next = new URLSearchParams(params)
+    writePlanningFilters(next, typeof update === 'function' ? update(filters) : update)
+    setParams(next, { replace: true })
+  }
   const hasFilters = Boolean(filters.locationId || filters.coachIds.length || filters.classTypeIds.length || filters.statuses.length)
   const fetchWeekSessions = async (serverFilters: DataTableState<ClassSession>['filters'] = {}) => {
     const from = addDays(weekStart, -1).toISOString()
