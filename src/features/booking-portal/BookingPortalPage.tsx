@@ -1,3 +1,4 @@
+import { PublicAccessFallback, usePublicAccessFallback } from '@/features/PublicAccessFallback'
 import { PublicHeader } from '../PublicBookingControls'
 import { apiFetch } from '../../lib/api-fetch'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -310,6 +311,7 @@ function BookingPortalRoute() {
   const [cancellingTerminalOffer, setCancellingTerminalOffer] = useState(false)
   const offerPurchaseInFlight = useRef(false)
   const [bookingUpsell, setBookingUpsell] = useState<{ className: string; products: ClassProductOffer[] } | null>(null)
+  const { link, openLink, clearLink } = usePublicAccessFallback()
   const [accessLoading, setAccessLoading] = useState<PublicAccessChannel | null>(null)
   const [accessError, setAccessError] = useState('')
   const [accessModal, setAccessModal] = useState<AccessModalState | null>(null)
@@ -579,6 +581,7 @@ function BookingPortalRoute() {
   const selectedClassBalance = selected && member ? member.classCreditBalances?.[selected.classTypeId] : undefined
   const needsCredits = Boolean(selected && member && selectedAction === 'book' && !selectedClassBalance?.unlimited && (forcedOfferFlow || (selectedClassBalance?.credits ?? 0) < selected.creditCost))
   const openAccessLink = async (channel: PublicAccessChannel, state: Record<string, unknown>) => {
+    clearLink()
     setAccessLoading(channel)
     setAccessError('')
     try {
@@ -591,13 +594,15 @@ function BookingPortalRoute() {
         language,
         state,
       })
-      window.location.assign(url)
+      openLink(channel, url)
     } catch (reason) {
       setAccessError(reason instanceof Error ? reason.message : (t("Could not prepare the link.")))
+    } finally {
       setAccessLoading(null)
     }
   }
   const openAccessModal = (state: Record<string, unknown>, email = '') => {
+    clearLink()
     setAccessError('')
     setAccessEmail(email)
     setAccessProfileRequired(false)
@@ -1611,7 +1616,7 @@ function BookingPortalRoute() {
         {accessError && <p className="ayana-login-error" role="alert">{accessError}</p>}
         <div className="ayana-code-links"><button type="button" disabled={emailAccessLoading} onClick={() => { setAccessPasswordMode(true); setAccessModal({ ...accessModal, view: 'email' }) }}>{t("Enter my password")}</button><button type="button" disabled={emailAccessLoading} onClick={() => void requestEmailAccessCode()}>{t("Resend code")}</button><button type="button" disabled={emailAccessLoading} onClick={() => { setAccessCode(''); setAccessModal({ ...accessModal, view: 'email', verificationId: undefined }) }}>{t("Use a different email")}</button></div>
       </form> : <>
-        <div className="ayana-auth-actions">{schedule?.location.whatsappNumber && <button type="button" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('WHATSAPP', accessModal.state)}>{t("Continue with WhatsApp")}<span>↗</span></button>}{schedule?.location.telegramBotUsername && <button type="button" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('TELEGRAM', accessModal.state)}>{t("Continue with Telegram")}<span>↗</span></button>}</div>
+        <div className="ayana-auth-actions">{schedule?.location.whatsappNumber && <button type="button" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('WHATSAPP', accessModal.state)}>{t("Continue with WhatsApp")}<span>↗</span></button>}{schedule?.location.telegramBotUsername && <button type="button" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('TELEGRAM', accessModal.state)}>{t("Continue with Telegram")}<span>↗</span></button>}</div><PublicAccessFallback link={link} language={language} />
         <div className="ayana-divider"><span>{t("Or by email")}</span></div>
         <form className="luna-auth-form" onSubmit={(event) => void (accessPasswordMode ? loginWithPassword(event) : requestEmailAccessCode(event))}>
           <label htmlFor="booking-login-email">{t("Email address")}</label><input id="booking-login-email" type="email" autoComplete="email" autoFocus required maxLength={254} value={accessEmail} onChange={(event) => { setAccessEmail(event.target.value); if (accessProfileRequired) { setAccessProfileRequired(false); setAccessFirstName(''); setAccessLastName(''); setAccessPhone(''); setAccessFieldErrors({}) } }} />

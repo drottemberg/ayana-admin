@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppDrawer } from '@/components/app/AppDrawer'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { DatePicker } from '@/components/ui/date-picker'
 import { Input } from '@/components/ui/input'
 import { MultiselectInput, MultiselectInputAsync, SelectInput, SelectInputAsync } from '@/components/ui/select-input'
@@ -22,6 +21,7 @@ import type { Location } from '@/types/location'
 import type { User } from '@/types/user'
 import type { ClientContract, ClientContractCreditMovement } from '@/types/client-contract'
 import { DateUtils } from '@/utils'
+import { GiftActivityBadge } from './GiftActivityBadge'
 
 function contractRecipient(contract: ClientContract) {
   const name = [contract.user?.firstName, contract.user?.lastName].filter(Boolean).join(' ')
@@ -428,8 +428,8 @@ export function CreditHistoryDrawer({
                       <TableCell><div className="flex flex-wrap items-center gap-2">
                         <span>{movementLabels[movement.type] ?? movement.type}</span>
                         {movement.type === 'MANUAL_DEDUCTION' && movement.gift?.kind === 'TRANSFER'
-                          ? <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-800">Transfer to {movement.gift.recipientName || movement.gift.recipientEmail}</Badge>
-                          : movement.gift ? <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-800">Gift from {movement.gift.senderName}</Badge> : null}
+                          ? <GiftActivityBadge gift={movement.gift} direction="to" />
+                          : movement.gift ? <GiftActivityBadge gift={movement.gift} /> : null}
                       </div></TableCell>
                       <TableCell className="whitespace-nowrap">{movement.expiresAt ? DateUtils.formatDateTime(movement.expiresAt) : 'Never'}</TableCell>
                       <TableCell className="min-w-40 text-muted-foreground">

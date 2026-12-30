@@ -1,3 +1,6 @@
+import { CustomerEmailSettingsModule } from '@/features/customers/components/CustomerEmailSettingsModule'
+import { emailSettingsText } from '@/features/customers/email-settings-i18n'
+import { ticketCodeColumn, ticketPath } from '@/features/ai-support-issues/columns'
 import { useMemo, useState } from 'react'
 import PencilEdit02Icon from '@hugeicons/core-free-icons/PencilEdit02Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
@@ -117,6 +120,7 @@ const MODULE_ANCHOR_PREFIX = 'module'
 const CUSTOMER_BATCH_QUERY_KEY = 'customer-detail-batch'
 
 const aiSupportIssueColumns: ColumnDef<AiSupportIssue>[] = [
+  ticketCodeColumn,
   {
     accessorKey: 'createdAt',
     header: 'Created',
@@ -392,6 +396,7 @@ export default function CustomerPage() {
       { key: 'locations', label: 'Locations' },
       ...(canShowUsers ? [{ key: 'users', label: 'Users' }] : []),
       ...(canManageCustomer ? [{ key: 'pricing-options', label: 'Pricing options' }] : []),
+      ...(canManageCustomer ? [{ key: 'email-settings', label: emailSettingsText('Email sending') }] : []),
       ...(canManageCustomer ? [{ key: 'messaging-config', label: 'Messaging configuration' }] : []),
       ...(canManageCustomer ? [{ key: 'integrations', label: 'Integrations' }] : []),
       ...(canManageCustomer ? [{ key: 'location-policies', label: 'Location policies' }] : []),
@@ -546,6 +551,7 @@ export default function CustomerPage() {
                 refetchOnMount={false}
               />
             ) : null}
+            {canManageCustomer && <CustomerEmailSettingsModule customerId={customer.id} />}
             {canManageCustomer ? (
               <RelatedEntityModule
                 id={`${MODULE_ANCHOR_PREFIX}-messaging-config`}
@@ -751,10 +757,10 @@ export default function CustomerPage() {
               tableKey="customers.detail.modules.ai-support-issues"
               columns={aiSupportIssueColumns}
               pageSize={5}
-              getRowCommands={(issue) => session?.permissions.aiSupportIssues?.edit ? [{
+              getRowCommands={(issue) => [{
                 label: 'View details',
-                onClick: () => navigate(`/agent-support-issues?${new URLSearchParams({ issueId: issue.id, 'f.customerId': customer.id })}`),
-              }] : []}
+                onClick: () => navigate(ticketPath(issue.id)),
+              }]}
               loadingMessage="Loading AI support issues..."
               emptyMessage="No AI support issues found for this customer."
               refetchOnMount="always"

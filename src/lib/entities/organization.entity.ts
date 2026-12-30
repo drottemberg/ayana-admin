@@ -182,19 +182,19 @@ export class OrganizationEntity {
     }
   }
 
-  toJSON(): OrganizationDto | Customer | Store {
+  toJson(): OrganizationDto | Customer | Store {
     return { ...this.dto }
   }
 }
 
 export class CustomerEntity extends OrganizationEntity {
-  toJSON(): Customer {
+  toJson(): Customer {
     return this.toCustomer()
   }
 }
 
 export class StoreEntity extends OrganizationEntity {
-  toJSON(): Store {
+  toJson(): Store {
     return this.toStore()
   }
 }

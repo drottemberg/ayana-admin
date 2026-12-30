@@ -31,3 +31,7 @@ export function updateAiSupportIssueRequest(
 ): Promise<AiSupportIssueDetails> {
   return apiClient.patch<AiSupportIssueDetails>(`${baseUrl}/${issueId}`, input)
 }
+
+export function getTicketAttachmentRequest(issueId: string, attachmentId: string) {
+  return apiClient.get<Blob>(`${baseUrl}/${issueId}/attachments/${attachmentId}`, { responseType: 'blob' })
+}

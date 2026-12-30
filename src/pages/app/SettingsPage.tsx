@@ -1,3 +1,5 @@
+import { CustomerEmailSettingsModule } from '@/features/customers/components/CustomerEmailSettingsModule'
+import { emailSettingsText } from '@/features/customers/email-settings-i18n'
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import PencilEdit02Icon from '@hugeicons/core-free-icons/PencilEdit02Icon'
@@ -25,6 +27,7 @@ import { CustomerService } from '@/features/customers/customer-service'
 import { getOrganizationBrandingPreviewRequest, type BrandingKind } from '@/features/organizations/organization-branding-api'
 
 const modules: DetailPageModule[] = [
+  { key: 'email-settings', label: emailSettingsText('Email sending') },
   { key: 'messaging-config', label: 'Messaging configuration' },
   { key: 'prompt-profile', label: 'Customer prompt profile' },
 ]
@@ -65,6 +68,7 @@ export default function SettingsPage() {
           ],
         }]} />}
       >
+        <CustomerEmailSettingsModule customerId={customerId} />
         <RelatedEntityModule
           id="module-messaging-config"
           title="Messaging configuration"

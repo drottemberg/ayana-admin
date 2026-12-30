@@ -23,7 +23,7 @@ import {
 type MappingRow = { locationId: string; externalVenueId: string; network: string }
 
 export function Egym2SetupDrawer({
-  customerId, integration, open, startAtPreview = false, fullHistory = false, onOpenChange, onSaved,
+  customerId, integration, open, startAtPreview = false, fullHistory = false, onOpenChange, onSaved, onVerify,
 }: {
   customerId: string
   integration: CustomerIntegration | null
@@ -31,8 +31,15 @@ export function Egym2SetupDrawer({
   startAtPreview?: boolean
   fullHistory?: boolean
   onOpenChange: (open: boolean) => void
+  onVerify: () => void
   onSaved: () => void
 }) {
+  const [mfaRequired, setMfaRequired] = useState(false)
+  const handleError = (error: unknown, fallback: string) => {
+    const message = error instanceof Error ? error.message : fallback
+    if (message.includes('MFA_REQUIRED')) setMfaRequired(true)
+    else toast.error(message)
+  }
   const [locations, setLocations] = useState<Location[]>([])
   const [gyms, setGyms] = useState<ExternalVenue[]>([])
   const [rows, setRows] = useState<MappingRow[]>([])
@@ -49,6 +56,7 @@ export function Egym2SetupDrawer({
   useEffect(() => {
     if (!open || !integration) return
     let active = true
+    setMfaRequired(false)
     setLoading(true)
     setPreview(null)
     Promise.all([
@@ -74,7 +82,7 @@ export function Egym2SetupDrawer({
         if (active) setPreview(syncPreview)
       }
     }).catch((error) => {
-      if (active) toast.error(error instanceof Error ? error.message : 'Could not load EGYM setup.')
+      if (active) handleError(error, 'Could not load EGYM setup.')
     }).finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [customerId, fullHistory, integration?.id, open, startAtPreview])
@@ -90,7 +98,7 @@ export function Egym2SetupDrawer({
       setNotifyManagers(saved.notifyManagersOnPendingApproval === true)
       setAutoAcceptPending(saved.autoAcceptPendingBookings === true)
       toast.success('EGYM approval settings saved.')
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not save approval settings.') }
+    } catch (error) { handleError(error, 'Could not save approval settings.') }
     finally { setSavingNotifications(false) }
   }
   const saveAndPreview = async () => {
@@ -111,7 +119,7 @@ export function Egym2SetupDrawer({
       setSetup(saved)
       const result = await previewIntegrationSyncRequest(customerId, integration.id, fullHistory)
       setPreview(result)
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not prepare EGYM sync.') }
+    } catch (error) { handleError(error, 'Could not prepare EGYM sync.') }
     finally { setSaving(false) }
   }
   const startSync = async () => {
@@ -122,13 +130,17 @@ export function Egym2SetupDrawer({
       setPreview(result)
       toast.success(`Sync complete: ${result.counts.created} created, ${result.counts.updated} updated, ${result.counts.cancelled} cancelled.`)
       onSaved()
-    } catch (error) { toast.error(error instanceof Error ? error.message : 'EGYM sync failed.') }
+    } catch (error) { handleError(error, 'EGYM sync failed.') }
     finally { setSaving(false) }
   }
 
   return <AppDrawer open={open} onOpenChange={onOpenChange} title="Set up EGYM Wellpass portal" description="Connect each Ayana location to its EGYM gym, then review the bookings to import." contentClassName="sm:max-w-3xl">
     {({ containerRef }) => <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
+        {mfaRequired ? <div role="alert" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p>MFA required. Verify your EGYM email to resume syncing bookings.</p>
+          <Button type="button" onClick={onVerify}>Verify email</Button>
+        </div> : null}
         {loading ? <p className="text-sm text-muted-foreground">Loading EGYM gyms and current mappings…</p> : null}
         {!loading ? <div className="space-y-3">
           <label className="flex items-start gap-3 rounded-lg border p-4 text-sm">

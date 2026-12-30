@@ -56,7 +56,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     () => (!sessionInvalidated && connectQuery.data ? new AppConnectEntity(connectQuery.data) : null),
     [connectQuery.data, sessionInvalidated],
   )
-  const user = session?.user.toJSON() ?? null
+  const user = session?.user.toJson() ?? null
   // Keep protected routes mounted on their current URL until the optional
   // one-time access handoff has been checked and app.connect has resolved.
   // Otherwise a refresh briefly looks unauthenticated while connect is gated,

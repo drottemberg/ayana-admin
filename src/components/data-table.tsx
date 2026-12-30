@@ -108,6 +108,9 @@ type DataTableBaseProps<TData extends Record<string, unknown>> = {
   command?: DataTableCommand<TData>
   searchPlaceholder?: string
   toolbarExtra?: React.ReactNode
+  filterExtra?: React.ReactNode
+  hasExtraFilters?: boolean
+  onResetExtraFilters?: () => void
   searchColumns?: (keyof TData & string)[]
   pageSize?: number
   loadingMessage?: string
@@ -336,6 +339,9 @@ function BaseDataTable<TData extends Record<string, unknown>>({
   command,
   searchPlaceholder = 'Search...',
   toolbarExtra,
+  filterExtra,
+  hasExtraFilters = false,
+  onResetExtraFilters,
   searchColumns,
   pageSize = DEFAULT_PAGE_SIZE,
   loadingMessage = 'Loading...',
@@ -797,6 +803,7 @@ function BaseDataTable<TData extends Record<string, unknown>>({
     setGlobalFilter('')
     setColumnFilters([])
     table.setPageIndex(0)
+    onResetExtraFilters?.()
   }
 
   async function disableSelections() {
@@ -815,8 +822,8 @@ function BaseDataTable<TData extends Record<string, unknown>>({
     tableData={tableData}
     onToggle={(filter, id, checked) => toggleFilter(filter.column, id, checked, filter.selectionMode ?? 'multiple')}
     onReset={resetFilters}
-    resetDisabled={!globalFilter && !activeFiltersCount}
-  /> : null
+    resetDisabled={!globalFilter && !activeFiltersCount && !hasExtraFilters}
+  >{filterExtra}</DataTableFilterBar> : null
 
   const toolbarActions = (
     <div className="flex min-w-0 max-w-full shrink-0 flex-row flex-wrap items-center justify-end gap-2">
@@ -1135,6 +1142,7 @@ export function DataTableFilterBar<TData extends Record<string, unknown>>({
   onToggle,
   onReset,
   resetDisabled,
+  children,
 }: {
   filters: DataTableFilter<TData>[]
   values: Partial<Record<keyof TData & string, string[]>>
@@ -1143,6 +1151,7 @@ export function DataTableFilterBar<TData extends Record<string, unknown>>({
   onToggle: (filter: DataTableFilter<TData>, id: string, checked: boolean, label?: string) => void
   onReset: () => void
   resetDisabled: boolean
+  children?: React.ReactNode
 }) {
   return <div className="flex w-full min-w-0 flex-wrap items-center gap-2">
     <span className="text-sm text-foreground">Filter by:</span>
@@ -1164,6 +1173,7 @@ export function DataTableFilterBar<TData extends Record<string, unknown>>({
         {getFilterTriggerLabel(filter.label, selectedValues)}
       </DropdownActionsMenu>
     })}
+    {children}
     <Button variant="ghost" className="h-9 px-2 text-muted-foreground" disabled={resetDisabled} onClick={onReset}>
       Reset filters
     </Button>

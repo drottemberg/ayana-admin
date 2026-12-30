@@ -2,6 +2,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { Link } from 'react-router-dom'
 
 import { Badge } from '@/components/ui/badge'
+import { GiftActivityBadge } from './GiftActivityBadge'
 import { NO_VALUE_STR } from '@/constants'
 import type { ClientContract } from '@/types/client-contract'
 import { DateUtils } from '@/utils'
@@ -31,7 +32,7 @@ export function getClientContractColumns(options: { showCustomer?: boolean; show
       header: 'Pricing option',
       cell: ({ row }) => <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{row.original.pricingOption?.name ?? 'Complimentary credits'}</span>
-        {row.original.gift ? <Badge variant="outline" className="border-rose-200 bg-rose-50 text-rose-800">Gift from {row.original.gift.senderName}</Badge> : null}
+        {row.original.gift ? <GiftActivityBadge gift={row.original.gift} /> : null}
       </div>,
     },
     ...(options.showUser === false ? [] : [{

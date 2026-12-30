@@ -7,7 +7,7 @@ import { IssueSeverity, type Issue } from '@/types/issue'
 const ISSUES_LIST_URL = '/issues/list'
 
 function toIssue(dto: IssueDto): Issue {
-  return new IssueEntity(dto).toJSON()
+  return new IssueEntity(dto).toJson()
 }
 
 export function toIssuesTableResult(result: ApiListResult<IssueDto>): DataTableAsyncResult<Issue> {

@@ -43,7 +43,7 @@ export default function IntegrationsPage() {
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not sync partner revenue.') }
     finally { setSyncingRevenueId('') }
   }, [customerId])
-  const columns = useMemo(() => getIntegrationColumns(canEdit ? (row) => openSetup(row) : undefined), [canEdit, openSetup])
+  const columns = useMemo(() => getIntegrationColumns(canEdit ? (row) => { if (row.mfaRequired) { setIntegration(row); setDrawerOpen(true) } else openSetup(row) } : undefined), [canEdit, openSetup])
   const loadData = useCallback((state: DataTableState<CustomerIntegration>) => loadIntegrationRows(customerId, state), [customerId])
   const refresh = async () => { await queryClient.invalidateQueries({ queryKey: ['integrations', customerId] }) }
 
@@ -113,7 +113,7 @@ export default function IntegrationsPage() {
     </section>
     {customerId ? <IntegrationEditDrawer customerId={customerId} integration={integration} open={drawerOpen} onOpenChange={setDrawerOpen} onSaved={() => { setDrawerOpen(false); void refresh() }} /> : null}
     {setupIntegration?.provider === 'EGYM' ? <EgymSetupDrawer customerId={customerId} integration={setupIntegration} open={setupOpen} onOpenChange={setSetupOpen} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}
-    {setupIntegration?.provider === 'EGYM2' ? <Egym2SetupDrawer customerId={customerId} integration={setupIntegration} open={setupOpen} startAtPreview={previewMode} fullHistory={fullHistoryMode} onOpenChange={setSetupOpen} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}
+    {setupIntegration?.provider === 'EGYM2' ? <Egym2SetupDrawer onVerify={() => { setSetupOpen(false); setIntegration({ ...setupIntegration, mfaRequired: true }); setDrawerOpen(true); void refresh() }} customerId={customerId} integration={setupIntegration} open={setupOpen} startAtPreview={previewMode} fullHistory={fullHistoryMode} onOpenChange={setSetupOpen} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}
     {setupIntegration?.provider === 'CLASSPASS' ? <ClassPassSetupDrawer customerId={customerId} integration={setupIntegration} open={setupOpen} startAtPreview={previewMode} fullHistory={fullHistoryMode} onOpenChange={setSetupOpen} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}
   </>
 }

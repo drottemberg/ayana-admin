@@ -57,8 +57,8 @@ export class IssueEntity {
     this.priority = dto.priority ?? ''
   }
 
-  toJSON(): Issue {
-    const device = this.dto.device ? new DeviceEntity(this.dto.device).toJSON() : undefined
+  toJson(): Issue {
+    const device = this.dto.device ? new DeviceEntity(this.dto.device).toJson() : undefined
     const customer = this.dto.customer
       ? new CustomerEntity(this.dto.customer).toCustomer()
       : device?.customer.id

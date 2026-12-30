@@ -1,45 +1,7 @@
 import { apiClient } from '@/lib/api-client'
 import { SortOrder, type ApiListResult } from '@/lib/api-types'
-import type { OrganizationDto } from '@/lib/entities/organization.entity'
 import { OrganizationType } from '@/types/organization'
 import type { OrganizationPermissionNode } from '@/features/users/components/user-drawer-steps/organization-permissions'
-
-export function getOrganizationsListDtoRequest(
-  filters?: Record<string, unknown>,
-): Promise<ApiListResult<OrganizationDto>> {
-  return apiClient.post<ApiListResult<OrganizationDto>>('/organizations/list', {
-    filters,
-    limit: 100,
-    orderBy: 'name',
-    order: SortOrder.asc,
-  })
-}
-
-export function getOrganizationDtoRequest(organizationId: string): Promise<OrganizationDto> {
-  return apiClient.get<OrganizationDto>(`/organizations/${organizationId}`)
-}
-
-export function createOrganizationDtoRequest(payload: OrganizationDto): Promise<OrganizationDto> {
-  return apiClient.post<OrganizationDto>('/organizations', payload)
-}
-
-export function updateOrganizationDtoRequest(
-  organizationId: string,
-  payload: OrganizationDto,
-): Promise<OrganizationDto> {
-  return apiClient.patch<OrganizationDto>(`/organizations/${organizationId}`, payload)
-}
-
-export function deleteOrganizationRequest(organizationId: string): Promise<void> {
-  return apiClient.delete(`/organizations/${organizationId}`)
-}
-
-export function setOrganizationStatusRequest(
-  organizationId: string,
-  status: 'ACTIVE' | 'PENDING' | 'DELETED',
-): Promise<void> {
-  return apiClient.patch(`/organizations/${organizationId}/status`, { status })
-}
 
 export const organizationTreeQueryKeys = {
   full: () => ['organization-tree', 'full'] as const,

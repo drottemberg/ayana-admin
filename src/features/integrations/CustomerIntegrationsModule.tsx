@@ -62,7 +62,7 @@ export function CustomerIntegrationsModule({ customerId, canCreate, canEdit, can
     ] : []),
     ...(canDelete ? [{ label: 'Delete', variant: 'destructive' as const, onClick: () => void remove(row) }] : []),
   ]
-  const columns = useMemo(() => getIntegrationColumns(canEdit ? (row) => openSetup(row) : undefined), [canEdit, openSetup])
+  const columns = useMemo(() => getIntegrationColumns(canEdit ? (row) => row.mfaRequired ? openEdit(row) : openSetup(row) : undefined), [canEdit, openSetup])
   const loadData = async (state: DataTableState<CustomerIntegration>) => loadIntegrationRows(customerId, state)
 
   return <>
@@ -83,7 +83,7 @@ export function CustomerIntegrationsModule({ customerId, canCreate, canEdit, can
     />
     <IntegrationEditDrawer customerId={customerId} integration={integration} open={drawerOpen} onOpenChange={setDrawerOpen} onSaved={() => { setDrawerOpen(false); void refresh() }} />
     {setupIntegration?.provider === 'EGYM' ? <EgymSetupDrawer customerId={customerId} integration={setupIntegration} open={setupOpen} onOpenChange={setSetupOpen} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}
-    {setupIntegration?.provider === 'EGYM2' ? <Egym2SetupDrawer customerId={customerId} integration={setupIntegration} open={setupOpen} startAtPreview={previewMode} fullHistory={fullHistoryMode} onOpenChange={setSetupOpen} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}
+    {setupIntegration?.provider === 'EGYM2' ? <Egym2SetupDrawer customerId={customerId} integration={setupIntegration} open={setupOpen} startAtPreview={previewMode} fullHistory={fullHistoryMode} onOpenChange={setSetupOpen} onVerify={() => { setSetupOpen(false); openEdit({ ...setupIntegration, mfaRequired: true }); void refresh() }} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}
     {setupIntegration?.provider === 'CLASSPASS' ? <ClassPassSetupDrawer customerId={customerId} integration={setupIntegration} open={setupOpen} startAtPreview={previewMode} fullHistory={fullHistoryMode} onOpenChange={setSetupOpen} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}
   </>
 }

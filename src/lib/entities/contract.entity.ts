@@ -67,7 +67,7 @@ export class ContractEntity {
     return this.status === ContractStatus.Active
   }
 
-  toJSON(): Contract {
+  toJson(): Contract {
     return {
       id: this.id,
       name: this.name,

@@ -18,10 +18,11 @@ export const clientContractsListConfig = {
 export async function getClientContractsRequest(
   state: DataTableState<ClientContract>,
   filters?: Record<string, unknown>,
+  renewAt?: string,
 ): Promise<DataTableAsyncResult<ClientContract>> {
   const result = await apiClient.post<ApiListResult<ClientContract>>(
     clientContractsListConfig.url,
-    clientContractsListConfig.toPayload(state, filters),
+    { ...clientContractsListConfig.toPayload(state, filters), ...(renewAt ? { renewAt } : {}) },
   )
   return toDataTableResult(result)
 }

@@ -1,8 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import Calendar04Icon from '@hugeicons/core-free-icons/Calendar04Icon'
+import { HugeiconsIcon } from '@hugeicons/react'
+import { format } from 'date-fns'
 import { DataTableAsync, type DataTableState } from '@/components/data-table'
 import { Button } from '@/components/ui/button'
+import { Calendar } from '@/components/ui/calendar'
 import { PageHeader } from '@/components/ui/page-header'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { getCustomersListRequest } from '@/features/customers/api'
 import { clientContractsQueryKeys } from '@/features/client-contracts/query-keys'
 import { getClientContractLocationOptions, getClientContractsRequest } from '@/features/client-contracts/api'
@@ -16,7 +21,8 @@ import { GrantCreditsDrawer, GiftCreditsDrawer, CreditHistoryDrawer, RemoveCredi
 const statuses = ['PENDING', 'ACTIVE', 'PAUSED', 'EXPIRED', 'CANCELLED']
 
 export default function ClientContractsPage() {
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const renewAt = searchParams.get('renewAt') ?? ''
   const [selectedContracts, setSelectedContracts] = useState<ClientContract[]>([])
   const [contractsToGrant, setContractsToGrant] = useState<ClientContract[]>([])
   const [grantOpen, setGrantOpen] = useState(false)
@@ -24,6 +30,7 @@ export default function ClientContractsPage() {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [contractToRemoveCredits, setContractToRemoveCredits] = useState<ClientContract | null>(null)
   const [giftOpen, setGiftOpen] = useState(false)
+  const [renewAtOpen, setRenewAtOpen] = useState(false)
   const { session } = useConnect()
   const isAdminContext = getAppMode() === 'admin'
   const currentCustomerId = session?.currentOrganization?.id
@@ -34,13 +41,23 @@ export default function ClientContractsPage() {
     ...(searchParams.get('userId') ? { userId: [searchParams.get('userId')!] } : {}),
   }
   const canManage = Boolean(session?.permissions.clientContracts?.edit)
+  const setRenewAt = (value: string) => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      if (value) next.set('renewAt', value)
+      else next.delete('renewAt')
+      next.delete('p')
+      return next
+    })
+  }
+  const renewAtDate = renewAt ? new Date(`${renewAt}T00:00:00`) : undefined
 
   return <>
     <PageHeader title="Client contracts" subtitle="Memberships and credit packs held by customers." />
     <section className="p-4 md:p-6">
       <DataTableAsync
-        queryKey={[...clientContractsQueryKeys.all, 'table']}
-        loadData={(state: DataTableState<ClientContract>) => getClientContractsRequest(state, !isAdminContext && currentCustomerId ? { customerId: currentCustomerId } : undefined)}
+        queryKey={[...clientContractsQueryKeys.all, 'table', renewAt]}
+        loadData={(state: DataTableState<ClientContract>) => getClientContractsRequest(state, !isAdminContext && currentCustomerId ? { customerId: currentCustomerId } : undefined, renewAt)}
         refetchOnMount="always"
         tableKey="client-contracts.root"
         initialFilters={Object.keys(initialFilters).length ? initialFilters : undefined}
@@ -56,6 +73,22 @@ export default function ClientContractsPage() {
             setGrantOpen(true)
           },
         }}
+        filterExtra={<Popover open={renewAtOpen} onOpenChange={setRenewAtOpen}>
+          <PopoverTrigger render={<Button type="button" variant="outline" className="h-9" />}>
+            Renew at{renewAtDate && !Number.isNaN(renewAtDate.getTime()) ? ` · ${format(renewAtDate, 'dd MMM yyyy')}` : ''}
+            <HugeiconsIcon icon={Calendar04Icon} strokeWidth={2} />
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar mode="single" selected={renewAtDate} defaultMonth={renewAtDate} onSelect={(date) => {
+              if (!date) return
+              setRenewAt(format(date, 'yyyy-MM-dd'))
+              setRenewAtOpen(false)
+            }} />
+            {renewAt ? <div className="border-t p-2"><Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => { setRenewAt(''); setRenewAtOpen(false) }}>Clear date</Button></div> : null}
+          </PopoverContent>
+        </Popover>}
+        hasExtraFilters={Boolean(renewAt)}
+        onResetExtraFilters={() => setRenewAt('')}
         toolbarExtra={canManage && (isAdminContext || currentCustomerId) ? (
           <Button variant="outline" onClick={() => setGiftOpen(true)}>Adjust credits</Button>
         ) : null}

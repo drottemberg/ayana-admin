@@ -114,7 +114,7 @@ export class DeviceEntity {
     return this.dto.contract ? new ContractEntity(this.dto.contract) : null
   }
 
-  toJSON(): Device {
+  toJson(): Device {
     return {
       id: this.id,
       name: this.name,
@@ -122,7 +122,7 @@ export class DeviceEntity {
       type: this.type,
       isSet: this.dto.isSet,
       devicesCount: this.dto.devicesCount,
-      deviceItems: this.dto.deviceItems?.map((device) => new DeviceEntity(device).toJSON()),
+      deviceItems: this.dto.deviceItems?.map((device) => new DeviceEntity(device).toJson()),
       status: this.status,
       entityStatus: toDeviceEntityStatus(this.dto),
       tags: this.dto.tags,
@@ -132,7 +132,7 @@ export class DeviceEntity {
         name: '',
         type: OrganizationType.STORE,
       },
-      contract: this.contract?.toJSON() ?? {
+      contract: this.contract?.toJson() ?? {
         id: '',
         name: '',
         type: ContractType.Rental,

@@ -3,6 +3,8 @@ export type ClientContractStatus = 'PENDING' | 'ACTIVE' | 'PAUSED' | 'EXPIRED' |
 export type ReceivedGift = {
   kind: 'PURCHASE' | 'TRANSFER'
   senderName: string
+  senderUserId?: string | null
+  recipientUserId?: string | null
   recipientName?: string | null
   recipientEmail?: string | null
   scheduledAt?: string | null

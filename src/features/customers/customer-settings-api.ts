@@ -69,6 +69,26 @@ export const customerSettingsQueryKeys = {
   customer: (customerId: string) => [...customerSettingsQueryKeys.all, customerId] as const,
 }
 
+export type CustomerEmailSettings = {
+  emailFromName: string | null
+  replyEmail: string | null
+  defaultName: string
+  defaultReplyEmail: string | null
+}
+
+export function getCustomerEmailSettingsRequest(customerId: string) {
+  return apiClient.get<CustomerEmailSettings>(`${customerSettingPath(customerId)}/email-settings`)
+}
+
+export function updateCustomerEmailSettingsRequest(
+  customerId: string,
+  input: Pick<CustomerEmailSettings, 'emailFromName' | 'replyEmail'>,
+) {
+  return apiClient.patch<Pick<CustomerEmailSettings, 'emailFromName' | 'replyEmail'>>(
+    `${customerSettingPath(customerId)}/email-settings`, input,
+  )
+}
+
 export async function getCustomerMessagingConfigRequest(customerId: string) {
   return apiClient.get<CustomerMessagingConfig | null>(`${customerSettingPath(customerId)}/messaging-config`)
 }

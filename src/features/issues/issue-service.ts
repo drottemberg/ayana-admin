@@ -45,7 +45,7 @@ export const IssueService = {
   },
 
   toIssue(dto: ConstructorParameters<typeof IssueEntity>[0]): Issue {
-    return new IssueEntity(dto).toJSON()
+    return new IssueEntity(dto).toJson()
   },
 
   async markAsResolved(issues: Issue[]) {

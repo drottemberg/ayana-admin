@@ -81,7 +81,7 @@ export class UserEntity {
     return this.name || [this.firstName, this.lastName].filter(Boolean).join(' ')
   }
 
-  toJSON(): User {
+  toJson(): User {
     return {
       id: this.id,
       firstName: this.firstName,

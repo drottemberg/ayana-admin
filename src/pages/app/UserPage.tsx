@@ -1,8 +1,11 @@
+import { confirmTicketStatus, ticketStatusActions } from '@/features/ai-support-issues/confirm-ticket-status'
+import { showResolutionResult } from '@/features/ai-support-issues/show-resolution-result'
+import { ticketCodeColumn, ticketPath } from '@/features/ai-support-issues/columns'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import PencilEdit02Icon from '@hugeicons/core-free-icons/PencilEdit02Icon'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
 import { toast } from 'sonner'
 
@@ -67,7 +70,6 @@ import { ClassSessionListCard, getClassSessionColumns } from '@/features/classes
 import type { ClassSchedule, ClassSession } from '@/types/class-type'
 import { GiftCreditsDrawer, GrantCreditsDrawer, RemoveCreditsDrawer } from '@/features/client-contracts/CreditManagementDrawers'
 import { getAiSupportIssuesRequest, updateAiSupportIssueRequest } from '@/features/ai-support-issues/api'
-import { IssueDetailsDrawer } from '@/features/ai-support-issues/IssueDetailsDrawer'
 import { aiSupportIssueQueryKeys } from '@/features/ai-support-issues/query-keys'
 import type { AiSupportIssue } from '@/features/ai-support-issues/types'
 import { activateAccessTokenRequest, deactivateAccessTokenRequest, getAccessScansRequest, getAccessTokensRequest, type AccessScan, type AccessToken } from '@/features/devices/access-api'
@@ -77,6 +79,7 @@ import { AccessTokenQrDialog } from '@/features/devices/AccessTokenQrDialog'
 const MODULE_ANCHOR_PREFIX = 'module'
 
 function aiSupportIssueColumns(openIssue: (id: string) => void): ColumnDef<AiSupportIssue>[] { return [
+  ticketCodeColumn,
   { accessorKey: 'createdAt', header: 'Created', cell: ({ row }) => formatDateTime(row.original.createdAt) },
   { accessorKey: 'status', header: 'Status', cell: ({ row }) => <Badge variant="outline">{row.original.status.replaceAll('_', ' ')}</Badge> },
   {
@@ -312,6 +315,7 @@ function getUserDetailSections(
 }
 
 export default function UserPage() {
+  const navigate = useNavigate()
   const { userId = '' } = useParams()
   const { session } = useConnect()
   const queryClient = useQueryClient()
@@ -335,7 +339,6 @@ export default function UserPage() {
   const [keptUser, setKeptUser] = useState<User | null>(null)
   const [noteDrawerOpen, setNoteDrawerOpen] = useState(false)
   const [editingNote, setEditingNote] = useState<UserNote | null>(null)
-  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null)
   const [viewingNote, setViewingNote] = useState(false)
   const [contractToRemoveCredits, setContractToRemoveCredits] = useState<ClientContract | null>(null)
   const [remunerationCustomerId, setRemunerationCustomerId] = useState('')
@@ -348,10 +351,12 @@ export default function UserPage() {
     queryClient.invalidateQueries({ queryKey: classSessionsQueryKeys.all }),
   ])
   const setAiSupportIssueStatus = async (issue: AiSupportIssue, status: 'RESOLVED' | 'DISMISSED') => {
+    if (!session?.permissions.aiSupportIssues?.edit || !(await confirmTicketStatus(issue, status))) return
     try {
-      await updateAiSupportIssueRequest(issue.id, { status })
+      const result = await updateAiSupportIssueRequest(issue.id, { status })
       await queryClient.invalidateQueries({ queryKey: aiSupportIssueQueryKeys.all })
-      toast.success(status === 'RESOLVED' ? 'Issue resolved.' : 'Issue dismissed.')
+      if (status === 'RESOLVED') showResolutionResult(result)
+      else toast.success('Issue dismissed.')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update the issue.')
     }
@@ -642,11 +647,12 @@ export default function UserPage() {
         queryKey={[...aiSupportIssueQueryKeys.all, 'user', userId]}
         loadData={(state: DataTableState<AiSupportIssue>) => getAiSupportIssuesRequest(state, { userId })}
         tableKey={`ai-support-issues.user.${userId}`}
-        columns={aiSupportIssueColumns(setSelectedIssueId)}
+        columns={aiSupportIssueColumns((id) => navigate(ticketPath(id)))}
         getRowCommands={(issue) => [
-          { label: 'View details', onClick: () => setSelectedIssueId(issue.id) },
-          ...(issue.status !== 'RESOLVED' ? [{ label: 'Resolve', onClick: () => void setAiSupportIssueStatus(issue, 'RESOLVED') }] : []),
-          ...(issue.status !== 'DISMISSED' ? [{ label: 'Dismiss', onClick: () => void setAiSupportIssueStatus(issue, 'DISMISSED') }] : []),
+          { label: 'View details', onClick: () => navigate(ticketPath(issue.id)) },
+          ...(session?.permissions.aiSupportIssues?.edit
+            ? ticketStatusActions(issue, status => void setAiSupportIssueStatus(issue, status))
+            : []),
         ]}
         pageSize={5}
         showPagination
@@ -727,7 +733,6 @@ export default function UserPage() {
       <UserNoteDrawer userId={userId} note={editingNote} open={noteDrawerOpen} readOnly={viewingNote}
         onOpenChange={(open) => { setNoteDrawerOpen(open); if (!open) setEditingNote(null) }}
         onSaved={() => { void queryClient.invalidateQueries({ queryKey: ['user-notes', userId] }) }} />
-      <IssueDetailsDrawer issueId={selectedIssueId} onOpenChange={(open) => { if (!open) setSelectedIssueId(null) }} />
     </DetailPageLayout>
   )
 }

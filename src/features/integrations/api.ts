@@ -11,6 +11,9 @@ export type CustomerIntegration = Record<string, unknown> & {
   baseUrl?: string | null
   hasPassword: boolean
   hasApiKey?: boolean
+  mfaRequired?: boolean
+  maskedEmail?: string
+  credentialsUnavailable?: boolean
   isEnabled: boolean
   isDeleted: boolean
   setupCompletedAt: string | null
@@ -25,6 +28,7 @@ export type CustomerIntegration = Record<string, unknown> & {
 export type CustomerIntegrationInput = {
   provider: IntegrationProvider
   username?: string
+  mfaCode?: string
   password?: string
   baseUrl?: string
   apiKey?: string

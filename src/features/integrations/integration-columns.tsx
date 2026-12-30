@@ -20,13 +20,17 @@ export function getIntegrationColumns(onSetup?: (integration: CustomerIntegratio
     {
       accessorKey: 'isEnabled',
       header: 'Status',
-      cell: ({ row }) => <Badge variant="outline" className={row.original.isEnabled ? 'border-green-200 text-green-800' : 'text-muted-foreground'}>{row.original.isEnabled ? 'Enabled' : 'Disabled'}</Badge>,
+      cell: ({ row }) => row.original.mfaRequired
+        ? <Badge variant="outline" className="border-amber-300 text-amber-900">MFA required</Badge>
+        : row.original.credentialsUnavailable
+        ? <Badge variant="outline" className="border-amber-300 text-amber-900">Credentials unavailable</Badge>
+        : <Badge variant="outline" className={row.original.isEnabled ? 'border-green-200 text-green-800' : 'text-muted-foreground'}>{row.original.isEnabled ? 'Enabled' : 'Disabled'}</Badge>,
     },
     {
       id: 'setupAction',
       header: '',
       enableHiding: false,
-      cell: ({ row }) => !onSetup || row.original.setupComplete ? null : <Button type="button" variant="outline" size="sm" onClick={() => onSetup(row.original)}>{row.original.setupStarted ? 'Continue setup' : 'Start setup'}</Button>,
+      cell: ({ row }) => !onSetup || (row.original.setupComplete && !row.original.mfaRequired) ? null : <Button type="button" variant="outline" size="sm" onClick={() => onSetup(row.original)}>{row.original.mfaRequired ? 'Verify email' : row.original.setupStarted ? 'Continue setup' : 'Start setup'}</Button>,
     },
   ]
 }

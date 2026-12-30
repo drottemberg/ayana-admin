@@ -2,6 +2,7 @@ export type AiSupportIssueType = 'UNANSWERED' | 'TOOL_FAILURE' | 'INTERNAL_ERROR
 export type AiSupportIssueStatus = 'OPEN' | 'IN_PROGRESS' | 'WAITING_FOR_USER' | 'RESOLVED' | 'DISMISSED'
 
 export type AiSupportIssue = {
+  shortCode?: string | null
   id: string
   type: AiSupportIssueType
   status: AiSupportIssueStatus
@@ -23,7 +24,10 @@ export type AiSupportIssue = {
   updatedAt: string
 }
 
+export type TicketAttachment = { id: string; name: string; size: number }
+
 export type AiSupportIssueActivity = {
+  attachments?: TicketAttachment[]
   id: string
   type: 'NOTE' | 'STATUS_CHANGE' | 'ASSIGNMENT' | 'RESOLUTION' | 'MESSAGE_SENT' | 'CUSTOMER_REPLY'
   content: string | null
@@ -34,6 +38,7 @@ export type AiSupportIssueActivity = {
 }
 
 export type AiSupportIssueDetails = AiSupportIssue & {
+  relatedTickets?: Pick<AiSupportIssue, 'id' | 'shortCode' | 'summary' | 'status' | 'createdAt'>[]
   userPhone: string | null
   channelId: string | null
   activeCustomerId: string | null
@@ -51,5 +56,5 @@ export type AiSupportIssueDetails = AiSupportIssue & {
   resolvedAt: string | null
   assignee: { id: string; firstName: string; lastName: string; email: string | null } | null
   activities: AiSupportIssueActivity[]
-  messageDelivery?: Array<{ channel: 'EMAIL' | 'WHATSAPP' | 'TELEGRAM' | 'WEB'; sent: boolean; error?: string }>
+  messageDelivery?: Array<{ channel: 'PUSH' | 'EMAIL' | 'WHATSAPP' | 'TELEGRAM' | 'WEB'; sent: boolean; error?: string }>
 }

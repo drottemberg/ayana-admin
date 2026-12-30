@@ -35,6 +35,7 @@ const SalesReportPage = lazy(() => import('@/pages/app/SalesReportPage'))
 const PartnerSettlementsPage = lazy(() => import('@/pages/app/PartnerSettlementsPage'))
 const CoachPayrollPage = lazy(() => import('@/pages/app/CoachPayrollPage'))
 const IssuesPage = lazy(() => import('@/pages/app/IssuesPage'))
+const TicketPage = lazy(() => import('@/pages/app/TicketPage'))
 const AiSupportIssuesPage = lazy(() => import('@/pages/app/AiSupportIssuesPage'))
 const CustomersPage = lazy(() => import('@/pages/app/CustomersPage'))
 const CustomerPage = lazy(() => import('@/pages/app/CustomerPage'))
@@ -122,6 +123,7 @@ export const router = createBrowserRouter([
           { path: 'products/categories', element: <ProductCategoriesPage /> },
           { path: 'products/:productId', element: <ProductPage /> },
           { path: 'issues', element: <IssuesPage /> },
+          { path: 'agent-support-issues/:issueId', element: <TicketPage /> },
           { path: 'agent-support-issues', element: <AiSupportIssuesPage /> },
           { path: 'data', element: <DataReportsPage /> },
           { path: 'reports/sales', element: <SalesReportPage /> },

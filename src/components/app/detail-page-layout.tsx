@@ -1,4 +1,4 @@
-import { createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useLayoutEffect, useState, type Key, type ReactNode } from 'react'
+import { useRef, createContext, Fragment, isValidElement, useCallback, useContext, useEffect, useLayoutEffect, useState, type Key, type ReactNode } from 'react'
 import type { IconSvgElement } from '@hugeicons/react'
 import type { ColumnDef } from '@tanstack/react-table'
 import { Link } from 'react-router-dom'
@@ -19,6 +19,7 @@ export type DetailPanelField = {
   label: ReactNode
   value?: ReactNode
   children?: DetailPanelField[]
+  expandable?: boolean
 }
 
 export type DetailPanelSection = {
@@ -87,32 +88,29 @@ export function DetailPageLayout({
   aside,
   header,
   modules,
+  workspace,
   className,
 }: {
   children: ReactNode
   aside: ReactNode
   header?: Omit<PageHeaderProps, 'tabs'>
   modules?: DetailPageModule[]
+  workspace?: { mainLabel: string; asideLabel: string; showMain?: boolean }
   className?: string
 }) {
   const isStackedLayout = useIsStackedDetailLayout()
   const hasAside = hasRenderableContent(aside)
-  const moduleKeys = modules?.map((module) => module.key) ?? []
-  const moduleKeysSignature = moduleKeys.join('|')
+  const moduleKeysSignature = modules?.map((module) => module.key).join('|') ?? ''
   const getModuleFromUrl = useCallback(() => {
     const key = window.location.hash.match(/^#module-([^&]+)/)?.[1]
-    return key && moduleKeys.includes(key) ? key : null
+    return key && moduleKeysSignature.split('|').includes(key) ? key : null
   }, [moduleKeysSignature])
-  const [activeModule, setActiveModule] = useState(() => getModuleFromUrl() ?? modules?.[0]?.key ?? '')
+  const [selectedModule, setActiveModule] = useState(() => getModuleFromUrl() ?? modules?.[0]?.key ?? '')
+  const activeModule = modules?.some(module => module.key === selectedModule) ? selectedModule : modules?.[0]?.key
   const [bottomFillerHeight, setBottomFillerHeight] = useState(0)
 
   useEffect(() => {
-    if (!modules?.length || modules.some((module) => module.key === activeModule)) return
-    setActiveModule(modules[0].key)
-  }, [activeModule, modules])
-
-  useEffect(() => {
-    if (!moduleKeys.length) return
+    if (!moduleKeysSignature) return
     const selectFromUrl = () => {
       const key = getModuleFromUrl()
       if (!key) return
@@ -247,6 +245,11 @@ export function DetailPageLayout({
     window.requestAnimationFrame(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }, [isStackedLayout])
 
+  if (workspace) {
+    return <DetailWorkspace header={header} stacked={isStackedLayout}
+      workspace={workspace} aside={aside} className={className}>{children}</DetailWorkspace>
+  }
+
   return (
     <DetailLayoutStackedContext.Provider value={isStackedLayout}>
     <>
@@ -275,6 +278,55 @@ export function DetailPageLayout({
   )
 }
 
+function DetailWorkspace({ header, stacked, workspace, children, aside, className }: {
+  header?: Omit<PageHeaderProps, 'tabs'>
+  stacked: boolean
+  workspace: { mainLabel: string; asideLabel: string; showMain?: boolean }
+  children: ReactNode
+  aside: ReactNode
+  className?: string
+}) {
+  const [showAside, setShowAside] = useState(false)
+  const viewport = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const screen = window.visualViewport
+    const root = viewport.current
+    if (!screen || !root) return
+    const resize = () => {
+      if (screen.scale !== 1) return
+      root.style.height = `${screen.height}px`
+      root.style.transform = `translateY(${screen.offsetTop}px)`
+      root.dataset.compact = String(window.innerHeight - screen.height > 120 && screen.height < 500)
+    }
+    resize()
+    screen.addEventListener('resize', resize)
+    screen.addEventListener('scroll', resize)
+    return () => {
+      screen.removeEventListener('resize', resize)
+      screen.removeEventListener('scroll', resize)
+    }
+  }, [])
+  const details = stacked && showAside && !workspace.showMain
+  return (
+    <DetailLayoutStackedContext.Provider value={stacked}>
+      <div ref={viewport} className="group/workspace flex h-dvh min-h-0 flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
+        {header && <PageHeader {...header}
+          className={cn('shrink-0 border-b bg-background group-data-[compact=true]/workspace:hidden', header.className)}
+          tabs={stacked ? [
+            { key: 'main', label: workspace.mainLabel, active: !details, onClick: () => setShowAside(false) },
+            { key: 'aside', label: workspace.asideLabel, active: details, onClick: () => setShowAside(true) },
+          ] : undefined}
+        />}
+        <section className={cn('ayana-one-detail-layout grid min-h-0 w-full flex-1 grid-rows-[minmax(0,1fr)] gap-4 p-4 md:p-6',
+          stacked ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_400px]', className)}>
+          <main hidden={details} className="h-full min-h-0 min-w-0 overflow-y-auto">{children}</main>
+          <aside hidden={stacked && !details} className="ayana-one-detail-aside min-h-0 min-w-0 space-y-4 overflow-y-auto overscroll-contain">{aside}</aside>
+        </section>
+      </div>
+    </DetailLayoutStackedContext.Provider>
+  )
+}
+
 export function DetailSidePanel({
   sections,
   isLoading = false,
@@ -283,11 +335,6 @@ export function DetailSidePanel({
   isLoading?: boolean
 }) {
   const isStackedLayout = useContext(DetailLayoutStackedContext)
-  const [openSections, setOpenSections] = useState<Record<number, boolean>>({})
-
-  useEffect(() => {
-    if (isStackedLayout) setOpenSections({})
-  }, [isStackedLayout])
 
   if (isLoading) {
     if (isStackedLayout) {
@@ -336,8 +383,6 @@ export function DetailSidePanel({
           return (
             <Collapsible
               key={sectionIndex}
-              open={Boolean(openSections[sectionIndex])}
-              onOpenChange={(open) => setOpenSections((current) => ({ ...current, [sectionIndex]: open }))}
               className="w-full rounded-lg border border-border bg-muted"
             >
               <CollapsibleTrigger className="group/collapsible-trigger flex w-full items-center gap-2 p-4 text-left text-sm font-semibold">
@@ -374,6 +419,18 @@ export function DetailSidePanel({
 }
 
 function renderDetailPanelField(field: DetailPanelField, key: Key) {
+  if (field.expandable) {
+    return <Collapsible key={key} className="min-w-0 py-3 first:pt-0 last:pb-0">
+      <dt>
+        <CollapsibleTrigger className="group/collapsible-trigger flex w-full items-center justify-between gap-3 text-left text-sm">
+          {field.label}
+          <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2}
+            className="size-4 shrink-0 transition-transform group-data-panel-open/collapsible-trigger:rotate-180" />
+        </CollapsibleTrigger>
+      </dt>
+      <CollapsibleContent render={<dd />} className="min-w-0 pt-3">{field.value}</CollapsibleContent>
+    </Collapsible>
+  }
   return (
     <div key={key} className="flex items-start justify-between gap-3 py-3 text-sm first:pt-0 last:pb-0">
       <dt className="shrink-0 whitespace-nowrap text-muted-foreground">{field.label}</dt>

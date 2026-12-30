@@ -1,3 +1,4 @@
+import { PublicAccessFallback, usePublicAccessFallback } from '@/features/PublicAccessFallback'
 import { PublicHeader, LanguageSelector } from '../PublicBookingControls'
 import { apiFetch } from '../../lib/api-fetch'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -138,6 +139,7 @@ function StorefrontRoute() {
   const handledCartLink = useRef('')
   const [submitting, setSubmitting] = useState(false)
   const [checkoutError, setCheckoutError] = useState('')
+  const { link, openLink, clearLink } = usePublicAccessFallback()
   const [accessLoading, setAccessLoading] = useState<PublicAccessChannel | null>(null)
   const [accessError, setAccessError] = useState('')
   const [accessModal, setAccessModal] = useState<StoreAccessModal | null>(null)
@@ -152,6 +154,7 @@ function StorefrontRoute() {
   }
   const storeBasePath = location.pathname.startsWith('/store/') ? `/store/${customerSlug}/${locationSlug}` : `/${customerSlug}/${locationSlug}`
   const openAccessLink = async (channel: PublicAccessChannel, extraState: Record<string, unknown> = {}) => {
+    clearLink()
     setAccessLoading(channel)
     setAccessError('')
     const modalState = accessModal?.state ?? {}
@@ -169,12 +172,13 @@ function StorefrontRoute() {
         language,
         state: { category, ...modalState, resumeCheckout, ...extraState },
       })
-      window.location.assign(url)
+      openLink(channel, url)
     } catch (reason) {
       if (resumeCheckout) {
         try { localStorage.removeItem(checkoutResumeKey(customerSlug, locationSlug)) } catch { /* ignore unavailable storage */ }
       }
       setAccessError(reason instanceof Error ? reason.message : tr('Impossible de préparer le lien.', 'Could not prepare the link.'))
+    } finally {
       setAccessLoading(null)
     }
   }
@@ -182,6 +186,7 @@ function StorefrontRoute() {
     const resumeCheckout = checkoutOpen || cartOpen || state.resumeCheckout === true
     setCartOpen(false)
     setCheckoutOpen(false)
+    clearLink()
     setAccessError('')
     setAccessEmail(state.returnToSuccess === true ? successContact.email : '')
     setAccessCode('')
@@ -254,7 +259,7 @@ function StorefrontRoute() {
     return <div className="store-overlay luna-auth-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !emailAccessLoading && !accessLoading) setAccessModal(null) }}><section className="store-sheet ayana-login-sheet" role="dialog" aria-modal="true" aria-labelledby="store-access-title">
       <button type="button" className="sheet-close ayana-sheet-close" aria-label={tr('Fermer', 'Close')} disabled={emailAccessLoading || Boolean(accessLoading)} onClick={() => setAccessModal(null)}>×</button><div className="ayana-grab" aria-hidden="true" />{catalog?.customer.logoIconUrl && <img className="ayana-mark" src={catalog.customer.logoIconUrl} alt="" />}
       <h2 id="store-access-title">{isFrench ? `Connecte-toi à ton compte ${catalog?.customer.name ?? ''}` : `Sign in to your ${catalog?.customer.name ?? ''} account`}</h2><p className="ayana-login-subtitle">{tr('Retrouve ton compte et tes commandes', 'Access your account and orders')}</p>
-      {accessModal.view === 'code' ? <form className="ayana-code-step" onSubmit={(event) => void verifyEmailAccessCode(event)}><h3>{tr('Vérifie ton e-mail', 'Check your email')}</h3><p>{tr(`Saisis le code à 6 chiffres envoyé à ${accessModal.email}.`, `Enter the 6-digit code sent to ${accessModal.email}.`)}<br />{tr('Vérifie aussi tes indésirables.', 'Check your spam folder too.')}</p><label htmlFor="store-login-code">{tr('Code de vérification', 'Verification code')}</label><input id="store-login-code" className="ayana-code-input" inputMode="numeric" autoComplete="one-time-code" autoFocus required minLength={6} maxLength={6} pattern="[0-9]{6}" value={accessCode} onChange={(event) => setAccessCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" /><button type="submit" className="ayana-send-link" disabled={emailAccessLoading || accessCode.length !== 6}>{emailAccessLoading ? tr('Vérification…', 'Verifying…') : tr('Se connecter', 'Sign in')}</button>{accessError && <p className="ayana-login-error" role="alert">{accessError}</p>}<div className="ayana-code-links"><button type="button" disabled={emailAccessLoading} onClick={() => void requestEmailAccessCode()}>{tr('Renvoyer le code', 'Resend code')}</button><button type="button" disabled={emailAccessLoading} onClick={() => { setAccessCode(''); setAccessModal({ ...accessModal, view: 'email', verificationId: undefined }) }}>{tr('Changer d’adresse e-mail', 'Use a different email')}</button></div></form> : <><div className="ayana-auth-actions">{catalog?.location.whatsappNumber && <button type="button" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('WHATSAPP')}>{tr('Continuer avec WhatsApp', 'Continue with WhatsApp')}<span>↗</span></button>}{catalog?.location.telegramBotUsername && <button type="button" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('TELEGRAM')}>{tr('Continuer avec Telegram', 'Continue with Telegram')}<span>↗</span></button>}</div><div className="ayana-divider"><span>{tr('OU PAR E-MAIL', 'OR BY EMAIL')}</span></div><form className="luna-auth-form" onSubmit={(event) => void requestEmailAccessCode(event)}><label htmlFor="store-login-email">{tr('E-mail', 'Email')}</label><input id="store-login-email" type="email" autoComplete="email" autoFocus={!stripeEmailLocked} readOnly={stripeEmailLocked} required maxLength={254} value={accessEmail} onChange={(event) => setAccessEmail(event.target.value)} placeholder="adresse@exemple.com" /><button type="submit" className="ayana-send-link" disabled={emailAccessLoading}>{emailAccessLoading ? tr('Envoi…', 'Sending…') : tr('Recevoir un code', 'Send me a code')}</button>{accessError && <p className="ayana-login-error" role="alert">{accessError}</p>}</form></>}
+      {accessModal.view === 'code' ? <form className="ayana-code-step" onSubmit={(event) => void verifyEmailAccessCode(event)}><h3>{tr('Vérifie ton e-mail', 'Check your email')}</h3><p>{tr(`Saisis le code à 6 chiffres envoyé à ${accessModal.email}.`, `Enter the 6-digit code sent to ${accessModal.email}.`)}<br />{tr('Vérifie aussi tes indésirables.', 'Check your spam folder too.')}</p><label htmlFor="store-login-code">{tr('Code de vérification', 'Verification code')}</label><input id="store-login-code" className="ayana-code-input" inputMode="numeric" autoComplete="one-time-code" autoFocus required minLength={6} maxLength={6} pattern="[0-9]{6}" value={accessCode} onChange={(event) => setAccessCode(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="000000" /><button type="submit" className="ayana-send-link" disabled={emailAccessLoading || accessCode.length !== 6}>{emailAccessLoading ? tr('Vérification…', 'Verifying…') : tr('Se connecter', 'Sign in')}</button>{accessError && <p className="ayana-login-error" role="alert">{accessError}</p>}<div className="ayana-code-links"><button type="button" disabled={emailAccessLoading} onClick={() => void requestEmailAccessCode()}>{tr('Renvoyer le code', 'Resend code')}</button><button type="button" disabled={emailAccessLoading} onClick={() => { setAccessCode(''); setAccessModal({ ...accessModal, view: 'email', verificationId: undefined }) }}>{tr('Changer d’adresse e-mail', 'Use a different email')}</button></div></form> : <><div className="ayana-auth-actions">{catalog?.location.whatsappNumber && <button type="button" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('WHATSAPP')}>{tr('Continuer avec WhatsApp', 'Continue with WhatsApp')}<span>↗</span></button>}{catalog?.location.telegramBotUsername && <button type="button" disabled={Boolean(accessLoading)} onClick={() => void openAccessLink('TELEGRAM')}>{tr('Continuer avec Telegram', 'Continue with Telegram')}<span>↗</span></button>}</div><PublicAccessFallback link={link} language={language} /><div className="ayana-divider"><span>{tr('OU PAR E-MAIL', 'OR BY EMAIL')}</span></div><form className="luna-auth-form" onSubmit={(event) => void requestEmailAccessCode(event)}><label htmlFor="store-login-email">{tr('E-mail', 'Email')}</label><input id="store-login-email" type="email" autoComplete="email" autoFocus={!stripeEmailLocked} readOnly={stripeEmailLocked} required maxLength={254} value={accessEmail} onChange={(event) => setAccessEmail(event.target.value)} placeholder="adresse@exemple.com" /><button type="submit" className="ayana-send-link" disabled={emailAccessLoading}>{emailAccessLoading ? tr('Envoi…', 'Sending…') : tr('Recevoir un code', 'Send me a code')}</button>{accessError && <p className="ayana-login-error" role="alert">{accessError}</p>}</form></>}
     </section></div>
   }
 

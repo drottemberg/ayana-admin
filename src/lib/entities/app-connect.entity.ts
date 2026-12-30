@@ -94,7 +94,7 @@ export class AppConnectEntity {
     saveSelectedOrgId(this.orgId)
   }
 
-  toJSON(): AppConnectDto {
+  toJson(): AppConnectDto {
     return { ...this.dto }
   }
 }
