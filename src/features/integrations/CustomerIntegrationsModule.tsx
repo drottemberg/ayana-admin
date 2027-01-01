@@ -1,3 +1,6 @@
+import { getAppMode } from '@/features/app/app-mode'
+import { removeStripeIntegrationRequest } from './api'
+import { StripeSetupDrawer } from '@/features/integrations/StripeSetupDrawer'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import type { DataTableState } from '@/components/data-table'
@@ -41,15 +44,30 @@ export function CustomerIntegrationsModule({ customerId, canCreate, canEdit, can
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not update integration.') }
   }
   const remove = async (row: CustomerIntegration) => {
-    const confirmed = await Modals.confirm({ operation: `delete integration “${row.name}”`, okButtonProps: { variant: 'destructive' } })
+    const stripe = row.provider === 'STRIPE'
+    const confirmed = await Modals.confirm({
+      ...(stripe ? {
+        title: `Remove this Stripe integration?`,
+        content: `Remove ${row.name} (${row.username}) and all its location mappings from this customer? The Stripe account stays open and its Stripe permissions are unchanged.`,
+        okText: `Remove integration`,
+      } : { operation: `delete integration “${row.name}”` }),
+      okButtonProps: { variant: 'destructive' },
+    })
     if (!confirmed) return
     try {
-      await deleteIntegrationRequest(customerId, row.id)
+      if (stripe) await removeStripeIntegrationRequest(customerId, row.id)
+      else await deleteIntegrationRequest(customerId, row.id)
       await refresh()
-      toast.success('Integration deleted.')
+      toast.success(stripe ? `Stripe integration removed.` : 'Integration deleted.')
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not delete integration.') }
   }
-  const getRowCommands = (row: CustomerIntegration): DropdownActionItem[] => [
+  const getRowCommands = (row: CustomerIntegration): DropdownActionItem[] => row.provider === 'STRIPE' ? [
+    ...(canDelete && getAppMode() === 'admin' && row.username ? [{
+      label: `Remove integration`, variant: 'destructive' as const, onClick: () => void remove(row),
+    }] : []),
+    { label: 'Stripe setup', onClick: () => openSetup(row) },
+    ...(canEdit && row.username ? [{ label: row.isEnabled ? 'Disable' : 'Enable', onClick: () => void toggle(row) }] : []),
+  ] : [
     ...(canEdit ? [
       { label: 'Edit', onClick: () => openEdit(row) },
       ...(row.setupComplete ? [{ label: 'Edit setup', onClick: () => openSetup(row) }] : []),
@@ -82,6 +100,7 @@ export function CustomerIntegrationsModule({ customerId, canCreate, canEdit, can
       showPagination
     />
     <IntegrationEditDrawer customerId={customerId} integration={integration} open={drawerOpen} onOpenChange={setDrawerOpen} onSaved={() => { setDrawerOpen(false); void refresh() }} />
+    {setupIntegration?.provider === 'STRIPE' && <StripeSetupDrawer key={setupIntegration.id} canEditFee={getAppMode() === 'admin' && canEdit} customerId={customerId} integration={setupIntegration} open={setupOpen} onOpenChange={setSetupOpen} canConnect={false} />}
     {setupIntegration?.provider === 'EGYM' ? <EgymSetupDrawer customerId={customerId} integration={setupIntegration} open={setupOpen} onOpenChange={setSetupOpen} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}
     {setupIntegration?.provider === 'EGYM2' ? <Egym2SetupDrawer customerId={customerId} integration={setupIntegration} open={setupOpen} startAtPreview={previewMode} fullHistory={fullHistoryMode} onOpenChange={setSetupOpen} onVerify={() => { setSetupOpen(false); openEdit({ ...setupIntegration, mfaRequired: true }); void refresh() }} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}
     {setupIntegration?.provider === 'CLASSPASS' ? <ClassPassSetupDrawer customerId={customerId} integration={setupIntegration} open={setupOpen} startAtPreview={previewMode} fullHistory={fullHistoryMode} onOpenChange={setSetupOpen} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}

@@ -1,11 +1,12 @@
 import { apiClient } from '@/lib/api-client'
 import type { DataTableAsyncResult, DataTableState } from '@/components/data-table'
 
-export type IntegrationProvider = 'CLASSPASS' | 'EGYM' | 'EGYM2' | 'LASTSPOT'
+export type IntegrationProvider = 'CLASSPASS' | 'EGYM' | 'EGYM2' | 'LASTSPOT' | 'STRIPE'
 export type CustomerIntegration = Record<string, unknown> & {
   id: string
   customerId: string
   provider: IntegrationProvider
+  stripeFeeBasisPoints?: number
   name: string
   username: string | null
   baseUrl?: string | null
@@ -227,5 +228,33 @@ export async function loadIntegrationRows(customerId: string, state: DataTableSt
 }
 
 export function getIntegrationProviderLabel(provider: IntegrationProvider) {
-  return ({ CLASSPASS: 'ClassPass', EGYM: 'EGYM Wellpass', EGYM2: 'EGYM Wellpass portal', LASTSPOT: 'LastSpot' })[provider]
+  return ({ CLASSPASS: 'ClassPass', EGYM: 'EGYM Wellpass', EGYM2: 'EGYM Wellpass portal', STRIPE: 'Stripe Connect', LASTSPOT: 'LastSpot' })[provider]
+}
+
+export interface StripeSetup {
+  locations: Array<{ id: string; name: string; selected: boolean; assignedTo: string | null }>
+  accountId: string | null
+  charges?: boolean
+  payouts?: boolean
+  submitted?: boolean
+}
+
+export function getStripeSetupRequest(customerId: string, id: string) {
+  return apiClient.get<StripeSetup>(route(customerId, id, '/stripe/status'))
+}
+
+export function finishStripeRequest(code: string, state: string) {
+  return apiClient.post<{ integrationId: string }>('/integrations/stripe/callback', { code, state })
+}
+
+export function saveStripeFeeRequest(customerId: string, id: string, basisPoints: number) {
+  return apiClient.patch<{ basisPoints: number }>(route(customerId, id, '/stripe/fee'), { basisPoints })
+}
+
+export function saveStripeLocationsRequest(customerId: string, id: string, locationIds: string[]) {
+  return apiClient.patch<{ count: number }>(route(customerId, id, '/stripe/locations'), { locationIds })
+}
+
+export function removeStripeIntegrationRequest(customerId: string, integrationId: string) {
+  return apiClient.delete<{ success: boolean }>(route(customerId, integrationId, '/stripe'))
 }

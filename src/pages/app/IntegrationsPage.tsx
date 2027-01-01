@@ -1,4 +1,6 @@
-import { useCallback, useMemo, useState } from 'react'
+import { finishStripeRequest, listIntegrationsRequest } from '@/features/integrations/api'
+import { StripeSetupDrawer } from '@/features/integrations/StripeSetupDrawer'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DataTableFilter, DataTableState } from '@/components/data-table'
 import { DataTableAsync } from '@/components/data-table'
 import { createPageHeaderAction, PageHeader } from '@/components/ui/page-header'
@@ -47,6 +49,32 @@ export default function IntegrationsPage() {
   const loadData = useCallback((state: DataTableState<CustomerIntegration>) => loadIntegrationRows(customerId, state), [customerId])
   const refresh = async () => { await queryClient.invalidateQueries({ queryKey: ['integrations', customerId] }) }
 
+  const [stripeStart, setStripeStart] = useState(false)
+  const processed = useRef(false)
+  useEffect(() => {
+    if (!customerId || processed.current || getAppMode() !== 'customer') return
+    const url = new URL(window.location.href)
+    const code = url.searchParams.get('code')
+    const state = url.searchParams.get('state')
+    const setup = url.searchParams.get('setup') === 'stripe'
+    if (!setup && !(state && (code || url.searchParams.has('error')))) return
+    processed.current = true
+    for (const key of ['state', 'code', 'scope', 'error', 'error_description', 'setup']) url.searchParams.delete(key)
+    window.history.replaceState(window.history.state, '', url)
+    if (!setup && !code) { toast.info('Stripe connection cancelled.'); return }
+    void (async () => {
+      let connectedId: string | undefined
+      if (code && state) {
+        connectedId = (await finishStripeRequest(code, state)).integrationId
+        await queryClient.invalidateQueries({ queryKey: ['integrations', customerId] })
+        toast.success('Stripe account connected.')
+      }
+      const row = (await listIntegrationsRequest(customerId)).find(item => item.provider === 'STRIPE' && (!connectedId || item.id === connectedId))
+      if (row) openSetup(row)
+      else if (canCreate) { setStripeStart(true); setIntegration(null); setDrawerOpen(true) }
+    })().catch(error => toast.error(error instanceof Error ? error.message : 'Could not open Stripe setup.'))
+  }, [customerId, canCreate, openSetup])
+
   const toggle = async (row: CustomerIntegration) => {
     try {
       await setIntegrationEnabledRequest(customerId, row.id, !row.isEnabled)
@@ -63,7 +91,10 @@ export default function IntegrationsPage() {
       toast.success('Integration deleted.')
     } catch (error) { toast.error(error instanceof Error ? error.message : 'Could not delete integration.') }
   }
-  const getRowCommands = (row: CustomerIntegration): DropdownActionItem[] => [
+  const getRowCommands = (row: CustomerIntegration): DropdownActionItem[] => row.provider === 'STRIPE' ? [
+    { label: 'View Stripe setup', onClick: () => openSetup(row) },
+    ...(canEdit && row.username ? [{ label: row.isEnabled ? 'Disable' : 'Enable', onClick: () => void toggle(row) }] : []),
+  ] : [
     ...(canEdit ? [
       { label: 'Edit', onClick: () => { setIntegration(row); setDrawerOpen(true) } },
       ...(row.setupComplete ? [{ label: 'Edit setup', onClick: () => openSetup(row) }] : []),
@@ -91,8 +122,8 @@ export default function IntegrationsPage() {
   return <>
     <PageHeader
       title="Integrations"
-      subtitle="Connect external booking services to your locations."
-      primaryAction={canCreate && customerId ? createPageHeaderAction('Add integration', () => { setIntegration(null); setDrawerOpen(true) }) : undefined}
+      subtitle="Manage booking services and payment accounts."
+      primaryAction={canCreate && customerId ? createPageHeaderAction('Add integration', () => { setStripeStart(false); setIntegration(null); setDrawerOpen(true) }) : undefined}
     />
     <section className="space-y-4 p-4 md:p-6">
       <DataTableAsync
@@ -111,7 +142,8 @@ export default function IntegrationsPage() {
         errorMessage="Could not load integrations."
       />
     </section>
-    {customerId ? <IntegrationEditDrawer customerId={customerId} integration={integration} open={drawerOpen} onOpenChange={setDrawerOpen} onSaved={() => { setDrawerOpen(false); void refresh() }} /> : null}
+    {customerId ? <IntegrationEditDrawer initialProvider={stripeStart ? 'STRIPE' : undefined} customerId={customerId} integration={integration} open={drawerOpen} onOpenChange={setDrawerOpen} onSaved={() => { setDrawerOpen(false); void refresh() }} /> : null}
+    {setupIntegration?.provider === 'STRIPE' && <StripeSetupDrawer key={setupIntegration.id} customerId={customerId} integration={setupIntegration} open={setupOpen} onOpenChange={setSetupOpen} canEdit={canEdit} canConnect={canCreate} />}
     {setupIntegration?.provider === 'EGYM' ? <EgymSetupDrawer customerId={customerId} integration={setupIntegration} open={setupOpen} onOpenChange={setSetupOpen} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}
     {setupIntegration?.provider === 'EGYM2' ? <Egym2SetupDrawer onVerify={() => { setSetupOpen(false); setIntegration({ ...setupIntegration, mfaRequired: true }); setDrawerOpen(true); void refresh() }} customerId={customerId} integration={setupIntegration} open={setupOpen} startAtPreview={previewMode} fullHistory={fullHistoryMode} onOpenChange={setSetupOpen} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}
     {setupIntegration?.provider === 'CLASSPASS' ? <ClassPassSetupDrawer customerId={customerId} integration={setupIntegration} open={setupOpen} startAtPreview={previewMode} fullHistory={fullHistoryMode} onOpenChange={setSetupOpen} onSaved={() => { setSetupOpen(false); void refresh() }} /> : null}

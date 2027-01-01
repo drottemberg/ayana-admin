@@ -1,3 +1,4 @@
+import { StripeHomeAlert } from '@/features/integrations/StripeHomeAlert'
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -301,6 +302,9 @@ export function BusinessOverviewDashboard({ headerAction, headerTitle }: { heade
       modules={customerHomeModules}
       aside={null}
     >
+      {headerTitle && session?.permissions.integrations?.view && customerContextId !== 'none' && (
+        <StripeHomeAlert customerId={customerContextId} canConnect={Boolean(session.permissions.integrations.create)} />
+      )}
       <DetailCard id="module-summary-report" icon={EntityIcon.data} title="Summary Report">
         {summaryContent}
       </DetailCard>

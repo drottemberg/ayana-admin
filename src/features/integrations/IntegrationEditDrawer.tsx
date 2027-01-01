@@ -1,3 +1,4 @@
+import { getAppMode } from '@/features/app/app-mode'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -19,7 +20,9 @@ export function IntegrationEditDrawer({
   open,
   onOpenChange,
   onSaved,
+  initialProvider,
 }: {
+  initialProvider?: CustomerIntegrationInput['provider']
   customerId: string
   integration: CustomerIntegration | null
   open: boolean
@@ -39,7 +42,7 @@ export function IntegrationEditDrawer({
 
   useEffect(() => {
     if (!open) return
-    setProvider(integration?.provider ?? 'CLASSPASS')
+    setProvider(integration?.provider ?? initialProvider ?? 'CLASSPASS')
     setUsername(integration?.username ?? '')
     setPassword('')
     setDestination('')
@@ -47,7 +50,7 @@ export function IntegrationEditDrawer({
     setBaseUrl(integration?.baseUrl ?? '')
     setApiKey('')
     setFormError(null)
-  }, [integration?.id, open])
+  }, [integration?.id, open, initialProvider])
 
   const submit = async (resend = false) => {
     if (provider === 'CLASSPASS' && (!username.trim() || ((!integration || integration.credentialsUnavailable) && !password.trim()))) {
@@ -75,6 +78,11 @@ export function IntegrationEditDrawer({
       const result = integration
         ? await updateIntegrationRequest(customerId, integration.id, input)
         : await createIntegrationRequest(customerId, input)
+      if (provider === 'STRIPE') {
+        if (typeof result.authorizationUrl !== 'string') throw new Error('Stripe connection unavailable.')
+        window.location.assign(result.authorizationUrl)
+        return
+      }
       if (result.mfaRequired) {
         setDestination(result.maskedEmail || 'your EGYM email address')
         setCode('')
@@ -94,7 +102,7 @@ export function IntegrationEditDrawer({
       open={open}
       onOpenChange={onOpenChange}
       title={showCode ? 'Verify EGYM email' : integration ? 'Edit integration' : 'Add integration'}
-      description={showCode ? "Verify your email to access EGYM bookings." : "Choose a service and enter its credentials. We test them before saving."}
+      description={provider === 'STRIPE' ? 'Authorize your studio account on Stripe.' : showCode ? "Verify your email to access EGYM bookings." : "Choose a service and enter its credentials. We test them before saving."}
       contentClassName="sm:max-w-xl"
     >
       {({ containerRef }) => (
@@ -106,6 +114,7 @@ export function IntegrationEditDrawer({
               value={provider}
               onValueChange={(value) => { setDestination(''); setCode(''); setProvider(String(value) as CustomerIntegrationInput['provider']) }}
               items={[
+                { value: 'STRIPE', label: 'Stripe Connect', disabled: getAppMode() === 'admin' },
                 { value: 'CLASSPASS', label: 'ClassPass' },
                 { value: 'EGYM', label: 'EGYM Wellpass' },
                 { value: 'EGYM2', label: 'EGYM Wellpass portal' },
@@ -114,6 +123,10 @@ export function IntegrationEditDrawer({
               disabled={Boolean(integration)}
               container={containerRef}
             />
+            {provider === 'STRIPE' && <div className="space-y-2 rounded-lg border p-4">
+              <h3 className="text-sm font-semibold">Stripe Connect</h3>
+              <p className="text-sm text-muted-foreground">Sign in to Stripe with your studio account or create one. Stripe will bring you back to the integrations page after authorization.</p>
+            </div>}
             {(provider === 'CLASSPASS' || provider === 'EGYM2') && !showCode ? (
               <div className="space-y-5 rounded-lg border border-border p-4">
                 <div>
@@ -165,7 +178,7 @@ export function IntegrationEditDrawer({
           </div>
           <div className="flex justify-end gap-2 border-t border-border p-5">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={saving || (!!showCode && code.length !== 6)}>{saving ? 'Testing and saving…' : showCode ? 'Verify code and save' : integration ? 'Test and save' : 'Test credentials and save'}</Button>
+            <Button type="submit" disabled={saving || (!!showCode && code.length !== 6)}>{provider === 'STRIPE' ? saving ? 'Opening Stripe…' : 'Connect Stripe' : saving ? 'Testing and saving…' : showCode ? 'Verify code and save' : integration ? 'Test and save' : 'Test credentials and save'}</Button>
           </div>
         </form>
       )}
