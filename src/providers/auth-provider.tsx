@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -139,8 +140,16 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       }, delay)
     }
 
+    const resume = () => {
+      if (document.visibilityState !== 'visible' || cancelled) return
+      if (timer !== undefined) window.clearTimeout(timer)
+      scheduleRefresh(getRefreshDelay(apiClient.getAuthToken()))
+    }
+
     scheduleRefresh(getRefreshDelay(token))
+    if (Capacitor.isNativePlatform()) document.addEventListener('visibilitychange', resume)
     return () => {
+      document.removeEventListener('visibilitychange', resume)
       cancelled = true
       if (timer !== undefined) window.clearTimeout(timer)
     }

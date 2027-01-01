@@ -33,6 +33,19 @@ export class ApiError extends Error {
   }
 }
 
+// Used only to avoid replaying a request after switching accounts.
+function sessionIdentity(token: string | null): string | null {
+  if (!token) return null
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const { sub, device, sid, appContext } = JSON.parse(atob(payload))
+    if (!sub || !(device || sid)) return null
+    return JSON.stringify([sub, device ?? sid, appContext])
+  } catch {
+    return null
+  }
+}
+
 type TokenResponse = {
   token: string
   refreshToken: string
@@ -204,10 +217,7 @@ export class ApiClient {
     try {
       await this.refreshTokens()
       return true
-    } catch (error) {
-      if (toApiError(error).status === 401) {
-        this.logoutAfterUnauthorized()
-      }
+    } catch {
       return false
     }
   }
@@ -217,17 +227,36 @@ export class ApiClient {
     if (!refreshToken) return Promise.reject(new ApiError('Refresh token is missing.', 401))
     if (this.refreshInFlight) return this.refreshInFlight
 
-    this.refreshInFlight = this.axios
-      .post<TokenResponse>('/auth/refresh', { refreshToken })
-      .then(({ data }) => {
+    const rotate = async (): Promise<TokenResponse> => {
+      // Cookies are shared across tabs. Only the tab holding the lock rotates the token.
+      if (this.getRefreshToken() !== refreshToken) return this.currentTokens()
+      try {
+        const { data } = await this.axios.post<TokenResponse>('/auth/refresh', { refreshToken })
+        if (this.getRefreshToken() !== refreshToken) return this.currentTokens()
         this.setTokens(data.token, data.refreshToken)
         return data
-      })
-      .finally(() => {
-        this.refreshInFlight = null
-      })
+      } catch (error) {
+        if (this.getRefreshToken() !== refreshToken) return this.currentTokens()
+        if (toApiError(error).status === 401) this.logoutAfterUnauthorized()
+        throw error
+      }
+    }
+
+    const operation = navigator.locks
+      ? navigator.locks.request('auth-token-refresh', rotate)
+      : rotate()
+    this.refreshInFlight = operation.finally(() => {
+      this.refreshInFlight = null
+    })
 
     return this.refreshInFlight
+  }
+
+  private currentTokens(): TokenResponse {
+    const token = this.getAuthToken()
+    const refreshToken = this.getRefreshToken()
+    if (!token || !refreshToken) throw new ApiError('Session changed.', 401)
+    return { token, refreshToken }
   }
 
   private configureInterceptors() {
@@ -287,7 +316,19 @@ export class ApiClient {
           request._authRetry = true
           if (this.getRefreshToken()) {
             try {
-              const tokens = await this.refreshTokens()
+              // A suspended app can receive several old 401s after one successful rotation.
+              const current = this.getAuthToken()
+              const sent = String(request.headers?.Authorization ?? '').replace(/^Bearer /i, '')
+              const identity = sessionIdentity(sent)
+              if (sent && current && current !== sent && (!identity || identity !== sessionIdentity(current))) {
+                throw toApiError(error)
+              }
+              const tokens = current && sent && current !== sent
+                ? this.currentTokens()
+                : await this.refreshTokens()
+              if (sent && tokens.token !== sent && identity && identity !== sessionIdentity(tokens.token)) {
+                throw toApiError(error)
+              }
               request.headers = request.headers ?? {}
               if ('set' in request.headers && typeof request.headers.set === 'function') {
                 request.headers.set('Authorization', `Bearer ${tokens.token}`)
@@ -295,15 +336,13 @@ export class ApiClient {
                 ;(request.headers as Record<string, string>).Authorization = `Bearer ${tokens.token}`
               }
               return this.axios.request(request)
-            } catch (refreshError) {
-              if (toApiError(refreshError).status === 401) {
-                this.logoutAfterUnauthorized()
-              }
+            } catch {
               throw toApiError(error)
             }
           }
           this.logoutAfterUnauthorized(requestUrl.includes('/app/connect'))
-        } else if (status === 401 && !isAuthEndpoint && request?._authRetry) {
+        } else if (status === 401 && !isAuthEndpoint && request?._authRetry &&
+          request.headers?.Authorization === `Bearer ${this.getAuthToken()}`) {
           this.logoutAfterUnauthorized(requestUrl.includes('/app/connect'))
         }
 
