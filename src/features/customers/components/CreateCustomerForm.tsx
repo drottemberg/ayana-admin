@@ -62,7 +62,7 @@ const customerFormSchema = z.object({
     .refine((value) => (value ? !validatePhone(value) : true), {
       message: 'Enter a valid phone number.',
     }),
-  websiteUrl: z.string().trim().optional().or(z.literal('')).refine((value) => !value || (z.string().url().safeParse(value).success && value.startsWith('https://')), 'Enter a valid HTTPS URL.'),
+  websiteUrl: z.string().trim().optional(),
   instagramUrl: z.string().trim().optional().or(z.literal('')).refine((value) => !value || (z.string().url().safeParse(value).success && value.startsWith('https://')), 'Enter a valid HTTPS URL.'),
 })
 
@@ -312,7 +312,7 @@ export function CreateCustomerForm({ customer, onCancel, onSaved, onDirtyChange 
             <h3 className="text-sm font-semibold">Online presence</h3>
             <p className="text-xs text-muted-foreground">These links are used in customer emails when a location does not provide its own.</p>
           </div>
-          <TextInput label="Website URL" type="url" placeholder="https://example.com" error={errors.websiteUrl?.message} {...register('websiteUrl')} />
+          <TextInput label="Website URL" type="text" inputMode="url" placeholder="example.com" error={errors.websiteUrl?.message} {...register('websiteUrl')} />
           <TextInput label="Instagram URL" type="url" placeholder="https://instagram.com/example" error={errors.instagramUrl?.message} {...register('instagramUrl')} />
         </section>
         <OrganizationBrandingFields
